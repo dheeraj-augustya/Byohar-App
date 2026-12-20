@@ -11,7 +11,11 @@ namespace Byohar.Application.Extensions
         {
             services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
             services.AddMediatR(cfg =>
-    cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()));
+            {
+                cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly());
+                // Per-wedding cache for queries marked ITenantCachedQuery (Redis or memory).
+                cfg.AddOpenBehavior(typeof(Behaviours.TenantCachingBehavior<,>));
+            });
             return services;
         }
     }

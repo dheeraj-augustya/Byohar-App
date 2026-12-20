@@ -15,6 +15,10 @@ namespace Byohar.Api.Controllers.Identity
 {
     [Route("api/identity/user")]
     [ApiController]
+    // Account and role management: platform admins only. Wedding owners never need it
+    // (each wedding has one owner account), and every owner has the "Admin" role.
+    [Microsoft.AspNetCore.Authorization.Authorize]
+    [Byohar.Api.Filters.PlatformAdmin]
     public class UserController : ControllerBase
     {
         private readonly IUserService _userService;
@@ -80,7 +84,6 @@ namespace Byohar.Api.Controllers.Identity
         /// </summary>
         /// <param name="request"></param>
         /// <returns>Status 200 OK</returns>
-        [AllowAnonymous]
         [HttpPost]
         public async Task<IActionResult> RegisterUser(RegisterRequest registerRequest)
         {
@@ -88,11 +91,18 @@ namespace Byohar.Api.Controllers.Identity
             return Ok(result);
         }
 
-        [AllowAnonymous]
         [HttpGet("getImageToBase64/{_imagePath}")]
         public async Task<IActionResult> ImageToBase64(string _imagePath)
         {
             string _base64String = null;
+
+            // A bare file name only: no "..", slashes or backslashes reaching other folders.
+            if (_imagePath != "null"
+                && (string.IsNullOrWhiteSpace(_imagePath)
+                    || _imagePath != Path.GetFileName(_imagePath)
+                    || _imagePath.Contains("..")
+                    || _imagePath.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0))
+                return BadRequest();
 
             _imagePath = "Files/UserProfileImage/" + _imagePath;
 
@@ -139,6 +149,7 @@ namespace Byohar.Api.Controllers.Identity
         /// <returns>Status 200 OK</returns>
         [HttpGet("confirm-email")]
         [AllowAnonymous]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
         public async Task<IActionResult> ConfirmEmailAsync([FromQuery] Guid userId, [FromQuery] string code)
         {
             return Ok(await _userService.ConfirmEmailAsync(userId, code));
@@ -175,6 +186,7 @@ namespace Byohar.Api.Controllers.Identity
         /// <returns>Status 200 OK</returns>
         [HttpPost("forgot-password")]
         [AllowAnonymous]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
         public async Task<IActionResult> ForgotPasswordAsync(ForgotPasswordRequest request)
         {
             var origin = Request.Headers["origin"];
@@ -182,14 +194,21 @@ namespace Byohar.Api.Controllers.Identity
         }
 
         /// <summary>
-        /// Reset Password
+        /// Change your own password (signed in, current password required).
+        /// Was anonymous and accepted any UserId with no current password, which let anyone
+        /// take over any account. Forgotten passwords use OwnerAuth/forgot-password instead.
         /// </summary>
         /// <param name="request"></param>
         /// <returns>Status 200 OK</returns>
         [HttpPost("reset-password")]
-        [AllowAnonymous]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
         public async Task<IActionResult> ResetPasswordAsync(ResetPasswordRequest request)
         {
+            var me = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (request == null || !string.Equals(request.UserId.ToString(), me, StringComparison.OrdinalIgnoreCase))
+                return Forbid();
+            if (string.IsNullOrEmpty(request.CurrentPassword))
+                return Ok(await Result.FailAsync("Enter your current password."));
             return Ok(await _userService.ResetPasswordAsync(request));
         }
 
@@ -200,6 +219,7 @@ namespace Byohar.Api.Controllers.Identity
         /// <returns>Status 200 OK</returns>
         [HttpPost("verify-token")]
         [AllowAnonymous]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
         public async Task<IActionResult> VerifyResetPasswordToken(VerifyResetPasswordTokenRequest request)
         {
             return Ok(await _userService.VerifyResetPasswordToken(request));

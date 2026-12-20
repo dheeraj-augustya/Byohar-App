@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Byohar.Application.Interfaces.Persistance;
+using Byohar.Application.Requests.Addresses;
 using Byohar.Application.Requests.Guests;
 using Byohar.Domain.Entities.Addresses;
 using Byohar.Domain.Entities.Events;
@@ -22,11 +23,18 @@ public class CreateGuestCommandHandler
     private readonly IMapper _mapper;
     private readonly ILogger<CreateGuestCommandHandler> _logger;
 
+    private readonly Byohar.Application.Interfaces.Billing.ISubscriptionGuard _guard;
+    private readonly Byohar.Application.Interfaces.User.ITenantContext _tenant;
+
     public CreateGuestCommandHandler(
         IUnitOfWork unitOfWork,
         IMapper mapper,
-        ILogger<CreateGuestCommandHandler> logger)
+        ILogger<CreateGuestCommandHandler> logger,
+        Byohar.Application.Interfaces.Billing.ISubscriptionGuard guard,
+        Byohar.Application.Interfaces.User.ITenantContext tenant)
     {
+        _guard = guard;
+        _tenant = tenant;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _logger = logger;
@@ -52,6 +60,10 @@ public class CreateGuestCommandHandler
             if (!eventExists)
                 return Result<Guid>.Fail("Event not found.");
 
+            if (_tenant.TenantId is { } tenantId
+                && await _guard.CanAddFamilyAsync(tenantId, byGuest: false, ct) is { } limit)
+                return Result<Guid>.Fail(limit);
+
             Guid? addressId = request.AddressId;
 
             if (addressId.HasValue)
@@ -64,7 +76,7 @@ public class CreateGuestCommandHandler
                 if (!addressExists)
                     return Result<Guid>.Fail("Address not found.");
             }
-            else if (request.Address != null)
+            else if (HasAddress(request.Address))
             {
                 var address = _mapper.Map<Address>(request.Address);
 
@@ -79,7 +91,10 @@ public class CreateGuestCommandHandler
 
             guest.Id = Guid.NewGuid();
             guest.AddressId = addressId;
+            guest.CardCode = Byohar.Application.Features.Invites.ShortCode.New(12);
             guest.IsActive = request.IsActive;
+            // Same rule as UpdateGuestCommand: a guest entry is at least one person.
+            guest.TotalMembers = request.TotalMembers <= 0 ? 1 : request.TotalMembers;
             guest.CreatedOn = DateTime.UtcNow;
 
             _unitOfWork.Repository<Guest>().Add(guest);
@@ -102,5 +117,19 @@ public class CreateGuestCommandHandler
 
             return Result<Guid>.Fail(ex.Message);
         }
+    }
+
+    // Mirrors UpdateGuestCommandHandler.HasAddress: an all-blank address
+    // object must not create an empty Addresses row.
+    private static bool HasAddress(AddressRequest? address)
+    {
+        return address != null &&
+               (
+                   !string.IsNullOrWhiteSpace(address.AddressLine1) ||
+                   !string.IsNullOrWhiteSpace(address.AddressLine2) ||
+                   !string.IsNullOrWhiteSpace(address.City) ||
+                   !string.IsNullOrWhiteSpace(address.State) ||
+                   !string.IsNullOrWhiteSpace(address.PinCode)
+               );
     }
 }

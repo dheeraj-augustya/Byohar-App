@@ -28,6 +28,7 @@ namespace Byohar.Api.Controllers.Identity
         /// <param name="model"></param>
         /// <returns>Status 200 OK</returns>
         [HttpPost]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
         public async Task<ActionResult> Get(TokenRequest model)
         {
             var response = await _identityService.LoginAsync(model);
@@ -59,15 +60,28 @@ namespace Byohar.Api.Controllers.Identity
         /// <param name="model"></param>
         /// <returns>Status 200 OK</returns>
         [HttpPost("removeLoginDevice")]
+        [Microsoft.AspNetCore.Authorization.Authorize]
         public async Task<ActionResult> RemoveLoginDevice([FromBody] RemoveLoginDeviceRequest model)
         {
+            // Only your own devices.
+            var me = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (model == null || !string.Equals(model.UserId, me, StringComparison.OrdinalIgnoreCase))
+                return Forbid();
             var response = await _identityService.RemoveLoginDevice(model);
             return Ok(response);
         }
 
+        /// <summary>
+        /// Windows / Active Directory sign-in signs up any domain user automatically, which a
+        /// wedding SaaS must not do. Off unless Identity:EnableWindowsLogin is true.
+        /// </summary>
+        private bool WindowsLoginEnabled =>
+            HttpContext.RequestServices.GetRequiredService<IConfiguration>().GetValue<bool>("Identity:EnableWindowsLogin");
+
         [HttpPost("GetTokenUsingWindows")]
         public async Task<ActionResult> GetTokenUsingWindows(UserDeviceInfo deviceInfo)
         {
+            if (!WindowsLoginEnabled) return NotFound();
             try
             {
                 //First check if the Windows Authentication is already completed or Requested
@@ -117,6 +131,7 @@ namespace Byohar.Api.Controllers.Identity
         [HttpPost("GetTokenWithWindowsCredentials")]
         public async Task<ActionResult> GetTokenWithWindowsCredentials(TokenRequest request)
         {
+            if (!WindowsLoginEnabled) return NotFound();
             try
             {
                 _logger.LogInformation("Windows Token request initiated");

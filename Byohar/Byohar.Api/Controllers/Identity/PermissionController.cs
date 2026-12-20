@@ -5,6 +5,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Byohar.Api.Controllers.Identity
 {
+    // Account and role management: platform admins only. Wedding owners never need it
+    // (each wedding has one owner account), and every owner has the "Admin" role.
+    [Microsoft.AspNetCore.Authorization.Authorize]
+    [Byohar.Api.Filters.PlatformAdmin]
     public class PermissionController : BaseApiController<PermissionController>
     {
         private readonly IPermissionService _permissionService;

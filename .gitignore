@@ -437,3 +437,6 @@ obj/
 *.userosscache
 *.sln.docstates
 >>>>>>> ad1c0b3 (Authentication and authorization)
+
+# Wedding gallery uploads (guest photos) — never commit
+**/App_Data/gallery/

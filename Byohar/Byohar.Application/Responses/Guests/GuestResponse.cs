@@ -27,4 +27,11 @@ public class GuestResponse
     public AddressRequest? Address { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    public DateTime? ArrivedOn { get; set; }
+
+    public Guid? InvitedByGuestId { get; set; }
+    public string? InvitedByName { get; set; }
+    public bool SelfRegistered { get; set; }
+    public string? CardCode { get; set; }
 }

@@ -16,7 +16,8 @@ using System.Text;
 namespace Byohar.Application.Features.Events.Queries.GetAll;
 
 public class GetAllEventQuery : FilterPagedRequest,
-    IRequest<Result<PaginatedResult<EventResponse>>>
+    IRequest<Result<PaginatedResult<EventResponse>>>,
+    Byohar.Application.Interfaces.Common.ITenantCachedQuery
 {
     public DateTime? FromDate { get; set; }
 

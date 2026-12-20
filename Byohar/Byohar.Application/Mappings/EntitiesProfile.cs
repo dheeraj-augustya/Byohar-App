@@ -92,7 +92,9 @@ public class EntitiesProfile : Profile
             .ForMember(dest => dest.IsActive, opt => opt.Ignore())
             .ForMember(dest => dest.CreatedOn, opt => opt.Ignore());
 
-        CreateMap<Guest, GuestResponse>();
+        CreateMap<Guest, GuestResponse>()
+            .ForMember(d => d.InvitedByName, o => o.MapFrom(s =>
+                s.InvitedBy == null ? null : (s.InvitedBy.FirstName + " " + s.InvitedBy.LastName).Trim()));
 
         CreateMap<PaginatedResult<Guest>,
             PaginatedResult<GuestResponse>>();

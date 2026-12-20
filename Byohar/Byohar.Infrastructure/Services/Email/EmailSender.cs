@@ -1,6 +1,7 @@
 ﻿using Byohar.Application.Interfaces.Email;
 using Byohar.Application.Models.Email;
 using MailKit.Security;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MimeKit;
 
@@ -9,10 +10,12 @@ namespace Byohar.Infrastructure.Services.Email;
 public class EmailSender : IEmailSender
 {
     private readonly EmailSettings _emailSettings;
+    private readonly ILogger<EmailSender> _log;
 
-    public EmailSender(IOptions<EmailSettings> emailSettings)
+    public EmailSender(IOptions<EmailSettings> emailSettings, ILogger<EmailSender> log)
     {
         _emailSettings = emailSettings.Value;
+        _log = log;
     }
 
     public void SendEmail(EmailMessage email)
@@ -44,10 +47,15 @@ public class EmailSender : IEmailSender
                     // Send the email asynchronously
                     await client.SendAsync(message);
                 }
+                catch (Exception ex)
+                {
+                    // Sent in the background: without this a failure would vanish.
+                    _log.LogError(ex, "Email \"{Subject}\" could not be sent", email.Subject);
+                }
                 finally
                 {
                     // Ensure the client is always disconnected
-                    await client.DisconnectAsync(true);
+                    if (client.IsConnected) await client.DisconnectAsync(true);
                 }
             }
         });

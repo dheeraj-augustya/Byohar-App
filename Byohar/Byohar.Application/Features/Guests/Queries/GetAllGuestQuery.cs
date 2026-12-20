@@ -14,7 +14,8 @@ using System.Text;
 
 namespace Byohar.Application.Features.Guests.Queries
 {
-    public class GetAllGuestQuery : FilterPagedRequest, IRequest<Result<PaginatedResult<GuestResponse>>>
+    public class GetAllGuestQuery : FilterPagedRequest, IRequest<Result<PaginatedResult<GuestResponse>>>,
+        Byohar.Application.Interfaces.Common.ITenantCachedQuery
     {
         public Guid? EventId { get; set; }
 
@@ -45,6 +46,7 @@ namespace Byohar.Application.Features.Guests.Queries
                     .Repository<Guest>()
                     .Entities()
                     .Include(x => x.Address)
+                    .Include(x => x.InvitedBy)
                     .AsNoTracking()
                     .Specify(guestFilter)
                     .OrderByDescending(x => x.CreatedOn);

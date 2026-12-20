@@ -6,6 +6,9 @@ namespace Byohar.Application.Responses.Identity
     {
         public string Id { get; set; }
         public Guid TenantId { get; set; }
+        /// <summary>The owner's wedding/workspace name (Tenants.Name).</summary>
+        public string TenantName { get; set; }
+        public string FullName { get; set; }
         public string Token { get; set; }
         public string RefreshToken { get; set; }
         public string UserImageURL { get; set; }

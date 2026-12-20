@@ -5,6 +5,7 @@ using Byohar.Domain.Entities.Identity;
 using Byohar.Domain.Entities.Tenant;
 using Byohar.Persistance.Contexts;
 using Byohar.Shared.Wrapper;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using System;
 using System.Collections.Generic;
@@ -37,10 +38,25 @@ public class OwnerAuthService : IOwnerAuthService
             return await Result<OwnerRegisterResponse>.FailAsync("Email already registered.");
         }
 
+        // Tenant, role and owner are created together: any failure below (e.g. a weak
+        // password) returns before CommitAsync, so disposing the transaction rolls back
+        // and no orphan tenant is left behind.
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+
+        // Every new wedding starts on the free trial.
+        var trial = await _dbContext.Set<Byohar.Domain.Entities.Billing.Plan>()
+            .Where(p => p.IsTrial)
+            .OrderBy(p => p.SortOrder)
+            .FirstOrDefaultAsync();
+        var now = DateTime.UtcNow;
+
         var tenant = new Tenant
         {
             Id = Guid.NewGuid(),
-            Name = request.TenantName
+            Name = request.TenantName,
+            CreatedOn = now,
+            PlanId = trial?.Id,
+            PlanEndsOn = trial == null ? null : now.AddDays(trial.DurationDays),
         };
 
         await _dbContext.Tenants.AddAsync(tenant);
@@ -98,6 +114,8 @@ public class OwnerAuthService : IOwnerAuthService
             return await Result<OwnerRegisterResponse>.FailAsync(
                 assignRoleResult.Errors.Select(x => x.Description).ToList());
         }
+
+        await transaction.CommitAsync();
 
         var response = new OwnerRegisterResponse
         {

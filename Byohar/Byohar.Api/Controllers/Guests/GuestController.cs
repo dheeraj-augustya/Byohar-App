@@ -1,4 +1,5 @@
-﻿using Byohar.Application.Features.Guests.Commands.Create;
+using Byohar.Application.Features.Guests.Commands.Attendance;
+using Byohar.Application.Features.Guests.Commands.Create;
 using Byohar.Application.Features.Guests.Commands.Update;
 using Byohar.Application.Features.Guests.Queries;
 using Microsoft.AspNetCore.Http;
@@ -31,6 +32,12 @@ public class GuestController : BaseApiController<GuestController>
 
     [HttpPost("update")]
     public async Task<IActionResult> Update([FromBody] UpdateGuestCommand request)
+    {
+        return Ok(await _mediator.Send(request));
+    }
+
+    [HttpPost("attendance")]
+    public async Task<IActionResult> Attendance([FromBody] MarkGuestAttendanceCommand request)
     {
         return Ok(await _mediator.Send(request));
     }

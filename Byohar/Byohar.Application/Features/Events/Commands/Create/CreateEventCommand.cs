@@ -23,11 +23,18 @@ public class CreateEventCommandHandler
     private readonly IMapper _mapper;
     private readonly ILogger<CreateEventCommandHandler> _logger;
 
+    private readonly Byohar.Application.Interfaces.Billing.ISubscriptionGuard _guard;
+    private readonly Byohar.Application.Interfaces.User.ITenantContext _tenant;
+
     public CreateEventCommandHandler(
         IUnitOfWork unitOfWork,
         IMapper mapper,
-        ILogger<CreateEventCommandHandler> logger)
+        ILogger<CreateEventCommandHandler> logger,
+        Byohar.Application.Interfaces.Billing.ISubscriptionGuard guard,
+        Byohar.Application.Interfaces.User.ITenantContext tenant)
     {
+        _guard = guard;
+        _tenant = tenant;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _logger = logger;
@@ -40,6 +47,10 @@ public class CreateEventCommandHandler
         try
         {
             var repo = _unitOfWork.Repository<Event>();
+
+            if (_tenant.TenantId is { } tenantId
+                && await _guard.CanAddCeremonyAsync(tenantId, ct) is { } limit)
+                return Result<Guid>.Fail(limit);
 
             bool exists = await repo.Entities()
                 .AnyAsync(x => x.Title == request.Title, ct);

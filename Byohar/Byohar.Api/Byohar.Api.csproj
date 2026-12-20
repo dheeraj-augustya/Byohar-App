@@ -6,7 +6,8 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<TreatWarningsAsErrors>false</TreatWarningsAsErrors>
 		<NoWarn>NU1901;NU1902;NU1903;NU1904</NoWarn>
-	</PropertyGroup>
+	  <UserSecretsId>95fd8559-28a8-443c-b532-4ccd5bd9887e</UserSecretsId>
+  </PropertyGroup>
 
 	<ItemGroup>
 		<PackageReference Include="AutoMapper" Version="16.1.1" />

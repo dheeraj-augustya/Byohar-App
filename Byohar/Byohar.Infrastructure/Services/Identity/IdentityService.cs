@@ -82,7 +82,7 @@ public class IdentityService : ITokenService
         }
 
         user.RefreshToken = GenerateRefreshToken();
-        user.RefreshTokenExpiryTime = DateTime.UtcNow.AddDays(7);
+        user.RefreshTokenExpiryTime = DateTime.UtcNow.Add(RefreshTokenLifetime);
         await _userManager.ResetAccessFailedCountAsync(user);
         await _userManager.UpdateAsync(user);
 
@@ -101,7 +101,12 @@ public class IdentityService : ITokenService
             Id = user.Id.ToString(),
             UserImageURL = user.ProfilePictureDataUrl,
             Permissions = userPermissions.Data,
-            TenantId = user.TenantId
+            TenantId = user.TenantId,
+            TenantName = _dbContext.Tenants
+                .Where(t => t.Id == user.TenantId)
+                .Select(t => t.Name)
+                .FirstOrDefault(),
+            FullName = $"{user.FirstName} {user.LastName}".Trim()
         };
 
         return await Result<TokenResponse>.SuccessAsync(response);
@@ -135,18 +140,26 @@ public class IdentityService : ITokenService
             return await Result<TokenResponse>.FailAsync(_localizer[MessageConstants.InvalidClientToken]);
         }
 
-        var userPrincipal = GetPrincipalFromExpiredToken(model.Token);
+        if (string.IsNullOrEmpty(model.Token) || string.IsNullOrEmpty(model.RefreshToken))
+            return await Result<TokenResponse>.FailAsync(_localizer[MessageConstants.InvalidClientToken]);
+
+        // A tampered or garbage token must give a clean failure, not a 500.
+        ClaimsPrincipal userPrincipal;
+        try { userPrincipal = GetPrincipalFromExpiredToken(model.Token); }
+        catch { return await Result<TokenResponse>.FailAsync(_localizer[MessageConstants.InvalidClientToken]); }
         var userEmail = userPrincipal.FindFirstValue(ClaimTypes.Email);
-        var user = await _userManager.FindByEmailAsync(userEmail);
+        var user = string.IsNullOrEmpty(userEmail) ? null : await _userManager.FindByEmailAsync(userEmail);
 
         if (user == null)
             return await Result<TokenResponse>.FailAsync(_localizer[MessageConstants.UserNotFound]);
 
-        if (user.RefreshToken != model.RefreshToken || user.RefreshTokenExpiryTime <= DateTime.UtcNow)
+        if (user.IsDeleted || !user.IsActive || user.RefreshToken != model.RefreshToken || user.RefreshTokenExpiryTime <= DateTime.UtcNow)
             return await Result<TokenResponse>.FailAsync(_localizer[MessageConstants.InvalidClientToken]);
 
         var token = GenerateEncryptedToken(GetSigningCredentials(), await GetClaimsAsync(user));
         user.RefreshToken = GenerateRefreshToken();
+        // Sliding window: an owner who opens the app at least once a month stays signed in.
+        user.RefreshTokenExpiryTime = DateTime.UtcNow.Add(RefreshTokenLifetime);
         await _userManager.UpdateAsync(user);
 
         var response = new TokenResponse { Token = token, RefreshToken = user.RefreshToken, RefreshTokenExpiryTime = user.RefreshTokenExpiryTime };
@@ -192,11 +205,15 @@ public class IdentityService : ITokenService
         return Convert.ToBase64String(randomNumber);
     }
 
+    /// <summary>Access tokens are short-lived; clients renew them with the refresh token.</summary>
+    private static readonly TimeSpan AccessTokenLifetime = TimeSpan.FromHours(1);
+    private static readonly TimeSpan RefreshTokenLifetime = TimeSpan.FromDays(30);
+
     private static string GenerateEncryptedToken(SigningCredentials signingCredentials, IEnumerable<Claim> claims)
     {
         var token = new JwtSecurityToken(
            claims: claims,
-           expires: DateTime.UtcNow.AddDays(2),
+           expires: DateTime.UtcNow.Add(AccessTokenLifetime),
            signingCredentials: signingCredentials);
 
         var tokenHandler = new JwtSecurityTokenHandler();
@@ -297,7 +314,7 @@ public class IdentityService : ITokenService
             }
 
             user.RefreshToken = GenerateRefreshToken();
-            user.RefreshTokenExpiryTime = DateTime.UtcNow.AddDays(7);
+            user.RefreshTokenExpiryTime = DateTime.UtcNow.Add(RefreshTokenLifetime);
             await _userManager.ResetAccessFailedCountAsync(user);
             await _userManager.UpdateAsync(user);
 

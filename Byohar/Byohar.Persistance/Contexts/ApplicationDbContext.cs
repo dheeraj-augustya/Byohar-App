@@ -6,6 +6,7 @@ using Byohar.Domain.Entities.Events;
 using Byohar.Domain.Entities.Guests;
 using Byohar.Domain.Entities.Identity;
 using Byohar.Domain.Entities.Tenant;
+using Byohar.Domain.Entities.Shagun;
 using Byohar.Persistance.Contexts;
 using Byohar.Persistence.Extensions;
 using Microsoft.AspNetCore.Http;
@@ -18,13 +19,15 @@ namespace Byohar.Persistance.Contexts
         private readonly ICurrentUserService _currentUserService;
         private readonly IDateTimeService _dateTimeService;
         private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly ITenantCache _tenantCache;
 
-        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, ICurrentUserService currentUserService, IDateTimeService dateTimeService, IHttpContextAccessor httpContextAccessor)
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, ICurrentUserService currentUserService, IDateTimeService dateTimeService, IHttpContextAccessor httpContextAccessor, ITenantCache tenantCache)
             : base(options)
         {
             _currentUserService = currentUserService;
             _dateTimeService = dateTimeService;
             _httpContextAccessor = httpContextAccessor;
+            _tenantCache = tenantCache;
         }
 
         #region Tables
@@ -42,11 +45,18 @@ namespace Byohar.Persistance.Contexts
 
         public DbSet<Guest> Guests { get; set; }
         public DbSet<Address> Addresses { get; set; }
+        public DbSet<ShagunEntry> ShagunEntries { get; set; }
+        public DbSet<Byohar.Domain.Entities.Gallery.GalleryPhoto> GalleryPhotos { get; set; }
+        public DbSet<Byohar.Domain.Entities.Notifications.GuestNotification> GuestNotifications { get; set; }
+        public DbSet<Byohar.Domain.Entities.Billing.Plan> Plans { get; set; }
+        public DbSet<Byohar.Domain.Entities.Billing.SubscriptionPayment> SubscriptionPayments { get; set; }
+        public DbSet<Byohar.Domain.Entities.Billing.UpgradeRequest> UpgradeRequests { get; set; }
+        public DbSet<Byohar.Domain.Entities.Admin.AdminAuditLog> AdminAuditLogs { get; set; }
 
         public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             foreach (var entry in ChangeTracker.Entries().Where(e =>
-                (e.Entity is Event or Guest or Address) &&
+                (e.Entity is Event or Guest or Address or ShagunEntry or Byohar.Domain.Entities.Gallery.GalleryPhoto or Byohar.Domain.Entities.Notifications.GuestNotification) &&
                 (e.State == EntityState.Added || e.State == EntityState.Modified)))
             {
                 var tenantId = GetTenantId()
@@ -68,7 +78,42 @@ namespace Byohar.Persistance.Contexts
                     audit.LastModifiedBy = _currentUserService.UserId;
                 }
             }
-            return base.SaveChangesAsync(cancellationToken);
+            return SaveAndInvalidateCacheAsync(cancellationToken);
+        }
+
+        /// <summary>
+        /// Saves, then clears the cache of every wedding whose data changed in this save,
+        /// so cached reports and lists never show stale data after a write.
+        /// </summary>
+        private async Task<int> SaveAndInvalidateCacheAsync(CancellationToken cancellationToken)
+        {
+            var changedTenants = new HashSet<Guid>();
+            foreach (var entry in ChangeTracker.Entries())
+            {
+                if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
+                    continue;
+
+                if (entry.Entity is Tenant tenant)
+                {
+                    changedTenants.Add(tenant.Id);
+                }
+                else if (entry.Entity is Event or Guest or Address or ShagunEntry
+                         or Byohar.Domain.Entities.Gallery.GalleryPhoto
+                         or Byohar.Domain.Entities.Notifications.GuestNotification)
+                {
+                    var tenantId = entry.State == EntityState.Deleted
+                        ? entry.Property("TenantId").OriginalValue
+                        : entry.Property("TenantId").CurrentValue;
+                    if (tenantId is Guid id && id != Guid.Empty) changedTenants.Add(id);
+                }
+            }
+
+            var saved = await base.SaveChangesAsync(cancellationToken);
+
+            foreach (var tenantId in changedTenants)
+                await _tenantCache.InvalidateAsync(tenantId, CancellationToken.None);
+
+            return saved;
         }
 
 

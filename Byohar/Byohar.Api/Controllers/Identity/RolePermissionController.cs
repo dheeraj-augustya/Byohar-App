@@ -8,6 +8,10 @@ namespace Byohar.Api.Controllers.Identity
 {
     [Route("api/identity/RolePermission")]
     [ApiController]
+    // Account and role management: platform admins only. Wedding owners never need it
+    // (each wedding has one owner account), and every owner has the "Admin" role.
+    [Microsoft.AspNetCore.Authorization.Authorize]
+    [Byohar.Api.Filters.PlatformAdmin]
     public class RolePermissionController : ControllerBase
     {
         private readonly IRolePermissionService _RolePermissionService;

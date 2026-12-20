@@ -57,6 +57,9 @@ namespace Byohar.Api.Controllers.Identity
         [ResponseCache(NoStore = false, Location = ResponseCacheLocation.Client, Duration = 60)]
         public async Task<IActionResult> GetProfilePictureAsync(string userId)
         {
+            // Only your own picture.
+            if (!string.Equals(userId, _currentUser.UserId, StringComparison.OrdinalIgnoreCase))
+                return NotFound();
             return Ok(await _accountService.GetProfilePictureAsync(userId));
         }
 
@@ -66,8 +69,11 @@ namespace Byohar.Api.Controllers.Identity
         /// <param name="request"></param>
         /// <returns>Status 200 OK</returns>
         [HttpPost("profile-picture/{userId}")]
-        public async Task<IActionResult> UpdateProfilePictureAsync(UpdateProfilePictureRequest request)
+        public async Task<IActionResult> UpdateProfilePictureAsync(string userId, UpdateProfilePictureRequest request)
         {
+            // The route names a user, but the change always applies to the caller; refuse a mismatch.
+            if (!string.Equals(userId, _currentUser.UserId, StringComparison.OrdinalIgnoreCase))
+                return NotFound();
             return Ok(await _accountService.UpdateProfilePictureAsync(request, new Guid(_currentUser.UserId)));
         }
 
