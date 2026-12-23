@@ -276,6 +276,17 @@ namespace Byohar.Persistence.Extensions
                 b.Property(x => x.UpdatedBy).HasMaxLength(256);
             });
 
+            builder.Entity<Byohar.Domain.Entities.Invitations.CardSymbol>(b =>
+            {
+                b.ToTable("CardSymbols");
+                b.HasKey(x => x.Id);
+                b.Property(x => x.NameEn).HasMaxLength(60).IsRequired();
+                b.Property(x => x.NameHi).HasMaxLength(60).IsRequired();
+                b.Property(x => x.BlessingHi).HasMaxLength(60);
+                b.Property(x => x.BlessingEn).HasMaxLength(60);
+                b.Property(x => x.UpdatedBy).HasMaxLength(256);
+            });
+
             builder.Entity<Byohar.Domain.Entities.Invitations.InvitationTemplate>(b =>
             {
                 b.ToTable("InvitationTemplates");

@@ -62,6 +62,7 @@ builder.Services.AddHttpClient<Byohar.Application.Interfaces.Payments.IPaymentPa
 builder.Services.AddScoped<Byohar.Api.Services.PrintOrders.PrintOrderService>();
 builder.Services.AddScoped<Byohar.Api.Services.PrintOrders.PrintPaymentService>();
 builder.Services.AddScoped<Byohar.Api.Services.PrintOrders.PrintAdminService>();
+builder.Services.AddScoped<Byohar.Api.Services.Symbols.SymbolService>();
 
 // Admin feature switches (per wedding, or for everyone).
 builder.Services.AddScoped<Byohar.Api.Services.Features.WeddingFeatureService>();
@@ -186,6 +187,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+await Byohar.Api.Services.Symbols.StarterSymbolSeeder.SeedAsync(app.Services, app.Logger);
 await Byohar.Api.Services.Invitations.StarterDesignSeeder.SeedAsync(app.Services, app.Logger);
 
 if (!app.Environment.IsDevelopment()) app.UseHttpsRedirection();

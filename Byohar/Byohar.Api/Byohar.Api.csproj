@@ -50,6 +50,7 @@
 		<!-- Starter invitation designs, added on first start (Services/Invitations/StarterDesignSeeder.cs). -->
 		<!-- WithCulture: message.hi.txt is a file name, not a Hindi resource of its own assembly. -->
 		<EmbeddedResource Include="Invitations\Starters\**\*" WithCulture="false" LogicalName="starters/%(RecursiveDir)%(Filename)%(Extension)" />
+		<EmbeddedResource Include="Invitations\Symbols\*.svg" WithCulture="false" LogicalName="symbols/%(Filename)%(Extension)" />
 	</ItemGroup>
 
 </Project>
