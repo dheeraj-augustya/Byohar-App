@@ -1358,6 +1358,9 @@ namespace Byohar.Persistance.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("SymbolId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
                     b.HasIndex("OrderId", "Language")
@@ -1614,6 +1617,23 @@ namespace Byohar.Persistance.Migrations
                     b.Property<int>("CardLanguage")
                         .HasColumnType("int");
 
+                    b.Property<string>("CardLineEn")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("CardLineHi")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<Guid?>("CardSymbolId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("CardTop")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("CardTopByFamily")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Contact")
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
@@ -1658,6 +1678,10 @@ namespace Byohar.Persistance.Migrations
                     b.Property<int>("ReminderHour")
                         .HasColumnType("int");
 
+                    b.Property<string>("SealText")
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
                     b.Property<Guid?>("ShagunBookTemplateId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1673,6 +1697,8 @@ namespace Byohar.Persistance.Migrations
                         .HasColumnType("nvarchar(600)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CardSymbolId");
 
                     b.HasIndex("InvitationTemplateId");
 
@@ -1944,6 +1970,11 @@ namespace Byohar.Persistance.Migrations
 
             modelBuilder.Entity("Byohar.Domain.Entities.Tenant.Tenant", b =>
                 {
+                    b.HasOne("Byohar.Domain.Entities.Invitations.CardSymbol", null)
+                        .WithMany()
+                        .HasForeignKey("CardSymbolId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Byohar.Domain.Entities.Invitations.InvitationTemplate", null)
                         .WithMany()
                         .HasForeignKey("InvitationTemplateId")

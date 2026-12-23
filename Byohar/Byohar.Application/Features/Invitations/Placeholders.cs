@@ -40,7 +40,7 @@ public static partial class Placeholders
         var known = drawings?.ToList() ?? [];
         errors.AddRange(Tag().Matches(template).Select(m => m.Groups["drawing"].Value).Where(n => n.Length > 0 && !known.Contains(n)).Distinct()
             .Select(n => known.Count == 0
-                ? $"{{{{{{{n}}}}}}}: three brackets work only in the Print HTML. Use two."
+                ? $"{{{{{{{n}}}}}}}: three brackets work only in the HTML of a card. Use two."
                 : $"{{{{{{{n}}}}}}}: three brackets are only for our drawings ({string.Join(", ", known)}). Use two."));
         if (errors.Count == 0 && sample is { } model)
         {

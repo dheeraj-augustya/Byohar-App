@@ -135,7 +135,7 @@ public static class StarterDesignSeeder
 
     /// <summary>
     /// Fingerprints of replaced starter code: before start times, host family and contact, then before
-    /// Hindi cards. When starter files change again, add the replaced version here.
+    /// Hindi cards, then before symbols. When starter files change again, add the replaced version here.
     /// </summary>
     private static readonly (string Key, string Html, string Css, string Script)[] OldCards =
     [
@@ -145,6 +145,10 @@ public static class StarterDesignSeeder
         ("royal", "144128f9ff92e2d7", "43a31cb24006b889", "71577fe5c7fccbd9"),
         ("blush", "ca8877d5f4b2e025", "5cde98e8ccf49f52", "d8e53eb494582f70"),
         ("midnight", "f7319a8ecef8758e", "28bebf286abf717b", "64556f11c601312f"),
+        ("royal", "86cd561ff9708e54", "ed78408d32773bce", "50e9a5432092cfb1"),
+        ("blush", "76d8a990a07faa17", "82750fa1e6dd5e65", "f372b9ef1d0c438c"),
+        ("midnight", "988f1dd3c440df4d", "2c76b2f84748362b", "f0b6533d4e2fc20a"),
+        ("midnight", "4d5346e42e723d36", "6a46502e430aefc5", "f0b6533d4e2fc20a"),
     ];
 
     private static readonly string[] OldPrintHtml = ["1e5f0e75c8106c21", "7651b65c3a7e0141", "8f71074b25e8dec3"];

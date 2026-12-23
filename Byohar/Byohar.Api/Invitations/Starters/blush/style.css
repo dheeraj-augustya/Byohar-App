@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Pinyon+Script&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Montserrat:wght@300;400;500&family=Tiro+Devanagari+Hindi&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Pinyon+Script&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Montserrat:wght@300;400;500&family=Tiro+Devanagari+Hindi&family=Amita:wght@700&display=swap');
 
 :root {
   --ink: #4a3a3d;
@@ -40,6 +40,8 @@ body {
 .sprig.tl { top: -18px; left: -22px; transform: rotate(-90deg) scaleX(-1); }
 .sprig.br { bottom: -18px; right: -22px; transform: rotate(90deg) scaleX(-1); }
 
+.symbol { color: #a87f2c; }
+.blessing { margin: 0 0 24px; font-family: 'EB Garamond', 'Tiro Devanagari Hindi', serif; font-size: 18px; color: #8a6618; }
 .kicker { margin: 0 0 12px; font-family: 'Montserrat', sans-serif; font-weight: 400; font-size: 10.5px; letter-spacing: 0.38em; text-transform: uppercase; color: var(--sage); }
 .lead { margin: 0; font-size: 21px; font-style: italic; }
 .lead.small { font-size: 17px; margin-top: 10px; line-height: 1.6; padding: 0 10px; }
@@ -96,3 +98,6 @@ html[lang='hi'] body .days-left { font-size: 16px; }
 html[lang='hi'] body .pill { font-size: 15px; }
 html[lang='hi'] body .moment h3 { line-height: 1.4; }
 html[lang='hi'] body .outro .love { font-size: 24px; line-height: 1.5; }
+/* Weddings that chose the top of their card (data-top) get calligraphy; older cards stay as they were */
+html[lang='hi'][data-top] body .names, html[lang='hi'][data-top] body .feature h2, html[lang='hi'][data-top] body .moment h3,
+html[lang='hi'][data-top] body .outro .host { font-family: 'Amita', 'Tiro Devanagari Hindi', serif; font-weight: 700; }

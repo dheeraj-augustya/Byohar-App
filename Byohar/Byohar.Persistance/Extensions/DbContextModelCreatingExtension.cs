@@ -317,6 +317,10 @@ namespace Byohar.Persistence.Extensions
                 b.Property(x => x.NameHi).HasMaxLength(200);
                 b.Property(x => x.HostFamily).HasMaxLength(80);
                 b.Property(x => x.HostFamilyHi).HasMaxLength(80);
+                b.Property(x => x.CardLineEn).HasMaxLength(60);
+                b.Property(x => x.CardLineHi).HasMaxLength(60);
+                b.Property(x => x.SealText).HasMaxLength(24);
+                b.HasOne<Byohar.Domain.Entities.Invitations.CardSymbol>().WithMany().HasForeignKey(x => x.CardSymbolId).OnDelete(DeleteBehavior.Restrict);
                 b.Property(x => x.Contact).HasMaxLength(80);
                 // Deleting a design moves its weddings back to the default design (done in code).
                 b.HasOne<Byohar.Domain.Entities.Invitations.InvitationTemplate>()

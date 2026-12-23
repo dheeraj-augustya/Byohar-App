@@ -37,8 +37,12 @@ public class InvitationLinks : IInvitationLinks
 
     public string ShareImage(string url)
     {
-        if (string.IsNullOrWhiteSpace(url) || !url.StartsWith('/')) return url;
-        var full = ApiBase + url;
+        return string.IsNullOrWhiteSpace(url) || !url.StartsWith('/') ? url : Full(url);
+    }
+
+    public string Full(string path)
+    {
+        var full = ApiBase + path;
         // Behind a proxy the request can look like http; WhatsApp needs https. Local test addresses stay http.
         return Uri.TryCreate(full, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttp
                && uri.HostNameType == UriHostNameType.Dns && !uri.IsLoopback && uri.IsDefaultPort

@@ -39,6 +39,15 @@ public sealed class InvitationModel
     /// <summary>The line at the top of the card; empty when it has none.</summary>
     public string? Blessing => Head == null ? T.GetValueOrDefault("blessing") : Head.Line;
 
+    /// <summary>
+    /// The same line for a design that had none before symbols existed; empty for weddings that haven't
+    /// chosen a top, so their cards don't change.
+    /// </summary>
+    public string? NewBlessing => Head?.Line;
+
+    /// <summary>The family's own words on the round seal; empty = the usual ones. Only for the wedding, on a card without symbol and line.</summary>
+    public string? SealText { get; init; }
+
     /// <summary>"en" or "hi", for the page's lang attribute.</summary>
     public string Language { get; init; } = "en";
 
@@ -196,6 +205,9 @@ public static partial class InvitationModels
         ? (members > 1 ? "आप सपरिवार" : "आप")
         : (members > 1 ? "you and your family" : "you");
 
+    private static string? Seal(CardHead? head, InvitationCeremony ceremony, string? text) =>
+        head == CardHead.Nothing && ceremony.IsWedding ? TextTidy.LineOrNull(text) : null;
+
     private static string Code(CardLanguage language) => language == CardLanguage.Hindi ? "hi" : "en";
 
     /// <summary>The fixed lines, with what they say about this guest and ceremony filled in.</summary>
@@ -211,7 +223,7 @@ public static partial class InvitationModels
     /// <summary>A real guest's invitation. <paramref name="events"/> are the wedding's active ceremonies.</summary>
     public static InvitationModel ForGuest(Guest guest, string weddingName, IReadOnlyList<Event> events,
         InvitationLinks links, string? hostFamily = null, string? contact = null,
-        CardLanguage language = CardLanguage.English, CardTexts? texts = null)
+        CardLanguage language = CardLanguage.English, CardTexts? texts = null, CardHead? head = null, string? sealText = null)
     {
         var ordered = InOrder(events);
         var own = ordered.FirstOrDefault(e => e.Id == guest.EventId) ?? guest.Event ?? ordered.FirstOrDefault();
@@ -237,6 +249,8 @@ public static partial class InvitationModels
             Links = links,
             T = Texts(texts, language, invited, ceremony),
             Language = Code(language),
+            Head = head,
+            SealText = Seal(head, ceremony, sealText),
         };
     }
 
@@ -246,13 +260,15 @@ public static partial class InvitationModels
     /// </summary>
     public static InvitationModel Sample(string? weddingName = null, IReadOnlyList<Event>? events = null,
         InvitationLinks? links = null, string? hostFamily = null, string? contact = null,
-        CardLanguage language = CardLanguage.English, CardTexts? texts = null, CardHead? head = null)
+        CardLanguage language = CardLanguage.English, CardTexts? texts = null, CardHead? head = null,
+        string? sealText = null)
     {
         var hindi = language == CardLanguage.Hindi;
         var ceremonies = events is { Count: > 0 }
             ? InOrder(events).Select(e => Ceremony(e, language, texts)).ToList()
             : SampleCeremonies(language, texts);
-        var ceremony = ceremonies.Count > 2 ? ceremonies[2] : ceremonies[^1];
+        // The wedding itself shows everything a design has, the round seal's own words included.
+        var ceremony = ceremonies.Find(c => c.IsWedding) ?? (ceremonies.Count > 2 ? ceremonies[2] : ceremonies[^1]);
         var guest = new InvitationGuest
         {
             Name = hindi ? "शर्मा परिवार" : "Sharma Parivar",
@@ -275,6 +291,7 @@ public static partial class InvitationModels
             Language = Code(language),
             IsSample = true,
             Head = head,
+            SealText = Seal(head, ceremony, sealText),
         };
     }
 

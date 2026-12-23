@@ -58,6 +58,24 @@ public class Tenant
     /// <summary>Chosen invitation card design; null = the platform's default design.</summary>
     public Guid? InvitationTemplateId { get; set; }
 
+    /// <summary>What stands at the top of the card. Null = a wedding from before symbols: its cards stay as they were.</summary>
+    public CardTop? CardTop { get; set; }
+
+    /// <summary>Set only when <see cref="CardTop"/> is a symbol.</summary>
+    public Guid? CardSymbolId { get; set; }
+
+    /// <summary>The family's own blessing line on English cards. Null = the symbol's own; empty = no line.</summary>
+    public string? CardLineEn { get; set; }
+
+    /// <summary>The same for Hindi cards.</summary>
+    public string? CardLineHi { get; set; }
+
+    /// <summary>False while the top is still the design's default, so it changes with the design.</summary>
+    public bool CardTopByFamily { get; set; }
+
+    /// <summary>The words on the round seal of a wedding card without symbol and line. Null = "शुभ विवाह".</summary>
+    public string? SealText { get; set; }
+
     /// <summary>
     /// When automatic WhatsApp is set up on the server, newly added guests get their
     /// invitation without the owner pressing anything.

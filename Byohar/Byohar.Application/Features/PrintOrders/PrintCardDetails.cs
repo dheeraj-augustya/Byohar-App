@@ -23,6 +23,16 @@ public sealed partial class PrintCardDetails
     /// <summary>The "Specially for" line, where the guest's name is written by hand.</summary>
     public bool GuestLine { get; set; } = true;
 
+    /// <summary>What stands at the top, for these cards only. Null (an older app) = as on the wedding's own card.</summary>
+    public CardTop? Top { get; set; }
+    public Guid? SymbolId { get; set; }
+
+    /// <summary>The blessing line; empty = none.</summary>
+    public string? Line { get; set; }
+
+    /// <summary>The symbol's name in the card's language when it was ordered. Set by the server.</summary>
+    public string? SymbolName { get; set; }
+
     public List<PrintFunction> Functions { get; set; } = new();
 
     [GeneratedRegex(@"\s+(?:&|and|weds|और|एवं|संग)\s+", RegexOptions.IgnoreCase)]
@@ -30,7 +40,7 @@ public sealed partial class PrintCardDetails
 
     /// <summary>The wedding's own details, so the customer isn't asked again. Lists every function; they choose which to print.</summary>
     public static PrintCardDetails From(TenantEntity wedding, IEnumerable<Event> events, CardLanguage language, CardTexts texts,
-        DateOnly today = default)
+        DateOnly today = default, CardHead? head = null)
     {
         var ordered = events.OrderBy(e => e.Date).ThenBy(e => e.StartTime ?? TimeOnly.MaxValue).ToList();
         var names = NameJoiner().Split(TextTidy.Line(InvitationModels.Pick(language, wedding.NameHi, wedding.Name)));
@@ -44,6 +54,9 @@ public sealed partial class PrintCardDetails
             Contact = TextTidy.LineOrNull(wedding.Contact),
             MainDate = main == null ? null : DateOnly.FromDateTime(main.Date),
             Message = texts.In(language, new Dictionary<string, string?>())["message"],
+            Top = wedding.CardTop ?? CardTop.Line,
+            SymbolId = wedding.CardTop == CardTop.Symbol ? wedding.CardSymbolId : null,
+            Line = wedding.CardTop == null ? CardHead.PlainLine(texts, language) : head?.Line,
             Functions = ordered.Select(e =>
             {
                 var shown = InvitationModels.Ceremony(e, language, texts);
@@ -64,6 +77,8 @@ public sealed partial class PrintCardDetails
         HostFamily = TextTidy.LineOrNull(HostFamily);
         Contact = TextTidy.LineOrNull(Contact);
         Message = TextTidy.LineOrNull(Message);
+        Line = Top == CardTop.Nothing ? null : TextTidy.LineOrNull(Line);
+        if (Top != CardTop.Symbol) SymbolId = null;
         Functions ??= new();
         foreach (var f in Functions)
         {
@@ -86,6 +101,7 @@ public sealed partial class PrintCardDetails
         if (NameOne?.Length > MaxName || NameTwo?.Length > MaxName || HostFamily?.Length > MaxLine || Contact?.Length > MaxLine
             || Message?.Length > MaxMessage || Functions.Any(f => f.Title?.Length > MaxTitle || f.Place?.Length > MaxPlace))
             errors.Add("Some text is too long for the card. Please make it shorter.");
+        if (Line?.Length > CardTopChoice.MaxLine) errors.Add(CardTopChoice.LineTooLong);
         return errors;
     }
 
@@ -97,7 +113,8 @@ public sealed partial class PrintCardDetails
     public DateOnly? FirstDate => Functions.Select(f => f.Date).Append(MainDate).Where(d => d != null).Min();
 
     /// <summary>The same model every design is drawn from, holding exactly these details.</summary>
-    public InvitationModel ToModel(CardLanguage language, CardTexts texts)
+    /// <param name="symbol">Markup of the chosen symbol.</param>
+    public InvitationModel ToModel(CardLanguage language, CardTexts texts, string? symbol = null)
     {
         InvitationCeremony Ceremony(string? title, DateOnly? date, string? place, TimeOnly? time) =>
             InvitationModels.Ceremony(title ?? "", (date ?? default).ToDateTime(TimeOnly.MinValue), place, null, time, null, language, texts);
@@ -111,6 +128,7 @@ public sealed partial class PrintCardDetails
             Events = Functions.OrderBy(f => f.Date).ThenBy(f => f.Time ?? TimeOnly.MaxValue)
                 .Select(f => Ceremony(f.Title, f.Date, f.Place, f.Time)).ToList(),
             T = lines,
+            Head = Top == null ? null : new CardHead(symbol, Line),
             Language = language == CardLanguage.Hindi ? "hi" : "en",
         };
     }

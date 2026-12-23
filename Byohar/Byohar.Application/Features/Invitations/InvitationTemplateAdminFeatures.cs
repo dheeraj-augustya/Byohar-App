@@ -224,16 +224,17 @@ public class PreviewInvitationDesignQueryHandler(IInvitationLinks links, IUnitOf
 
         // Realistic-looking links, so the WhatsApp preview reads exactly as guests will see it.
         const string sampleCode = "SAMPLE01";
+        var texts = await CardTexts.LoadAsync(uow, ct);
         var sample = InvitationModels.Sample(links: new InvitationLinks
         {
             Invitation = links.Invitation(sampleCode),
             Card = links.Card(sampleCode),
-        }, language: request.Language, texts: await CardTexts.LoadAsync(uow, ct),
-            head: await DesignSymbols.HeadAsync(uow, request.Symbols, request.Language, ct));
+        }, language: request.Language, texts: texts,
+            head: await DesignSymbols.HeadAsync(uow, request.Symbols, request.Language, texts, ct));
         var design = new InvitationDesign(request.Html ?? "", request.Css ?? "", request.CompiledScript ?? "",
             InvitationTemplateMapping.Message(request.MessageTemplate, request.MessageTemplateHi, request.Language), links.ShareImage(request.CoverImageUrl));
         var json = sample.ToJson();
-        var errors = Placeholders.Validate(design.Html, json).Select(e => "Card HTML: " + e)
+        var errors = Placeholders.Validate(design.Html, json, InvitationDocument.Drawings).Select(e => "Card HTML: " + e)
             .Concat(Placeholders.Validate(request.MessageTemplate ?? "", json).Select(e => "WhatsApp message: " + e))
             .Concat(Placeholders.Validate(request.MessageTemplateHi ?? "", json).Select(e => "Hindi WhatsApp message: " + e))
             .Concat(PrintCode.Validate(request.PrintHtml, request.PrintCss, json))
@@ -374,7 +375,7 @@ public partial class SaveInvitationTemplateCommandHandler : IRequestHandler<Save
 
         CheckMessage("WhatsApp message", r.MessageTemplate?.Trim() ?? "");
         if (!string.IsNullOrWhiteSpace(r.MessageTemplateHi)) CheckMessage("Hindi WhatsApp message", r.MessageTemplateHi.Trim());
-        errors.AddRange(Placeholders.Validate(r.Html ?? "", sample).Select(e => "Card HTML: " + e));
+        errors.AddRange(Placeholders.Validate(r.Html ?? "", sample, InvitationDocument.Drawings).Select(e => "Card HTML: " + e));
         errors.AddRange(PrintCode.Validate(r.PrintHtml, r.PrintCss, sample));
         return errors;
 

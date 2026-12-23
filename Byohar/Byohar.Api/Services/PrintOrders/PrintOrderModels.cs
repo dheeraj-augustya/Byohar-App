@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Byohar.Application.Features.Invitations;
 using Byohar.Application.Features.PrintOrders;
 using Byohar.Domain.Entities.Invitations;
 using Byohar.Domain.Entities.PrintOrders;
@@ -18,7 +19,8 @@ public record PrintDelivery(string? Name, string? Mobile, string? Address, strin
 
 /// <summary>Everything the buying steps start with, already filled from the wedding in both languages.</summary>
 public record PrintStart(Guid DesignId, string DesignName, CardLanguage Language, int MinQuantity, int QuantityStep,
-    int MaxFunctions, List<PrintFinishDto> Finishes, PrintCardDetails English, PrintCardDetails Hindi, PrintDelivery Delivery);
+    int MaxFunctions, List<PrintFinishDto> Finishes, PrintCardDetails English, PrintCardDetails Hindi, PrintDelivery Delivery,
+    CardTopOptions TopOptions);
 
 // ───────────── Owner: requests ─────────────
 

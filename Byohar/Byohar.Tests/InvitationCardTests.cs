@@ -128,7 +128,7 @@ public class InvitationCardTests
 
     [Theory, MemberData(nameof(Designs))]
     public void StarterCodeIsValid(string design) =>
-        Assert.Empty(Placeholders.Validate(Starter(design, "card.html"), InvitationModels.Sample().ToJson()));
+        Assert.Empty(Placeholders.Validate(Starter(design, "card.html"), InvitationModels.Sample().ToJson(), InvitationDocument.Drawings));
 
     [Theory, MemberData(nameof(Designs))]
     public void AHindiCardHasNoEnglishLine(string design)

@@ -86,6 +86,9 @@ public class PrintOrderItem
     /// <summary>Exactly what was printed on the card (PrintCardDetails as JSON).</summary>
     public string DetailsJson { get; set; } = string.Empty;
 
+    /// <summary>The symbol on the card. Its drawing is locked in the PDFs; this keeps it from being deleted.</summary>
+    public Guid? SymbolId { get; set; }
+
     public List<PrintOrderFile> Files { get; set; } = new();
 }
 

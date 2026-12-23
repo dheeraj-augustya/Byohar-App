@@ -26,8 +26,8 @@ public class DesignSymbols
     }
 
     /// <summary>What the design's previews show at the top.</summary>
-    public static Task<CardHead?> HeadAsync(IUnitOfWork uow, DesignSymbols? symbols, CardLanguage language, CancellationToken ct) =>
-        CardHead.LoadAsync(uow, symbols?.Top ?? CardTop.Line, symbols?.SymbolId, language, ct);
+    public static Task<CardHead> HeadAsync(IUnitOfWork uow, DesignSymbols? symbols, CardLanguage language, CardTexts texts, CancellationToken ct) =>
+        CardHead.LoadAsync(uow, symbols?.Top ?? CardTop.Line, symbols?.SymbolId, null, language, texts, ct);
 
     public async Task<List<string>> ProblemsAsync(IUnitOfWork uow, CancellationToken ct)
     {

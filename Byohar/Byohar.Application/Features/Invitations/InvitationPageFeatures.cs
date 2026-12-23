@@ -73,7 +73,8 @@ public class InvitationPageQueryHandler :
                 Byohar.Application.Features.ShagunBook.ShagunBookBuilder.Sample(weddingName)));
         }
         List<Event>? events = null;
-        string? hostFamily = null, contact = null;
+        string? hostFamily = null, contact = null, sealText = null;
+        var top = CardTopChoice.DefaultOf(template);
         var language = request.Language ?? CardLanguage.English;
         if (!string.IsNullOrWhiteSpace(request.InviteCode)
             && await InviteLookups.ResolveInvite(_uow, _tenant, request.InviteCode, ct) is { } wedding)
@@ -82,11 +83,16 @@ public class InvitationPageQueryHandler :
             weddingName = InvitationModels.Pick(language, wedding.NameHi, wedding.Name);
             hostFamily = InvitationModels.Pick(language, wedding.HostFamilyHi, wedding.HostFamily);
             contact = wedding.Contact;
+            sealText = wedding.SealText;
+            // Another design is shown as it would look once chosen.
+            top = CardTopChoice.Of(wedding);
+            if ((await InvitationComposer.DesignFor(_uow, wedding.InvitationTemplateId, ct))?.Id != template.Id) top = top.On(template);
             events = await _uow.Repository<Event>().Entities().AsNoTracking().Where(e => e.IsActive).ToListAsync(ct);
         }
 
+        var texts = await CardTexts.LoadAsync(_uow, ct);
         var model = InvitationModels.Sample(weddingName, events, hostFamily: hostFamily, contact: contact,
-            language: language, texts: await CardTexts.LoadAsync(_uow, ct));
+            language: language, texts: texts, head: await top.HeadAsync(_uow, language, texts, ct, forWeb: true), sealText: sealText);
         return Html(InvitationDocument.Page(template.ToDesign(_links, language), model));
     }
 

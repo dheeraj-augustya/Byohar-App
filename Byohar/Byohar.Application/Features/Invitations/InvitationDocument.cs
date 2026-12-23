@@ -26,6 +26,14 @@ public static partial class InvitationDocument
         "style-src 'unsafe-inline' https:; script-src 'unsafe-inline' https:; " +
         "connect-src https: data: blob:; form-action 'none'; base-uri 'none'";
 
+    /// <summary>What <c>{{{name}}}</c> can insert in a card's HTML.</summary>
+    public static readonly IReadOnlyList<string> Drawings = ["symbol"];
+
+    /// <summary>The symbol's size and line style on every design; a design only gives it a colour and its space.</summary>
+    private const string SymbolCss =
+        "<style>.symbol{display:block;flex:none;width:130px;height:auto;max-width:100%;max-height:112px;margin:0 auto 14px;object-fit:contain;" +
+        "fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}</style>\n";
+
     private static readonly Lazy<string> SaveCardCss = new(() => Asset("save-card.css"));
     private static readonly Lazy<string> SaveCardJs = new(() => Asset("save-card.js"));
     private static readonly Lazy<string> HtmlToImage = new(() => Asset("html-to-image.js"));
@@ -37,7 +45,8 @@ public static partial class InvitationDocument
     public static string Page(InvitationDesign design, InvitationModel model)
     {
         var data = model.ToJson();
-        var body = Placeholders.Render(design.Html, data, htmlEncode: true);
+        var body = Placeholders.Render(design.Html, data, htmlEncode: true,
+            new Dictionary<string, string> { ["symbol"] = model.Head?.WebSymbol ?? "" });
 
         var t = model.T;
         var title = string.IsNullOrWhiteSpace(model.Ceremony.Title)
@@ -50,7 +59,7 @@ public static partial class InvitationDocument
         var fileName = string.Join(" - ", new[] { t["invitation"], model.Wedding.Name, model.Guest.Name }.Where(p => p.Length > 0));
 
         var page = new StringBuilder(body.Length + design.Css.Length + design.CompiledScript.Length + 2048);
-        page.Append("<!DOCTYPE html>\n<html lang=\"").Append(model.Language).Append("\">\n<head>\n")
+        page.Append("<!DOCTYPE html>\n<html lang=\"").Append(model.Language).Append(model.Head == null ? "\">" : "\" data-top>").Append("\n<head>\n")
             .Append("<meta charset=\"utf-8\">\n")
             .Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n")
             .Append("<meta name=\"robots\" content=\"noindex, nofollow\">\n")
@@ -65,6 +74,7 @@ public static partial class InvitationDocument
         page.Append("<meta name=\"invitation-file\" content=\"").Append(Encode(fileName)).Append("\">\n");
         // The base rule keeps the hidden attribute working even when a design sets display on that element.
         page.Append("<style>[hidden]{display:none!important}</style>\n");
+        if (model.Head?.WebSymbol != null) page.Append(SymbolCss);
         page.Append("<style>\n").Append(Guard(design.Css, "</style")).Append("\n</style>\n")
             .Append("</head>\n<body>\n")
             .Append(body)

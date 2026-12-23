@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Poiret+One&family=Inter:wght@300;400;500&family=Tiro+Devanagari+Hindi&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Poiret+One&family=Inter:wght@300;400;500&family=Tiro+Devanagari+Hindi&family=Amita:wght@700&display=swap');
 
 :root {
   --night: #0b1224;
@@ -30,6 +30,9 @@ body {
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
 
 .fan { width: 220px; color: rgba(216, 178, 90, 0.75); margin: 0 auto 8px; display: block; }
+.symbol { color: var(--gold); }
+.fan + .symbol { margin-top: 20px; }
+.blessing { margin: 0 0 22px; font-family: 'Playfair Display', 'Tiro Devanagari Hindi', serif; font-size: 17px; color: var(--gold-soft); }
 .overline { margin: 0 0 10px; font-family: 'Poiret One', sans-serif; font-size: 15px; letter-spacing: 0.4em; text-transform: uppercase; color: var(--gold); }
 .names {
   margin: 8px 0 14px; font-family: 'Playfair Display', serif; font-weight: 400; font-size: clamp(40px, 11vw, 60px); line-height: 1.1;
@@ -90,3 +93,6 @@ html[lang='hi'] body .when small { font-size: 16px; }
 html[lang='hi'] body .what, html[lang='hi'] body .ticker { font-size: 16px; }
 html[lang='hi'] body .gold-btn, html[lang='hi'] body .line-btn { font-size: 15px; }
 html[lang='hi'] body .program .d, html[lang='hi'] body .program .t span, html[lang='hi'] body .help { font-size: 15px; }
+/* Weddings that chose the top of their card (data-top) get calligraphy; older cards stay as they were */
+html[lang='hi'][data-top] body .names, html[lang='hi'][data-top] body .event .overline, html[lang='hi'][data-top] body .program .t,
+html[lang='hi'][data-top] body .host { font-family: 'Amita', 'Tiro Devanagari Hindi', serif; font-weight: 700; }

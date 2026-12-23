@@ -1,4 +1,5 @@
 using Byohar.Application.Extensions;
+using Byohar.Application.Features.Invites;
 using Byohar.Application.Interfaces.Billing;
 using Byohar.Application.Interfaces.Messaging;
 using Byohar.Application.Interfaces.Persistance;
@@ -39,6 +40,21 @@ public class InvitationOverview
     public bool ChoseDesign { get; set; }
 
     public List<InvitationDesignOption> Designs { get; set; } = new();
+
+    /// <summary>What stands at the top of the card; null = never chosen (a wedding from before symbols).</summary>
+    public CardTop? Top { get; set; }
+    public Guid? SymbolId { get; set; }
+
+    /// <summary>The blessing line on the card, in the card language.</summary>
+    public string? Line { get; set; }
+
+    /// <summary>The family's own words on the seal; empty = the usual ones.</summary>
+    public string? SealText { get; set; }
+
+    /// <summary>The design has a round seal whose words can be changed.</summary>
+    public bool HasSeal { get; set; }
+
+    public CardTopOptions? TopOptions { get; set; }
 
     /// <summary>The language of every card and guest link.</summary>
     public CardLanguage CardLanguage { get; set; }
@@ -106,9 +122,15 @@ public class GetInvitationOverviewQueryHandler : IRequestHandler<GetInvitationOv
 
     public async Task<Result<InvitationOverview>> Handle(GetInvitationOverviewQuery request, CancellationToken ct)
     {
-        var wedding = await _uow.Repository<TenantEntity>().Entities().AsNoTracking()
+        var wedding = await _uow.Repository<TenantEntity>().Entities()
             .FirstOrDefaultAsync(t => t.Id == _tenant.TenantId, ct);
         if (wedding == null) return Result<InvitationOverview>.Fail("Wedding not found.");
+        if (string.IsNullOrEmpty(wedding.InviteCode))
+        {
+            // Without it a preview could only show sample names, not this family's names, symbol and line.
+            wedding.InviteCode = ShortCode.New(10);
+            await _uow.SaveAsync(ct);
+        }
 
         var selected = await InvitationComposer.DesignFor(_uow, wedding.InvitationTemplateId, ct);
         var designs = await _uow.Repository<InvitationTemplate>().Entities().AsNoTracking()
@@ -131,6 +153,11 @@ public class GetInvitationOverviewQueryHandler : IRequestHandler<GetInvitationOv
             d.CoverImageUrl = _links.ShareImage(d.CoverImageUrl);
         }
 
+        var texts = await CardTexts.LoadAsync(_uow, ct);
+        var top = CardTopChoice.Of(wedding);
+        var line = top.Top == null ? CardHead.PlainLine(texts, wedding.CardLanguage)
+            : (await top.HeadAsync(_uow, wedding.CardLanguage, texts, ct, forWeb: true))!.Line;
+
         var guests = _uow.Repository<Guest>().Entities().AsNoTracking().Where(g => g.IsActive);
         var counts = await guests
             .GroupBy(_ => 1)
@@ -147,6 +174,12 @@ public class GetInvitationOverviewQueryHandler : IRequestHandler<GetInvitationOv
             SelectedTemplateId = selected?.Id,
             ChoseDesign = wedding.InvitationTemplateId != null,
             Designs = designs,
+            Top = top.Top,
+            SymbolId = top.SymbolId,
+            Line = line,
+            SealText = wedding.SealText,
+            HasSeal = selected?.Html.Contains("{{sealText}}") == true,
+            TopOptions = await CardTopOptions.LoadAsync(_uow, _links, wedding, selected, texts, ct),
             CardLanguage = wedding.CardLanguage,
             WeddingName = wedding.Name,
             WeddingNameHi = wedding.NameHi,
@@ -202,10 +235,59 @@ public class UpdateInvitationSettingsCommandHandler : IRequestHandler<UpdateInvi
             if (!Enum.IsDefined(language)) return Result<bool>.Fail("Choose English or Hindi.");
             wedding.CardLanguage = language;
         }
+        var before = await InvitationComposer.DesignFor(_uow, wedding.InvitationTemplateId, ct);
+        var after = await InvitationComposer.DesignFor(_uow, request.TemplateId, ct);
         wedding.InvitationTemplateId = request.TemplateId;
+        if (after != null && after.Id != before?.Id) CardTopChoice.Of(wedding).On(after).ApplyTo(wedding);
         wedding.AutoSendInvitations = request.AutoSendInvitations;
         await _uow.SaveAsync(ct);
         return Result<bool>.Success(true, "Invitation settings saved.");
+    }
+}
+
+// ─────────────────────────────── Top of the card ───────────────────────────────
+
+/// <summary>What stands at the top of every card of this wedding.</summary>
+public class UpdateCardTopCommand : IRequest<Result<bool>>
+{
+    public CardTop Top { get; set; }
+
+    /// <summary>Needed when <see cref="Top"/> is a symbol.</summary>
+    public Guid? SymbolId { get; set; }
+
+    /// <summary>The blessing line in the wedding's card language; empty = no line.</summary>
+    public string? Line { get; set; }
+
+    /// <summary>The words on the seal of a card without symbol and line; empty = the usual ones.</summary>
+    public string? SealText { get; set; }
+}
+
+public class UpdateCardTopCommandHandler(IUnitOfWork uow, ITenantContext tenant) : IRequestHandler<UpdateCardTopCommand, Result<bool>>
+{
+    public async Task<Result<bool>> Handle(UpdateCardTopCommand request, CancellationToken ct)
+    {
+        var line = TextTidy.LineOrNull(request.Line);
+        var seal = TextTidy.LineOrNull(request.SealText);
+        if (line?.Length > CardTopChoice.MaxLine) return Result<bool>.Fail(CardTopChoice.LineTooLong);
+        if (seal?.Length > CardTopChoice.MaxSeal) return Result<bool>.Fail("The seal text is too long (24 letters max).");
+
+        var wedding = await uow.Repository<TenantEntity>().Entities().FirstOrDefaultAsync(t => t.Id == tenant.TenantId, ct);
+        if (wedding == null) return Result<bool>.Fail("Wedding not found.");
+        var design = await InvitationComposer.DesignFor(uow, wedding.InvitationTemplateId, ct);
+        if (await CardTopChoice.ProblemAsync(uow, request.Top, request.SymbolId, wedding, design, ct) is { } problem) return Result<bool>.Fail(problem);
+
+        var symbolId = request.Top == CardTop.Symbol ? request.SymbolId : null;
+        // The other language's own line belongs to the old symbol, so it goes when the symbol changes.
+        var same = wedding.CardTop == request.Top && wedding.CardSymbolId == symbolId;
+        var texts = await CardTexts.LoadAsync(uow, ct);
+        var usual = (await CardHead.LoadAsync(uow, request.Top, symbolId, null, wedding.CardLanguage, texts, ct, forWeb: true)).Line;
+        var own = request.Top == CardTop.Nothing || line == usual ? null : line ?? "";
+        var hindi = wedding.CardLanguage == CardLanguage.Hindi;
+        new CardTopChoice(request.Top, symbolId, hindi ? (same ? wedding.CardLineEn : null) : own, hindi ? own : same ? wedding.CardLineHi : null, true)
+            .ApplyTo(wedding);
+        if (request.Top == CardTop.Nothing) wedding.SealText = seal;
+        await uow.SaveAsync(ct);
+        return Result<bool>.Success(true, "The top of your card is saved.");
     }
 }
 

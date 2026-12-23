@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Great+Vibes&family=Tiro+Devanagari+Hindi&family=Jost:wght@300;400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Great+Vibes&family=Tiro+Devanagari+Hindi&family=Amita:wght@700&family=Jost:wght@300;400;500&display=swap');
 
 :root {
   --maroon-950: #1f0308;
@@ -64,7 +64,7 @@ body:not(.is-open) { overflow: hidden; }
 }
 .seal:focus-visible { outline: 3px solid var(--gold-100); outline-offset: 6px; }
 .seal-ring { position: absolute; inset: 9px; border-radius: 50%; border: 1.5px dashed rgba(58, 7, 16, 0.55); }
-.seal-text { font-family: 'Tiro Devanagari Hindi', serif; color: var(--maroon-900); font-size: 22px; line-height: 1.15; text-align: center; }
+.seal-text { font-family: 'Tiro Devanagari Hindi', serif; color: var(--maroon-900); font-size: 22px; line-height: 1.15; text-align: center; max-width: 92px; overflow-wrap: anywhere; }
 .tap {
   position: absolute; z-index: 2; bottom: 14%; margin: 0; letter-spacing: 0.32em; text-transform: uppercase; font-size: 11px;
   color: var(--gold-300); transition: opacity 0.5s ease;
@@ -90,6 +90,8 @@ section { padding: 56px 0; }
 }
 @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
 .blessing { font-family: 'Tiro Devanagari Hindi', serif; color: var(--gold-300); font-size: 18px; margin: 0 0 30px; }
+.symbol { color: var(--gold-300); }
+.symbol + .blessing { margin-bottom: 24px; }
 .names { font-family: 'Great Vibes', cursive; font-weight: 400; font-size: clamp(54px, 15vw, 86px); line-height: 1.05; margin: 6px 0; padding: 0 6px; }
 .flourish { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 18px auto; color: var(--gold-500); }
 .flourish span { height: 1px; width: 80px; background: linear-gradient(90deg, transparent, var(--gold-500), transparent); }
@@ -198,3 +200,6 @@ html[lang='hi'] body .ev-body h3 { font-size: 23px; line-height: 1.4; }
 html[lang='hi'] body .ev-body p, html[lang='hi'] body .desc { font-size: 16px; }
 html[lang='hi'] body .closing .sign span { font-size: 32px; line-height: 1.5; }
 html[lang='hi'] body .closing .note { font-size: 15px; }
+/* Weddings that chose the top of their card (data-top) get calligraphy; older cards stay as they were */
+html[lang='hi'][data-top] body .names, html[lang='hi'][data-top] body .highlight h2, html[lang='hi'][data-top] body .ev-body h3,
+html[lang='hi'][data-top] body .closing .sign span { font-family: 'Amita', 'Tiro Devanagari Hindi', serif; font-weight: 700; }

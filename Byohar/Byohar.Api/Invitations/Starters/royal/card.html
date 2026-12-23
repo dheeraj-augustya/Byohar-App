@@ -3,7 +3,7 @@
   <div class="door right"><div class="door-art"></div></div>
   <button class="seal" id="seal" type="button" aria-label="{{t.openInvitation}}">
     <span class="seal-ring"></span>
-    <span class="seal-text">शुभ<br>{{#ceremony.isWedding}}विवाह{{/ceremony.isWedding}}{{^ceremony.isWedding}}निमंत्रण{{/ceremony.isWedding}}</span>
+    <span class="seal-text">{{#sealText}}{{sealText}}{{/sealText}}{{^sealText}}शुभ<br>{{#ceremony.isWedding}}विवाह{{/ceremony.isWedding}}{{^ceremony.isWedding}}निमंत्रण{{/ceremony.isWedding}}{{/sealText}}</span>
   </button>
   <p class="tap">{{t.tapToOpen}}</p>
 </div>
@@ -18,7 +18,8 @@
         <path d="M32 32c24 4 38 18 42 42-24-4-38-18-42-42zM168 168c-24-4-38-18-42-42 24 4 38 18 42 42zM168 32c-4 24-18 38-42 42 4-24 18-38 42-42zM32 168c4-24 18-38 42-42-4 24-18 38-42 42z"/>
       </g>
     </svg>
-    <p class="blessing">{{t.blessing}}</p>
+    {{{symbol}}}
+    {{#blessing}}<p class="blessing">{{blessing}}</p>{{/blessing}}
     <p class="eyebrow">{{t.together}}</p>
     <h1 class="names foil">{{wedding.name}}</h1>
     <div class="flourish" aria-hidden="true"><span></span><i>❖</i><span></span></div>

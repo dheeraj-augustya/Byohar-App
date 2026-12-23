@@ -1,8 +1,10 @@
 ﻿using Byohar.Application.Extensions;
+using Byohar.Application.Features.Invitations;
 using Byohar.Application.Interfaces.Identity;
 using Byohar.Application.Requests.Identity;
 using Byohar.Application.Responses.Identity;
 using Byohar.Domain.Entities.Identity;
+using Byohar.Domain.Entities.Invitations;
 using Byohar.Domain.Entities.Tenant;
 using Byohar.Persistance.Contexts;
 using Byohar.Shared.Wrapper;
@@ -59,6 +61,10 @@ public class OwnerAuthService : IOwnerAuthService
             PlanId = trial?.Id,
             PlanEndsOn = trial == null ? null : now.AddDays(trial.DurationDays),
         };
+
+        // The card starts with the default design's symbol. The family can change it.
+        CardTopChoice.DefaultOf(await _dbContext.InvitationTemplates.AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Kind == DesignKind.Invitation && t.IsDefault)).ApplyTo(tenant);
 
         await _dbContext.Tenants.AddAsync(tenant);
         await _dbContext.SaveChangesAsync();

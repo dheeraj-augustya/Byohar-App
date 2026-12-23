@@ -47,6 +47,7 @@ public static class InvitationComposer
         var template = await DesignFor(uow, wedding?.InvitationTemplateId, ct);
         if (template == null) return null;
 
+        var texts = await CardTexts.LoadAsync(uow, ct);
         var language = wedding?.CardLanguage ?? CardLanguage.English;
         guest.CardCode ??= ShortCode.New(12);
         var events = await uow.Repository<Event>().Entities().AsNoTracking()
@@ -56,7 +57,8 @@ public static class InvitationComposer
         {
             Invitation = links.Invitation(guest.CardCode),
             Card = links.Card(guest.CardCode),
-        }, InvitationModels.Pick(language, wedding?.HostFamilyHi, wedding?.HostFamily), wedding?.Contact, language, await CardTexts.LoadAsync(uow, ct));
+        }, InvitationModels.Pick(language, wedding?.HostFamilyHi, wedding?.HostFamily), wedding?.Contact, language, texts,
+            wedding == null ? null : await CardTopChoice.Of(wedding).HeadAsync(uow, language, texts, ct, forWeb: true), wedding?.SealText);
         return new ComposedInvitation(template.ToDesign(links, language), model);
     }
 

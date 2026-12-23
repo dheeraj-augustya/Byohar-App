@@ -20,4 +20,7 @@ public interface IInvitationLinks
     /// working when the site's address changes; other addresses come back unchanged.
     /// </summary>
     string? ShareImage(string? url);
+
+    /// <summary>The full address of a path on this server ("/symbols/…").</summary>
+    string Full(string path);
 }

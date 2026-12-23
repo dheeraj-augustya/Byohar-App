@@ -4,6 +4,7 @@ using Byohar.Application.Extensions;
 using Byohar.Application.Features.Invitations;
 using Byohar.Application.Features.Notifications;
 using Byohar.Application.Features.PrintOrders;
+using Byohar.Application.Interfaces.Messaging;
 using Byohar.Application.Interfaces.Payments;
 using Byohar.Application.Interfaces.Persistance;
 using Byohar.Application.Interfaces.Printing;
@@ -41,11 +42,13 @@ public partial class PrintOrderService
     private readonly IUnitOfWork _uow;
     private readonly IPrintPdfRenderer _renderer;
     private readonly IPaymentPages _pages;
+    private readonly IInvitationLinks _links;
     private readonly ILogger<PrintOrderService> _logger;
 
     public PrintOrderService(ApplicationDbContext db, IUnitOfWork uow, IPrintPdfRenderer renderer, IPaymentPages pages,
-        ILogger<PrintOrderService> logger)
+        IInvitationLinks links, ILogger<PrintOrderService> logger)
     {
+        _links = links;
         _db = db;
         _uow = uow;
         _renderer = renderer;
@@ -101,7 +104,8 @@ public partial class PrintOrderService
         if (await ShopAsync(tenantId, ct) is not { } shop) return Result<PrintStart>.Fail(NotSold);
         var texts = await CardTexts.LoadAsync(_uow, ct);
         var events = await EventsAsync(tenantId, ct);
-        PrintCardDetails Filled(CardLanguage language) => PrintCardDetails.From(shop.Wedding, events, language, texts, Today);
+        async Task<PrintCardDetails> Filled(CardLanguage language) => PrintCardDetails.From(shop.Wedding, events, language, texts, Today,
+            await CardTopChoice.Of(shop.Wedding).HeadAsync(_uow, language, texts, ct));
 
         // The last address they used, else the account's name and number.
         var last = await _db.PrintOrders.AsNoTracking().Where(o => o.TenantId == tenantId).OrderByDescending(o => o.CreatedOn)
@@ -114,7 +118,29 @@ public partial class PrintOrderService
         }
         return Result<PrintStart>.Success(new PrintStart(shop.Design.Id, shop.Design.Name, shop.Wedding.CardLanguage,
             shop.Settings.MinQuantity, shop.Settings.QuantityStep, PrintCardDetails.MaxFunctions, shop.Finishes,
-            Filled(CardLanguage.English), Filled(CardLanguage.Hindi), last));
+            await Filled(CardLanguage.English), await Filled(CardLanguage.Hindi), last,
+            await CardTopOptions.LoadAsync(_uow, _links, shop.Wedding, shop.Design, texts, ct)));
+    }
+
+    /// <summary>
+    /// Checks the card's chosen top and returns the symbol's markup. Fills in what an older app doesn't send.
+    /// </summary>
+    private async Task<(string? Symbol, string? Problem)> TopAsync(Shop shop, PrintCardDetails details, CardLanguage language, CardTexts texts,
+        CancellationToken ct)
+    {
+        details.SymbolName = null;
+        if (details.Top == null && shop.Wedding.CardTop != null)
+        {
+            details.Top = shop.Wedding.CardTop;
+            details.SymbolId = shop.Wedding.CardSymbolId;
+            details.Line = (await CardTopChoice.Of(shop.Wedding).HeadAsync(_uow, language, texts, ct))!.Line;
+        }
+        if (details.Top is not { } top) return (null, null);
+        if (await CardTopChoice.ProblemAsync(_uow, top, details.SymbolId, shop.Wedding, shop.Design, ct) is { } problem) return (null, problem);
+        if (top != CardTop.Symbol) return (null, null);
+        var symbol = await _db.CardSymbols.AsNoTracking().FirstAsync(s => s.Id == details.SymbolId, ct);
+        details.SymbolName = language == CardLanguage.Hindi ? symbol.NameHi : symbol.NameEn;
+        return (CardHead.Of(symbol, language).Symbol, null);
     }
 
     // ───────────── Preview and price ─────────────
@@ -126,8 +152,10 @@ public partial class PrintOrderService
         var details = request.Details.Tidy();
         if (details.Problems(Today) is { Count: > 0 } problems) return Result<PrintPreview>.Fail(problems);
 
-        var pages = await _renderer.PicturesAsync(
-            Page(shop.Design, details, request.Language, await CardTexts.LoadAsync(_uow, ct), PrintFileKind.Card), ct);
+        var texts = await CardTexts.LoadAsync(_uow, ct);
+        var (symbol, topProblem) = await TopAsync(shop, details, request.Language, texts, ct);
+        if (topProblem != null) return Result<PrintPreview>.Fail(topProblem);
+        var pages = await _renderer.PicturesAsync(Page(shop.Design, details, symbol, request.Language, texts, PrintFileKind.Card), ct);
         return pages.Succeeded ? Result<PrintPreview>.Success(new PrintPreview(pages.Data)) : Result<PrintPreview>.Fail(NotDrawn(shop.Design, pages.Messages));
     }
 
@@ -139,10 +167,10 @@ public partial class PrintOrderService
         return "Couldn't make your card. Please try again, or contact Shagun support.";
     }
 
-    private string Page(InvitationTemplate design, PrintCardDetails details, CardLanguage language, CardTexts texts, PrintFileKind kind)
+    private string Page(InvitationTemplate design, PrintCardDetails details, string? symbol, CardLanguage language, CardTexts texts, PrintFileKind kind)
     {
         var look = kind switch { PrintFileKind.Colour => "nofoil", PrintFileKind.Foil => "foilonly", _ => null };
-        return PrintCardDocument.Page(design.PrintHtml!, design.PrintCss ?? "", details.ToModel(language, texts),
+        return PrintCardDocument.Page(design.PrintHtml!, design.PrintCss ?? "", details.ToModel(language, texts, symbol),
             _renderer.FontBaseUrl, preview: false, bodyClass: string.Join(' ', new[] { look, details.GuestLine ? null : PrintCardDocument.NoGuestLine }.Where(c => c != null)));
     }
 
@@ -189,12 +217,19 @@ public partial class PrintOrderService
             return Result<PlacedPrintOrder>.Fail("The price has changed. Please check the new total.");
 
         var texts = await CardTexts.LoadAsync(_uow, ct);
+        var symbols = new Dictionary<CardLanguage, string?>();
+        foreach (var item in items)
+        {
+            var (symbol, topProblem) = await TopAsync(shop, item.Details, item.Language, texts, ct);
+            if (topProblem != null) return Result<PlacedPrintOrder>.Fail(topProblem);
+            symbols[item.Language] = symbol;
+        }
         PrintFileKind[] kinds = request.Finish == PrintFinish.GoldFoil
             ? [PrintFileKind.Card, PrintFileKind.Colour, PrintFileKind.Foil]
             : [PrintFileKind.Card];
         // The renderer decides how many run at once.
         var made = await Task.WhenAll(items.SelectMany(i => kinds.Select(async kind =>
-            (i.Language, kind, Pdf: await _renderer.RenderAsync(Page(shop.Design, i.Details, i.Language, texts, kind), ct)))));
+            (i.Language, kind, Pdf: await _renderer.RenderAsync(Page(shop.Design, i.Details, symbols[i.Language], i.Language, texts, kind), ct)))));
         if (made.FirstOrDefault(m => !m.Pdf.Succeeded).Pdf is { } failed) return Result<PlacedPrintOrder>.Fail(NotDrawn(shop.Design, failed.Messages));
 
         if (await CloseUnpaidAsync(tenantId, request.RequestId, ct) is { } stop) return Result<PlacedPrintOrder>.Fail(stop);
@@ -211,7 +246,7 @@ public partial class PrintOrderService
             {
                 Id = Guid.NewGuid(), Language = item.Language, Quantity = item.Quantity,
                 PricePerCardInr = quote.Lines[n].PricePerCardInr, AmountInr = quote.Lines[n].AmountInr,
-                DetailsJson = JsonSerializer.Serialize(item.Details, JsonSerializerOptions.Web),
+                DetailsJson = JsonSerializer.Serialize(item.Details, JsonSerializerOptions.Web), SymbolId = item.Details.SymbolId,
                 Files = made.Where(m => m.Language == item.Language)
                     .Select(m => new PrintOrderFile { Id = Guid.NewGuid(), Kind = m.kind, Content = m.Pdf.Data }).ToList(),
             }).ToList(),

@@ -26,6 +26,11 @@ public class InvitationController : BaseApiController<InvitationController>
     public async Task<IActionResult> Details([FromBody] UpdateCardDetailsCommand command) =>
         Ok(await _mediator.Send(command));
 
+    /// <summary>The symbol, line and seal words at the top of every card.</summary>
+    [HttpPost("top")]
+    public async Task<IActionResult> Top([FromBody] UpdateCardTopCommand command) =>
+        Ok(await _mediator.Send(command));
+
     /// <summary>The wedding's card language, and the Hindi a card uses for a common ceremony name.</summary>
     [HttpGet("hindi-title")]
     public async Task<IActionResult> HindiTitle([FromQuery] string? title) =>

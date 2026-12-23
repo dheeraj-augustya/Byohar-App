@@ -21,8 +21,9 @@ public class GetSamplePrintPdfQueryHandler(IPrintPdfRenderer renderer, IUnitOfWo
     public async Task<Result<byte[]>> Handle(GetSamplePrintPdfQuery request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.PrintHtml)) return Result<byte[]>.Fail("Add the Print HTML first.");
-        var sample = InvitationModels.Sample(language: request.Language, texts: await CardTexts.LoadAsync(uow, ct),
-            head: await DesignSymbols.HeadAsync(uow, request.Symbols, request.Language, ct));
+        var texts = await CardTexts.LoadAsync(uow, ct);
+        var sample = InvitationModels.Sample(language: request.Language, texts: texts,
+            head: await DesignSymbols.HeadAsync(uow, request.Symbols, request.Language, texts, ct));
         var errors = PrintCode.Validate(request.PrintHtml, request.PrintCss, sample.ToJson());
         if (errors.Count > 0) return Result<byte[]>.Fail(errors);
 

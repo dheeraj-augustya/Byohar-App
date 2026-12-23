@@ -183,9 +183,11 @@ public class PrintCardTests(ChromeFixture chrome) : IClassFixture<ChromeFixture>
         var sample = InvitationModels.Sample().ToJson();
         Assert.Empty(PrintCode.Validate(Html, Css("royal"), sample));
         Assert.Empty(PrintCode.Validate(null, null, sample));
-        // Three brackets: only our drawings, and only in the printed card.
+        // Three brackets: only our drawings, and only in a card's HTML (the web card has just the symbol).
         Assert.Contains("Use two", Assert.Single(PrintCode.Validate("{{{wedding.name}}}", "", sample)));
-        Assert.Contains("only in the Print HTML", Assert.Single(Placeholders.Validate("{{{symbol}}}", sample)));
+        Assert.Contains("only in the HTML of a card", Assert.Single(Placeholders.Validate("{{{symbol}}}", sample)));
+        Assert.Empty(Placeholders.Validate("{{{symbol}}}", sample, InvitationDocument.Drawings));
+        Assert.NotEmpty(Placeholders.Validate("{{{artCover}}}", sample, InvitationDocument.Drawings));
         Assert.NotEmpty(PrintCode.Validate("{{wedding.typo}}", "", sample));
     }
 
