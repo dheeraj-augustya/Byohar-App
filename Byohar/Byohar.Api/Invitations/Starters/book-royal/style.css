@@ -2,19 +2,19 @@
 
 /* ───────── Royal Bahi-Khata · every page is A4 (210 × 297 mm) ───────── */
 :root {
-  --maroon: #5e0d1b;
-  --maroon-deep: #2e050c;
-  --ruby: #8e1b2e;
-  --gold: #c99a2e;
-  --gold-light: #f3d98a;
-  --gold-dark: #8a6420;
-  --paper: #f8eed6;
-  --paper-edge: #ead9b0;
-  --ink: #2a1409;
-  --ink-soft: #6b4a32;
-  --rule: #b3262e;
-  --line: #d6bb86;
-  --foil: linear-gradient(100deg, #8a6420 0%, #f7e08a 22%, #c99a2e 42%, #fff1b8 56%, #a8781f 76%, #e8c56a 100%);
+  --maroon: var(--t-bg, #5e0d1b);
+  --maroon-deep: var(--t-bg-2e050c, #2e050c);
+  --ruby: var(--t-accent-8e1b2e, #8e1b2e);
+  --gold: var(--t-metal, #c99a2e);
+  --gold-light: var(--t-metal-f3d98a, #f3d98a);
+  --gold-dark: var(--t-metal-8a6420, #8a6420);
+  --paper: var(--t-bg2, #f8eed6);
+  --paper-edge: var(--t-bg2-ead9b0, #ead9b0);
+  --ink: var(--t-text, #2a1409);
+  --ink-soft: var(--t-text-6b4a32, #6b4a32);
+  --rule: var(--t-accent, #b3262e);
+  --line: var(--t-line, #d6bb86);
+  --foil: linear-gradient(100deg, var(--t-metal-8a6420, #8a6420) 0%, var(--t-metal-f7e08a, #f7e08a) 22%, var(--t-metal, #c99a2e) 42%, var(--t-metal-fff1b8, #fff1b8) 56%, var(--t-metal-a8781f, #a8781f) 76%, var(--t-metal-e8c56a, #e8c56a) 100%);
   --fit: 1;
 }
 
@@ -23,11 +23,11 @@ html, body { margin: 0; padding: 0; }
 body {
   background: radial-gradient(ellipse at top, #3b0a14, #12040a 70%);
   color: var(--ink);
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--t-font-text, 'Cormorant Garamond', Georgia, serif);
   font-variant-numeric: lining-nums tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
-[lang="hi"] { font-family: 'Tiro Devanagari Hindi', serif; }
+[lang="hi"] { font-family: var(--t-font-text, 'Tiro Devanagari Hindi', serif); }
 .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 .book { display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 28px 12px 110px; }
@@ -45,14 +45,14 @@ body {
 
 /* ───────── Velvet cover ───────── */
 .cover {
-  color: var(--gold-light);
+  color: var(--t-onbg, #f3d98a);
   text-align: center;
   background:
-    radial-gradient(ellipse 70% 55% at 50% 42%, rgba(160, 32, 54, .55), transparent 70%),
+    radial-gradient(ellipse 70% 55% at 50% 42%, rgba(var(--t-bg-a02036-rgb, 160, 32, 54), .55), transparent 70%),
     radial-gradient(ellipse at 15% 10%, rgba(255, 210, 160, .10), transparent 45%),
     repeating-linear-gradient(45deg, rgba(255, 255, 255, .018) 0 1px, transparent 1px 3px),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='%23e8c56a' fill-opacity='.07'%3E%3Ccircle cx='32' cy='32' r='3'/%3E%3Cpath d='M32 18c3 5 3 9 0 12-3-3-3-7 0-12zM32 46c3-5 3-9 0-12-3 3-3 7 0 12zM18 32c5-3 9-3 12 0-3 3-7 3-12 0zM46 32c-5-3-9-3-12 0 3 3 7 3 12 0z'/%3E%3Ccircle cx='0' cy='0' r='2'/%3E%3Ccircle cx='64' cy='0' r='2'/%3E%3Ccircle cx='0' cy='64' r='2'/%3E%3Ccircle cx='64' cy='64' r='2'/%3E%3C/g%3E%3C/svg%3E"),
-    linear-gradient(160deg, #6e1222, #4a0915 55%, var(--maroon-deep));
+    linear-gradient(160deg, var(--t-bg-6e1222, #6e1222), var(--t-bg-4a0915, #4a0915) 55%, var(--maroon-deep));
 }
 .velvet-frame {
   position: absolute;
@@ -64,7 +64,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 16mm 14mm;
-  box-shadow: inset 0 0 0 1.8mm rgba(46, 5, 12, .5), inset 0 0 0 2.2mm rgba(232, 197, 106, .35);
+  box-shadow: inset 0 0 0 1.8mm rgba(var(--t-bg-2e050c-rgb, 46, 5, 12), .5), inset 0 0 0 2.2mm rgba(var(--t-metal-e8c56a-rgb, 232, 197, 106), .35);
 }
 .corner { position: absolute; width: 30mm; height: 30mm; }
 .corner.tl { top: 3mm; left: 3mm; }
@@ -79,10 +79,10 @@ body {
   color: transparent;
   filter: drop-shadow(0 .4mm .2mm rgba(0, 0, 0, .45));
 }
-.invocation { margin: 0 0 6mm; font-size: 15pt; letter-spacing: .08em; color: var(--gold-light); opacity: .92; }
-.invocation.small { font-size: 11pt; margin: 0; color: var(--rule); opacity: 1; }
+.invocation { margin: 0 0 6mm; font-size: calc(15pt * var(--t-size-text, 1)); letter-spacing: .08em; color: var(--t-onbg, #f3d98a); opacity: .92; }
+.invocation.small { font-size: calc(11pt * var(--t-size-text, 1)); margin: 0; color: var(--rule); opacity: 1; }
 
-.shubh-labh { display: flex; align-items: center; gap: 9mm; font-size: 24pt; color: var(--gold-light); }
+.shubh-labh { display: flex; align-items: center; gap: 9mm; font-size: calc(24pt * var(--t-size-text, 1)); color: var(--t-onbg, #f3d98a); }
 .shubh-labh span { text-shadow: 0 .5mm 1mm rgba(0, 0, 0, .5); }
 .mandala { width: 62mm; height: 62mm; filter: drop-shadow(0 1mm 1.5mm rgba(0, 0, 0, .45)); animation: rb-turn 120s linear infinite; }
 @keyframes rb-turn { to { transform: rotate(360deg); } }
@@ -93,36 +93,36 @@ body {
   align-items: center;
   justify-content: center;
   gap: .8mm;
-  font-family: 'Cinzel Decorative', serif;
-  font-size: 14pt;
-  color: var(--gold-light);
+  font-family: var(--t-font-names, 'Cinzel Decorative', serif);
+  font-size: calc(14pt * var(--t-size-names, 1));
+  color: var(--t-onbg, #f3d98a);
 }
-.monogram i { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 11pt; opacity: .8; }
+.monogram i { font-family: var(--t-font-text, 'Cormorant Garamond', serif); font-style: italic; font-size: calc(11pt * var(--t-size-text, 1)); opacity: .8; }
 
-.title { margin: 2mm 0 0; font-family: 'Cinzel Decorative', serif; font-size: 40pt; line-height: 1.05; letter-spacing: .02em; }
-.subtitle { margin: 2mm 0 0; font-family: 'Cinzel', serif; font-size: 10.5pt; letter-spacing: .42em; text-transform: uppercase; color: #ecd59a; }
+.title { margin: 2mm 0 0; font-family: var(--t-font-names, 'Cinzel Decorative', serif); font-size: calc(40pt * var(--t-size-names, 1)); line-height: 1.05; letter-spacing: .02em; }
+.subtitle { margin: 2mm 0 0; font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(10.5pt * var(--t-size-headings, 1)); letter-spacing: .42em; text-transform: uppercase; color: var(--t-onbg-ecd59a, #ecd59a); }
 .rule { display: flex; align-items: center; gap: 4mm; width: 92mm; margin: 7mm auto; color: var(--gold); }
 .rule span { flex: 1; height: .35mm; background: var(--foil); }
-.rule i { font-style: normal; font-size: 10pt; }
-.couple { margin: 0; font-family: 'Cinzel', serif; font-weight: 700; font-size: 26pt; line-height: 1.2; max-width: 150mm; }
-.date { margin: 5mm 0 0; font-size: 15pt; font-style: italic; color: #f4e2b4; }
-.ceremonies { margin: 2mm 0 0; font-family: 'Cinzel', serif; font-size: 8.5pt; letter-spacing: .22em; text-transform: uppercase; color: #d9b96d; }
-.cover-foot { position: absolute; bottom: 14mm; left: 0; right: 0; margin: 0; font-family: 'Cinzel', serif; font-size: 8pt; letter-spacing: .3em; text-transform: uppercase; color: rgba(243, 217, 138, .7); }
+.rule i { font-style: normal; font-size: calc(10pt * var(--t-size-text, 1)); }
+.couple { margin: 0; font-family: var(--t-font-names, 'Cinzel', serif); font-weight: 700; font-size: calc(26pt * var(--t-size-names, 1)); line-height: 1.2; max-width: 150mm; }
+.date { margin: 5mm 0 0; font-size: calc(15pt * var(--t-size-text, 1)); font-style: italic; color: var(--t-onbg-f4e2b4, #f4e2b4); }
+.ceremonies { margin: 2mm 0 0; font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(8.5pt * var(--t-size-text, 1)); letter-spacing: .22em; text-transform: uppercase; color: var(--t-onbg-d9b96d, #d9b96d); }
+.cover-foot { position: absolute; bottom: 14mm; left: 0; right: 0; margin: 0; font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(8pt * var(--t-size-text, 1)); letter-spacing: .3em; text-transform: uppercase; color: rgba(var(--t-metal-f3d98a-rgb, 243, 217, 138), .7); }
 .sample-ribbon {
   position: absolute; top: 18mm; right: -22mm; transform: rotate(35deg); width: 90mm; margin: 0; padding: 1.6mm 0;
-  background: var(--foil); color: var(--maroon-deep); font-family: 'Cinzel', serif; font-weight: 700; font-size: 8pt; letter-spacing: .12em; text-transform: uppercase;
+  background: var(--foil); color: var(--maroon-deep); font-family: var(--t-font-text, 'Cinzel', serif); font-weight: 700; font-size: calc(8pt * var(--t-size-text, 1)); letter-spacing: .12em; text-transform: uppercase;
 }
 
 /* Back cover */
-.back .thanks { margin: 0; font-family: 'Cinzel Decorative', serif; font-size: 38pt; }
-.letter { max-width: 135mm; margin: 0; font-size: 15pt; line-height: 1.6; font-style: italic; color: #f6e6bf; }
-.letter strong { display: inline-block; font-style: normal; font-family: 'Cinzel', serif; font-size: 13pt; color: var(--gold-light); }
+.back .thanks { margin: 0; font-family: var(--t-font-names, 'Cinzel Decorative', serif); font-size: calc(38pt * var(--t-size-names, 1)); }
+.letter { max-width: 135mm; margin: 0; font-size: calc(15pt * var(--t-size-text, 1)); line-height: 1.6; font-style: italic; color: var(--t-onbg-f6e6bf, #f6e6bf); }
+.letter strong { display: inline-block; font-style: normal; font-family: var(--t-font-names, 'Cinzel', serif); font-size: calc(13pt * var(--t-size-names, 1)); color: var(--t-onbg, #f3d98a); }
 .signs { display: flex; gap: 22mm; margin-top: 22mm; }
-.signs span { width: 58mm; padding-top: 3mm; border-top: .3mm solid rgba(232, 197, 106, .6); font-family: 'Cinzel', serif; font-size: 8pt; letter-spacing: .18em; text-transform: uppercase; color: #e6cc8a; }
+.signs span { width: 58mm; padding-top: 3mm; border-top: .3mm solid rgba(var(--t-metal-e8c56a-rgb, 232, 197, 106), .6); font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(8pt * var(--t-size-text, 1)); letter-spacing: .18em; text-transform: uppercase; color: var(--t-onbg-e6cc8a, #e6cc8a); }
 
 /* ───────── Parchment pages ───────── */
 .parchment {
-  padding: 14mm 14mm 12mm;
+  padding: 14mm calc(14mm * var(--t-margin, 1)) 12mm;
   background:
     radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, .55), transparent 60%),
     radial-gradient(ellipse at 50% 120%, rgba(150, 100, 40, .18), transparent 55%),
@@ -142,124 +142,125 @@ body {
 }
 
 .page-head { display: grid; grid-template-columns: 22mm 1fr 22mm; align-items: center; text-align: center; margin-bottom: 7mm; }
-.page-head > span { font-size: 17pt; color: var(--rule); }
-.kicker { margin: 0; font-size: 12pt; color: var(--rule); }
-.page-head h2 { margin: .5mm 0 0; font-family: 'Cinzel', serif; font-weight: 700; font-size: 19pt; letter-spacing: .06em; color: var(--maroon); }
+.page-head > span { font-size: calc(17pt * var(--t-size-text, 1)); color: var(--rule); }
+.kicker { margin: 0; font-size: calc(12pt * var(--t-size-text, 1)); color: var(--rule); }
+.page-head h2 { margin: .5mm 0 0; font-family: var(--t-font-text, 'Cinzel', serif); font-weight: 700; font-size: calc(19pt * var(--t-size-headings, 1)); letter-spacing: .06em; color: var(--t-heading, #5e0d1b); }
 .page-head h2::after { content: ''; display: block; width: 46mm; height: .35mm; margin: 2.5mm auto 0; background: var(--foil); }
 
-.grand { text-align: center; padding: 6mm 10mm 7mm; margin: 0 6mm; border: .3mm solid var(--line); border-radius: 3mm; background: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 248, 228, .3)); }
-.grand .label { margin: 0; font-family: 'Cinzel', serif; font-size: 9pt; letter-spacing: .3em; text-transform: uppercase; color: var(--ink-soft); }
-.grand .amount { margin: 1mm 0; font-family: 'Cinzel', serif; font-weight: 700; font-size: 38pt; color: var(--maroon); letter-spacing: .01em; }
-.grand .words { display: inline-block; margin: 0; padding: 1.6mm 6mm; font-size: 12.5pt; font-style: italic; color: var(--ink); border-top: .25mm solid var(--line); border-bottom: .25mm solid var(--line); }
+.grand { text-align: center; padding: 6mm 10mm 7mm; margin: 0 6mm; border: .3mm solid var(--line); border-radius: 3mm; background: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(var(--t-bg2-fff8e4-rgb, 255, 248, 228), .3)); }
+.grand .label { margin: 0; font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(9pt * var(--t-size-text, 1)); letter-spacing: .3em; text-transform: uppercase; color: var(--ink-soft); }
+.grand .amount { margin: 1mm 0; font-family: var(--t-font-text, 'Cinzel', serif); font-weight: 700; font-size: calc(38pt * var(--t-size-text, 1)); color: var(--t-heading, #5e0d1b); letter-spacing: .01em; }
+.grand .words { display: inline-block; margin: 0; padding: 1.6mm 6mm; font-size: calc(12.5pt * var(--t-size-text, 1)); font-style: italic; color: var(--ink); border-top: .25mm solid var(--line); border-bottom: .25mm solid var(--line); }
 
 .stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 7mm 6mm 0; border: .3mm solid var(--line); border-radius: 3mm; overflow: hidden; }
 .stats div { padding: 3.5mm 2mm; text-align: center; border-left: .3mm solid var(--line); background: rgba(255, 255, 255, .35); }
 .stats div:first-child { border-left: 0; }
-.stats b { display: block; font-family: 'Cinzel', serif; font-size: 13pt; color: var(--maroon); }
-.stats span { font-size: 9.5pt; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
+.stats b { display: block; font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(13pt * var(--t-size-text, 1)); color: var(--t-heading, #5e0d1b); }
+.stats span { font-size: calc(9.5pt * var(--t-size-text, 1)); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
 
-.section-title { display: flex; align-items: center; gap: 3mm; margin: 8mm 6mm 3mm; font-family: 'Cinzel', serif; font-size: 10.5pt; letter-spacing: .25em; text-transform: uppercase; color: var(--rule); }
+.section-title { display: flex; align-items: center; gap: 3mm; margin: 8mm 6mm 3mm; font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(10.5pt * var(--t-size-headings, 1)); letter-spacing: .25em; text-transform: uppercase; color: var(--rule); }
 .section-title::after { content: ''; flex: 1; height: .3mm; background: linear-gradient(90deg, var(--line), transparent); }
 
 .bars { list-style: none; margin: 0 6mm; padding: 0; display: grid; gap: 3.2mm; }
 .bar-head { display: flex; align-items: baseline; gap: 3mm; }
-.bar-head strong { font-size: 13pt; color: var(--ink); }
-.bar-head em { flex: 1; font-size: 10.5pt; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bar-head b { font-family: 'Cinzel', serif; font-size: 12pt; color: var(--maroon); }
+.bar-head strong { font-size: calc(13pt * var(--t-size-text, 1)); color: var(--ink); }
+.bar-head em { flex: 1; font-size: calc(10.5pt * var(--t-size-text, 1)); color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-head b { font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(12pt * var(--t-size-text, 1)); color: var(--t-heading, #5e0d1b); }
 .bar { height: 2.2mm; margin-top: 1mm; border-radius: 2mm; background: rgba(140, 100, 40, .15); overflow: hidden; }
 .bar span { display: block; width: var(--w); height: 100%; border-radius: 2mm; background: linear-gradient(90deg, var(--ruby), var(--gold)); }
-.bars small { font-size: 9.5pt; color: var(--ink-soft); }
+.bars small { font-size: calc(9.5pt * var(--t-size-text, 1)); color: var(--ink-soft); }
 
 .relations { list-style: none; margin: 0 6mm; padding: 0; columns: 2; column-gap: 10mm; }
-.relations li { display: flex; align-items: baseline; gap: 2mm; padding: 1.3mm 0; break-inside: avoid; font-size: 12pt; }
+.relations li { display: flex; align-items: baseline; gap: 2mm; padding: 1.3mm 0; break-inside: avoid; font-size: calc(12pt * var(--t-size-text, 1)); }
 .relations i { flex: 1; border-bottom: .3mm dotted var(--line); transform: translateY(-1mm); }
-.relations b { font-family: 'Cinzel', serif; font-size: 10.5pt; color: var(--maroon); }
-.relations small { min-width: 6mm; text-align: right; font-size: 9pt; color: var(--ink-soft); }
+.relations b { font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(10.5pt * var(--t-size-text, 1)); color: var(--t-heading, #5e0d1b); }
+.relations small { min-width: 6mm; text-align: right; font-size: calc(9pt * var(--t-size-text, 1)); color: var(--ink-soft); }
 
-.folio { position: absolute; left: 14mm; right: 14mm; bottom: 9mm; display: flex; justify-content: space-between; font-family: 'Cinzel', serif; font-size: 8pt; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-soft); }
+.folio { position: absolute; left: calc(14mm * var(--t-margin, 1)); right: calc(14mm * var(--t-margin, 1)); bottom: 9mm; display: flex; justify-content: space-between; font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(8pt * var(--t-size-text, 1)); letter-spacing: .18em; text-transform: uppercase; color: var(--ink-soft); }
 
 /* Most generous */
-.quote { text-align: center; margin: 0 0 8mm; font-size: 14pt; color: var(--maroon); }
-.quote em { font-size: 11.5pt; color: var(--ink-soft); }
+.quote { text-align: center; margin: 0 0 8mm; font-size: calc(14pt * var(--t-size-text, 1)); color: var(--t-heading, #5e0d1b); }
+.quote em { font-size: calc(11.5pt * var(--t-size-text, 1)); color: var(--ink-soft); }
 .podium { list-style: none; margin: 0 6mm; padding: 0; display: grid; gap: 4.5mm; }
 .podium li { display: grid; grid-template-columns: 15mm 1fr auto; align-items: center; gap: 5mm; padding: 4.5mm 6mm; border: .3mm solid var(--line); border-radius: 3mm; background: rgba(255, 255, 255, .45); }
-.podium li:first-child { background: linear-gradient(135deg, rgba(255, 244, 210, .95), rgba(240, 214, 150, .55)); border-color: var(--gold); box-shadow: 0 1.5mm 4mm rgba(120, 80, 20, .18); }
-.medal { display: grid; place-items: center; width: 13mm; height: 13mm; border-radius: 50%; font-family: 'Cinzel', serif; font-weight: 700; font-size: 15pt; color: var(--maroon-deep); background: var(--foil); box-shadow: 0 .8mm 2mm rgba(90, 50, 10, .35), inset 0 0 0 .6mm rgba(255, 255, 255, .5); }
+.podium li:first-child { background: linear-gradient(135deg, rgba(var(--t-bg2-fff4d2-rgb, 255, 244, 210), .95), rgba(var(--t-bg2-f0d696-rgb, 240, 214, 150), .55)); border-color: var(--gold); box-shadow: 0 1.5mm 4mm rgba(120, 80, 20, .18); }
+.medal { display: grid; place-items: center; width: 13mm; height: 13mm; border-radius: 50%; font-family: var(--t-font-text, 'Cinzel', serif); font-weight: 700; font-size: calc(15pt * var(--t-size-text, 1)); color: var(--maroon-deep); background: var(--foil); box-shadow: 0 .8mm 2mm rgba(90, 50, 10, .35), inset 0 0 0 .6mm rgba(255, 255, 255, .5); }
 .who { min-width: 0; display: flex; flex-direction: column; }
-.who strong { font-size: 15pt; line-height: 1.15; }
-.who em { font-size: 11pt; color: var(--ink-soft); }
-.who small { font-size: 10.5pt; font-style: italic; color: var(--ruby); }
-.sum { font-family: 'Cinzel', serif; font-size: 17pt; color: var(--maroon); }
+.who strong { font-size: calc(15pt * var(--t-size-text, 1)); line-height: 1.15; }
+.who em { font-size: calc(11pt * var(--t-size-text, 1)); color: var(--ink-soft); }
+.who small { font-size: calc(10.5pt * var(--t-size-text, 1)); font-style: italic; color: var(--ruby); }
+.sum { font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(17pt * var(--t-size-text, 1)); color: var(--t-heading, #5e0d1b); }
 .seal { position: absolute; right: 22mm; bottom: 24mm; width: 30mm; height: 30mm; border-radius: 50%; display: grid; place-content: center; text-align: center; transform: rotate(-12deg);
-  background: radial-gradient(circle at 35% 30%, #c8303f, #7a0f1d 70%); color: #f7dfa0; box-shadow: 0 1.5mm 3mm rgba(60, 0, 10, .4), inset 0 0 0 1.2mm rgba(255, 220, 160, .25); }
-.seal span { font-family: 'Cinzel Decorative', serif; font-size: 9pt; }
-.seal b { font-family: 'Cinzel', serif; font-size: 11pt; }
+  background: radial-gradient(circle at 35% 30%, var(--t-accent-c8303f, #c8303f), var(--t-accent-7a0f1d, #7a0f1d) 70%); color: var(--t-onbg-f7dfa0, #f7dfa0); box-shadow: 0 1.5mm 3mm rgba(60, 0, 10, .4), inset 0 0 0 1.2mm rgba(255, 220, 160, .25); }
+.seal span { font-family: var(--t-font-text, 'Cinzel Decorative', serif); font-size: calc(9pt * var(--t-size-text, 1)); }
+.seal b { font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(11pt * var(--t-size-text, 1)); }
 
 /* ───────── Ledger (bahi-khata) ───────── */
 .ledger-head { text-align: center; margin-bottom: 4mm; }
 .ledger-title { display: flex; align-items: center; justify-content: center; gap: 8mm; }
-.ledger-title span { font-size: 15pt; color: var(--rule); }
-.ledger-title h2 { margin: 0; font-family: 'Cinzel Decorative', serif; font-size: 21pt; color: var(--maroon); }
-.ledger-sub { margin: 1mm 0 0; font-family: 'Cinzel', serif; font-size: 8pt; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-soft); }
+.ledger-title span { font-size: calc(15pt * var(--t-size-headings, 1)); color: var(--rule); }
+.ledger-title h2 { margin: 0; font-family: var(--t-font-text, 'Cinzel Decorative', serif); font-size: calc(21pt * var(--t-size-headings, 1)); color: var(--t-heading, #5e0d1b); }
+.ledger-sub { margin: 1mm 0 0; font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(8pt * var(--t-size-text, 1)); letter-spacing: .22em; text-transform: uppercase; color: var(--ink-soft); }
 
-.cols, .line { display: grid; grid-template-columns: 13mm 70mm 33mm 36mm 30mm; }
-.cols { height: 10mm; align-items: center; border-top: .5mm solid var(--rule); border-bottom: .5mm solid var(--rule); font-family: 'Cinzel', serif; font-size: 8pt; line-height: 1.15; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--rule); }
+/* The name takes what the page margin leaves: 70mm in the design itself. The ruled lines are measured from the right for the same reason. */
+.cols, .line { display: grid; grid-template-columns: 13mm minmax(0, 1fr) 33mm 36mm 30mm; }
+.cols { height: 10mm; align-items: center; border-top: .5mm solid var(--rule); border-bottom: .5mm solid var(--rule); font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(8pt * var(--t-size-text, 1)); line-height: 1.15; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--rule); }
 .cols span { padding: 0 2mm; }
-.cols small { display: block; font-family: 'Cormorant Garamond', serif; font-size: 8.5pt; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink-soft); }
+.cols small { display: block; font-family: var(--t-font-text, 'Cormorant Garamond', serif); font-size: calc(8.5pt * var(--t-size-text, 1)); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink-soft); }
 .cols .r, .amt { text-align: right; }
 
 .lines {
   height: 190.8mm;
   background-image:
     linear-gradient(90deg, transparent 12.4mm, var(--rule) 12.4mm 12.7mm, transparent 12.7mm 13.4mm, var(--rule) 13.4mm 13.7mm, transparent 13.7mm),
-    linear-gradient(90deg, transparent 151.6mm, var(--rule) 151.6mm 151.9mm, transparent 151.9mm 152.6mm, var(--rule) 152.6mm 152.9mm, transparent 152.9mm),
-    linear-gradient(90deg, transparent 83mm, rgba(179, 38, 46, .35) 83mm 83.25mm, transparent 83.25mm 116mm, rgba(179, 38, 46, .35) 116mm 116.25mm, transparent 116.25mm),
+    linear-gradient(90deg, transparent calc(100% - 30.4mm), var(--rule) calc(100% - 30.4mm) calc(100% - 30.1mm), transparent calc(100% - 30.1mm) calc(100% - 29.4mm), var(--rule) calc(100% - 29.4mm) calc(100% - 29.1mm), transparent calc(100% - 29.1mm)),
+    linear-gradient(90deg, transparent calc(100% - 99mm), rgba(var(--t-accent-rgb, 179, 38, 46), .35) calc(100% - 99mm) calc(100% - 98.75mm), transparent calc(100% - 98.75mm) calc(100% - 66mm), rgba(var(--t-accent-rgb, 179, 38, 46), .35) calc(100% - 66mm) calc(100% - 65.75mm), transparent calc(100% - 65.75mm)),
     repeating-linear-gradient(180deg, transparent 0 10.35mm, var(--line) 10.35mm 10.6mm);
 }
 .line { height: 10.6mm; align-items: center; }
 .line > span { min-width: 0; padding: 0 2mm; }
-.line .no { font-family: 'Cinzel', serif; font-size: 9pt; color: var(--rule); text-align: center; }
+.line .no { font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(9pt * var(--t-size-text, 1)); color: var(--rule); text-align: center; }
 .line strong, .line em { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.line .who strong { font-size: 12pt; font-weight: 700; line-height: 1.1; }
-.line .who em, .line .cer em { font-size: 9.5pt; color: var(--ink-soft); line-height: 1.15; }
-.line .cer strong { font-size: 10.5pt; font-weight: 600; line-height: 1.1; }
-.line .gift { font-size: 10pt; font-style: italic; color: var(--ruby); line-height: 1.1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.line .amt { font-family: 'Cinzel', serif; font-weight: 700; font-size: 11.5pt; color: var(--maroon); padding-left: 3mm; }
+.line .who strong { font-size: calc(12pt * var(--t-size-text, 1)); font-weight: 700; line-height: 1.1; }
+.line .who em, .line .cer em { font-size: calc(9.5pt * var(--t-size-text, 1)); color: var(--ink-soft); line-height: 1.15; }
+.line .cer strong { font-size: calc(10.5pt * var(--t-size-text, 1)); font-weight: 600; line-height: 1.1; }
+.line .gift { font-size: calc(10pt * var(--t-size-text, 1)); font-style: italic; color: var(--ruby); line-height: 1.1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.line .amt { font-family: var(--t-font-text, 'Cinzel', serif); font-weight: 700; font-size: calc(11.5pt * var(--t-size-text, 1)); color: var(--t-heading, #5e0d1b); padding-left: 3mm; }
 
 /* A family that gave more than once: its heading with the total, then a row for each blessing. */
-.line.family { background: rgba(201, 154, 46, .13); }
-.line .fam { grid-column: 3 / 5; text-align: right; font-size: 10.5pt; color: var(--ink-soft); white-space: nowrap; }
-.line .fam b { font-family: 'Cinzel', serif; font-size: 11.5pt; color: var(--maroon); }
-.line.child .no { font-size: 8pt; color: var(--ink-soft); }
+.line.family { background: rgba(var(--t-metal-rgb, 201, 154, 46), .13); }
+.line .fam { grid-column: 3 / 5; text-align: right; font-size: calc(10.5pt * var(--t-size-text, 1)); color: var(--ink-soft); white-space: nowrap; }
+.line .fam b { font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(11.5pt * var(--t-size-text, 1)); color: var(--t-heading, #5e0d1b); }
+.line.child .no { font-size: calc(8pt * var(--t-size-text, 1)); color: var(--ink-soft); }
 .line.child .who { padding-left: 7mm; }
-.line.child .who strong { font-size: 11.5pt; font-weight: 600; }
+.line.child .who strong { font-size: calc(11.5pt * var(--t-size-text, 1)); font-weight: 600; }
 
 /* Hindi letters have signs above and below the line. */
 html[lang="hi"] .foil { line-height: 1.5; }
-html[lang="hi"] .title { font-size: 44pt; }
+html[lang="hi"] .title { font-size: calc(44pt * var(--t-size-names, 1)); }
 html[lang="hi"] .line strong { line-height: 1.35; }
-html[lang="hi"] .line .who strong { font-size: 11.5pt; font-weight: 400; }
-html[lang="hi"] .line .who em, html[lang="hi"] .line .cer em { font-size: 8.5pt; line-height: 1.3; }
-html[lang="hi"] .line .gift { font-size: 9pt; line-height: 1.3; }
-html[lang="hi"] .cols, html[lang="hi"] .carry.strong { font-size: 9.5pt; }
-html[lang="hi"] .cols small { font-size: 8pt; }
+html[lang="hi"] .line .who strong { font-size: calc(11.5pt * var(--t-size-text, 1)); font-weight: 400; }
+html[lang="hi"] .line .who em, html[lang="hi"] .line .cer em { font-size: calc(8.5pt * var(--t-size-text, 1)); line-height: 1.3; }
+html[lang="hi"] .line .gift { font-size: calc(9pt * var(--t-size-text, 1)); line-height: 1.3; }
+html[lang="hi"] .cols, html[lang="hi"] .carry.strong { font-size: calc(9.5pt * var(--t-size-text, 1)); }
+html[lang="hi"] .cols small { font-size: calc(8pt * var(--t-size-text, 1)); }
 
-.carry { display: flex; justify-content: space-between; align-items: center; height: 8.6mm; padding: 0 2mm 0 15mm; border-bottom: .3mm solid var(--line); font-size: 11pt; font-style: italic; color: var(--ink-soft); }
-.carry.top { border-bottom: .3mm solid var(--rule); background: rgba(179, 38, 46, .05); }
-.carry b { font-family: 'Cinzel', serif; font-style: normal; font-size: 11.5pt; color: var(--maroon); }
-.carry.strong { border-top: .5mm solid var(--rule); border-bottom: .9mm double var(--rule); background: rgba(201, 154, 46, .12); font-style: normal; font-family: 'Cinzel', serif; font-size: 9pt; letter-spacing: .14em; text-transform: uppercase; color: var(--maroon); }
-.carry.strong b { font-size: 13pt; }
-.empty-note { margin: 60mm 20mm 0; text-align: center; font-size: 16pt; font-style: italic; color: var(--ink-soft); }
+.carry { display: flex; justify-content: space-between; align-items: center; height: 8.6mm; padding: 0 2mm 0 15mm; border-bottom: .3mm solid var(--line); font-size: calc(11pt * var(--t-size-text, 1)); font-style: italic; color: var(--ink-soft); }
+.carry.top { border-bottom: .3mm solid var(--rule); background: rgba(var(--t-accent-rgb, 179, 38, 46), .05); }
+.carry b { font-family: var(--t-font-text, 'Cinzel', serif); font-style: normal; font-size: calc(11.5pt * var(--t-size-text, 1)); color: var(--t-heading, #5e0d1b); }
+.carry.strong { border-top: .5mm solid var(--rule); border-bottom: .9mm double var(--rule); background: rgba(var(--t-metal-rgb, 201, 154, 46), .12); font-style: normal; font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(9pt * var(--t-size-text, 1)); letter-spacing: .14em; text-transform: uppercase; color: var(--t-heading, #5e0d1b); }
+.carry.strong b { font-size: calc(13pt * var(--t-size-text, 1)); }
+.empty-note { margin: 60mm 20mm 0; text-align: center; font-size: calc(16pt * var(--t-size-text, 1)); font-style: italic; color: var(--ink-soft); }
 
 /* ───────── Gift register ───────── */
 .gifts { padding-bottom: 24mm; }
 .gift-list { list-style: none; margin: 0 6mm; padding: 0; }
 .gift-list li { display: grid; grid-template-columns: 12mm 1fr auto; gap: 4mm; align-items: baseline; padding: 3mm 0; border-bottom: .3mm solid var(--line); break-inside: avoid; }
-.gift-list .no { font-family: 'Cinzel', serif; font-size: 9pt; color: var(--rule); text-align: center; }
-.gift-list strong { display: block; font-size: 13.5pt; color: var(--maroon); }
-.gift-list em { font-size: 11pt; color: var(--ink-soft); }
-.gift-list time { font-size: 10pt; color: var(--ink-soft); text-align: right; }
-.gift-list time small { display: block; font-size: 8pt; }
+.gift-list .no { font-family: var(--t-font-text, 'Cinzel', serif); font-size: calc(9pt * var(--t-size-text, 1)); color: var(--rule); text-align: center; }
+.gift-list strong { display: block; font-size: calc(13.5pt * var(--t-size-text, 1)); color: var(--t-heading, #5e0d1b); }
+.gift-list em { font-size: calc(11pt * var(--t-size-text, 1)); color: var(--ink-soft); }
+.gift-list time { font-size: calc(10pt * var(--t-size-text, 1)); color: var(--ink-soft); text-align: right; }
+.gift-list time small { display: block; font-size: calc(8pt * var(--t-size-text, 1)); }
 
 /* ───────── Screen niceties ───────── */
 @media screen {

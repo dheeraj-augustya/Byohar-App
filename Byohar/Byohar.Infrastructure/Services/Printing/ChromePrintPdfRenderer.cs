@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Byohar.Application.Features.Invitations;
 using Byohar.Application.Interfaces.Printing;
@@ -95,9 +96,23 @@ public sealed partial class ChromePrintPdfRenderer(IConfiguration config, ILogge
         return Result<byte[]>.Success(pdf);
     }, ct, isBook: true);
 
-    /// <summary>Opens the page in a private window, waits for the Fit script and hands it to <paramref name="use"/>.</summary>
-    private async Task<Result<T>> WithPageAsync<T>(string html, Func<IPage, Task<Result<T>>> use, CancellationToken ct, bool isBook = false)
+    public Task<Result<List<FitProblem>>> FitProblemsAsync(string html, FitPage kind, CancellationToken ct = default) => WithPageAsync(html, async page =>
     {
+        var found = JsonSerializer.Deserialize<List<FitProblem>>(
+            await page.EvaluateExpressionAsync<string>(InvitationDocument.FitTest), JsonSerializerOptions.Web)!;
+        if (kind == FitPage.Print && await PrintTooLongAsync(page)) found.Add(new FitProblem("", "Printed card", PrintCardDocument.TooLongMessage, "cut"));
+        return Result<List<FitProblem>>.Success(found);
+    }, ct, isBook: kind == FitPage.Book, fitTest: kind);
+
+    // The Fit script stops shrinking names at 20px; a name still wider than its line would be cut off.
+    private static async Task<bool> PrintTooLongAsync(IPage page) =>
+        await page.EvaluateExpressionAsync<string>("document.body.dataset.ready") != PrintCardDocument.ReadyOk
+        || await page.EvaluateExpressionAsync<bool>("[...document.querySelectorAll('[data-fit-names] span')].some(s => s.scrollWidth > s.clientWidth)");
+
+    /// <summary>Opens the page in a private window, waits for the Fit script and hands it to <paramref name="use"/>.</summary>
+    private async Task<Result<T>> WithPageAsync<T>(string html, Func<IPage, Task<Result<T>>> use, CancellationToken ct, bool isBook = false, FitPage? fitTest = null)
+    {
+        var isCard = fitTest == FitPage.Card;
         await _slots.WaitAsync(ct);
         try
         {
@@ -109,20 +124,17 @@ public sealed partial class ChromePrintPdfRenderer(IConfiguration config, ILogge
             await using var page = await window.NewPageAsync();
             page.DefaultTimeout = TimeoutMs;
             await page.SetRequestInterceptionAsync(true);
-            page.Request += isBook ? AnswerBook : Answer;
-            await page.EmulateMediaTypeAsync(MediaType.Print);
+            page.Request += isBook || isCard ? AnswerBook : Answer;
+            await page.EmulateMediaTypeAsync(isCard ? MediaType.Screen : MediaType.Print);
+            if (isCard) await page.SetViewportAsync(new ViewPortOptions { Width = 360, Height = 740 });
             // Totals count up on screen; this shows their final value at once.
-            if (isBook)
+            if (isBook || isCard)
                 await page.EmulateMediaFeaturesAsync([new MediaFeatureValue { MediaFeature = MediaFeature.PrefersReducedMotion, Value = "reduce" }]);
             await page.SetContentAsync(html);
 
-            await page.WaitForFunctionAsync("() => !!document.body.dataset.ready");
-            if (isBook) return await use(page);
-            var ready = await page.EvaluateExpressionAsync<string>("document.body.dataset.ready");
-            // The Fit script stops shrinking names at 20px; a name still wider than its line would be cut off.
-            var nameCutOff = await page.EvaluateExpressionAsync<bool>(
-                "[...document.querySelectorAll('[data-fit-names] span')].some(s => s.scrollWidth > s.clientWidth)");
-            if (ready != PrintCardDocument.ReadyOk || nameCutOff) return Result<T>.Fail(PrintCardDocument.TooLongMessage);
+            await page.WaitForFunctionAsync(isCard ? "() => document.fonts.status === 'loaded'" : "() => !!document.body.dataset.ready");
+            if (isBook || fitTest != null) return await use(page);
+            if (await PrintTooLongAsync(page)) return Result<T>.Fail(PrintCardDocument.TooLongMessage);
             return await use(page);
         }
         catch (WaitTaskTimeoutException)

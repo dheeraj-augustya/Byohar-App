@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Byohar.Application.Features.Invitations;
+using Byohar.Application.Features.Invitations.Themes;
 
 namespace Byohar.Application.Features.ShagunBook;
 
@@ -26,8 +27,11 @@ public static class ShagunBookDocument
     private const string HindiStyle = """
         <style>@import url('https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Hindi&display=swap');
         html[lang="hi"] body, html[lang="hi"] body *:not(#book-tools, #book-tools *, #book-hint) {
-          font-family: 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', 'Nirmala UI', Georgia, serif !important;
+          font-family: var(--t-font-text, 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', 'Nirmala UI', Georgia, serif) !important;
           letter-spacing: 0 !important; text-transform: none !important; font-style: normal !important;
+        }
+        html[lang="hi"] body [data-names]:not(#book-hint), html[lang="hi"] body [data-names] *:not(#book-hint) {
+          font-family: var(--t-font-names, 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', 'Nirmala UI', Georgia, serif) !important;
         }</style>
 
         """;
@@ -71,7 +75,7 @@ public static class ShagunBookDocument
     public static string Page(InvitationDesign design, ShagunBookModel model, bool withTools = true, bool forPdf = false)
     {
         var data = model.ToJson();
-        var body = Placeholders.Render(design.Html, data, htmlEncode: true);
+        var body = Placeholders.Render(ThemeStyle.Html(design.Html, design.Look, model.IsHindi), data, htmlEncode: true);
         var title = $"{model.Wedding.Name} · {model.T["theBook"]}";
         var json = JsonSerializer.Serialize(data);
 
@@ -100,6 +104,7 @@ public static class ShagunBookDocument
             .Append("<style>\n").Append(InvitationDocument.Guard(design.Css, "</style")).Append("\n</style>\n")
             .Append(design.Html.Contains("id=\"rb-gold\"", StringComparison.Ordinal) ? royalPrint : string.Empty)
             .Append(model.IsHindi ? HindiStyle : string.Empty)
+            .Append(ThemeStyle.Css(design.Look, design.Html, design.Css, model.IsHindi, design.Files))
             .Append(forPdf ? PdfStyle : string.Empty)
             .Append("</head>\n<body>\n")
             .Append(body)

@@ -97,6 +97,8 @@ namespace Byohar.Persistance.Contexts
         public DbSet<Byohar.Domain.Entities.Billing.UpgradeRequest> UpgradeRequests { get; set; }
         public DbSet<Byohar.Domain.Entities.Admin.AdminAuditLog> AdminAuditLogs { get; set; }
         public DbSet<Byohar.Domain.Entities.Invitations.InvitationTemplate> InvitationTemplates { get; set; }
+        public DbSet<Byohar.Domain.Entities.Invitations.DesignVersion> DesignVersions { get; set; }
+        public DbSet<Byohar.Domain.Entities.Invitations.DesignFont> DesignFonts { get; set; }
         public DbSet<Byohar.Domain.Entities.Invitations.CardText> CardTexts { get; set; }
         public DbSet<Byohar.Domain.Entities.Invitations.CardSymbol> CardSymbols { get; set; }
         public DbSet<Byohar.Domain.Entities.Tenant.TenantFeatureSetting> TenantFeatureSettings { get; set; }

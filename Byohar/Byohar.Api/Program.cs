@@ -45,6 +45,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<ITenantContext, Byohar.Api.Services.Tenancy.HttpTenantContext>();
 builder.Services.AddSingleton<Byohar.Application.Interfaces.Invitations.IShareImageStorage, Byohar.Api.Services.Invitations.DiskShareImageStorage>();
+builder.Services.AddSingleton<Byohar.Application.Features.Invitations.Themes.IDesignFiles, Byohar.Api.Services.Invitations.DiskDesignFiles>();
 builder.Services.AddSingleton<Byohar.Application.Interfaces.Gallery.IPhotoStorage, Byohar.Api.Services.Gallery.DiskPhotoStorage>();
 builder.Services.AddHostedService<Byohar.Api.Services.Notifications.MorningReminderService>();
 

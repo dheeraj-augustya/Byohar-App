@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Byohar.Application.Features.Invitations.Themes;
 using Byohar.Application.Interfaces.Messaging;
 using Byohar.Application.Features.ShagunBook;
 using Byohar.Application.Interfaces.Persistance;
@@ -31,6 +32,12 @@ public class InvitationTemplateSummary
     public DateTime CreatedOn { get; set; }
     public DateTime? UpdatedOn { get; set; }
 
+    /// <summary>The published version. 0 = customers have never seen this design.</summary>
+    public int Version { get; set; }
+
+    /// <summary>There are changes customers don't see yet.</summary>
+    public bool HasDraft { get; set; }
+
     /// <summary>Weddings showing this design (for the default: also those that never chose one).</summary>
     public int WeddingsUsing { get; set; }
 }
@@ -46,7 +53,10 @@ public class InvitationTemplateDto : InvitationTemplateSummary
     public string? PrintHtml { get; set; }
     public string? PrintCss { get; set; }
     public DesignSymbols Symbols { get; set; } = new();
+    public DesignTheme? Theme { get; set; }
     public string? UpdatedBy { get; set; }
+    public DateTime? DraftOn { get; set; }
+    public string? DraftBy { get; set; }
 }
 
 public class InvitationPreview
@@ -57,41 +67,58 @@ public class InvitationPreview
     /// <summary>The printed card's two sheets with cut and fold lines. Null when there is no Print HTML.</summary>
     public string? PrintPage { get; set; }
     public List<string> Errors { get; set; } = new();
+
+    /// <summary>What the Theme tab can change in this design (the web card or the book) and in its printed card.</summary>
+    public ThemeOptions Options { get; set; } = new();
+    public ThemeOptions PrintOptions { get; set; } = new();
 }
 
 public static class InvitationTemplateMapping
 {
-    public static InvitationTemplateDto ToDto(InvitationTemplate t, int weddingsUsing) => new()
+    /// <summary>The design as the admin edits it: with the draft's changes, when there is one.</summary>
+    public static InvitationTemplateDto ToDto(InvitationTemplate t, int weddingsUsing) => ToDto(t, DesignContent.Working(t), weddingsUsing);
+
+    private static InvitationTemplateDto ToDto(InvitationTemplate t, DesignContent c, int weddingsUsing) => new()
     {
         Id = t.Id,
         Kind = t.Kind,
-        Name = t.Name,
-        Description = t.Description,
-        Category = t.Category,
-        AccentColor = t.AccentColor,
-        CoverImageUrl = t.CoverImageUrl,
+        Name = c.Name,
+        Description = c.Description,
+        Category = c.Category,
+        AccentColor = c.AccentColor,
+        CoverImageUrl = c.CoverImageUrl,
         IsActive = t.IsActive,
         IsDefault = t.IsDefault,
         SortOrder = t.SortOrder,
         CreatedOn = t.CreatedOn,
         UpdatedOn = t.UpdatedOn,
         WeddingsUsing = weddingsUsing,
-        Html = t.Html,
-        Css = t.Css,
-        Script = t.Script,
-        CompiledScript = t.CompiledScript,
-        MessageTemplate = t.MessageTemplate,
-        MessageTemplateHi = t.MessageTemplateHi,
-        PrintHtml = t.PrintHtml,
-        PrintCss = t.PrintCss,
-        Symbols = DesignSymbols.Of(t),
+        Html = c.Html,
+        Css = c.Css,
+        Script = c.Script,
+        CompiledScript = c.CompiledScript,
+        MessageTemplate = c.MessageTemplate,
+        MessageTemplateHi = c.MessageTemplateHi,
+        PrintHtml = c.PrintHtml,
+        PrintCss = c.PrintCss,
+        Symbols = c.Symbols,
+        Theme = c.Theme,
         UpdatedBy = t.UpdatedBy,
+        Version = t.Version,
+        HasDraft = t.Version == 0 || t.DraftJson != null,
+        DraftOn = t.DraftOn,
+        DraftBy = t.DraftBy,
     };
 
-    /// <param name="links">Needed for the invitation page, whose share image must have a full address.</param>
+    /// <param name="links">Needed for the invitation page, whose pictures and fonts must have a full address.</param>
+    /// <param name="files">For pages that must hold their fonts and pictures themselves; see <see cref="DesignFiles.Embedded"/>.</param>
     public static InvitationDesign ToDesign(this InvitationTemplate t, IInvitationLinks? links = null,
-        CardLanguage language = CardLanguage.English) =>
-        new(t.Html, t.Css, t.CompiledScript, Message(t.MessageTemplate, t.MessageTemplateHi, language), links == null ? t.CoverImageUrl : links.ShareImage(t.CoverImageUrl));
+        CardLanguage language = CardLanguage.English, Func<string, string?>? files = null) =>
+        new(t.Html, t.Css, t.CompiledScript, Message(t.MessageTemplate, t.MessageTemplateHi, language), links == null ? t.CoverImageUrl : links.ShareImage(t.CoverImageUrl))
+        {
+            Look = DesignTheme.Read(t.Theme)?.Main,
+            Files = files ?? (links == null ? null : DesignFiles.Linked(links.Full)),
+        };
 
     /// <summary>The WhatsApp text for a language; a design without a Hindi text uses its English one.</summary>
     public static string Message(string? english, string? hindi, CardLanguage language) =>
@@ -154,6 +181,8 @@ public class InvitationTemplateQueryHandler :
                 SortOrder = t.SortOrder,
                 CreatedOn = t.CreatedOn,
                 UpdatedOn = t.UpdatedOn,
+                Version = t.Version,
+                HasDraft = t.Version == 0 || t.DraftJson != null,
             })
             .ToListAsync(ct);
 
@@ -204,21 +233,29 @@ public class PreviewInvitationDesignQuery : IRequest<Result<InvitationPreview>>
     public string? PrintHtml { get; set; }
     public string? PrintCss { get; set; }
     public DesignSymbols? Symbols { get; set; }
+    public DesignTheme? Theme { get; set; }
 }
 
-public class PreviewInvitationDesignQueryHandler(IInvitationLinks links, IUnitOfWork uow)
+public class PreviewInvitationDesignQueryHandler(IInvitationLinks links, IUnitOfWork uow, IDesignFiles files)
     : IRequestHandler<PreviewInvitationDesignQuery, Result<InvitationPreview>>
 {
     public async Task<Result<InvitationPreview>> Handle(PreviewInvitationDesignQuery request, CancellationToken ct)
     {
+        await DesignFonts.RefreshAsync(uow, ct);
+        // Through ToJson and back, so the preview is checked and tidied like a saved theme.
+        var theme = DesignTheme.Read(request.Theme?.ToJson());
+        var embedded = DesignFiles.Embedded(files, small: true);
+        var (html, css) = (request.Html ?? "", request.Css ?? "");
         if (request.Kind == DesignKind.ShagunBook)
         {
             var book = ShagunBookBuilder.Sample(language: request.Language);
-            var bookDesign = new InvitationDesign(request.Html ?? "", request.Css ?? "", request.CompiledScript ?? "", "", null);
+            var bookDesign = new InvitationDesign(html, css, request.CompiledScript ?? "", "", null) { Look = theme?.Main, Files = embedded };
             return Result<InvitationPreview>.Success(new InvitationPreview
             {
                 Page = ShagunBookDocument.Page(bookDesign, book),
-                Errors = Placeholders.Validate(bookDesign.Html, book.ToJson()).Select(e => "Book HTML: " + e).ToList(),
+                Errors = Placeholders.Validate(bookDesign.Html, book.ToJson()).Select(e => "Book HTML: " + e)
+                    .Concat(request.Theme?.Problems() ?? []).ToList(),
+                Options = ThemeStyle.Options(html, css),
             });
         }
 
@@ -231,13 +268,15 @@ public class PreviewInvitationDesignQueryHandler(IInvitationLinks links, IUnitOf
             Card = links.Card(sampleCode),
         }, language: request.Language, texts: texts,
             head: await DesignSymbols.HeadAsync(uow, request.Symbols, request.Language, texts, ct));
-        var design = new InvitationDesign(request.Html ?? "", request.Css ?? "", request.CompiledScript ?? "",
-            InvitationTemplateMapping.Message(request.MessageTemplate, request.MessageTemplateHi, request.Language), links.ShareImage(request.CoverImageUrl));
+        var design = new InvitationDesign(html, css, request.CompiledScript ?? "",
+            InvitationTemplateMapping.Message(request.MessageTemplate, request.MessageTemplateHi, request.Language), links.ShareImage(request.CoverImageUrl))
+            { Look = theme?.Main, Files = embedded };
         var json = sample.ToJson();
         var errors = Placeholders.Validate(design.Html, json, InvitationDocument.Drawings).Select(e => "Card HTML: " + e)
             .Concat(Placeholders.Validate(request.MessageTemplate ?? "", json).Select(e => "WhatsApp message: " + e))
             .Concat(Placeholders.Validate(request.MessageTemplateHi ?? "", json).Select(e => "Hindi WhatsApp message: " + e))
             .Concat(PrintCode.Validate(request.PrintHtml, request.PrintCss, json))
+            .Concat(request.Theme?.Problems() ?? [])
             .ToList();
 
         return Result<InvitationPreview>.Success(new InvitationPreview
@@ -246,8 +285,10 @@ public class PreviewInvitationDesignQueryHandler(IInvitationLinks links, IUnitOf
             Message = InvitationDocument.Message(design, sample),
             PrintPage = string.IsNullOrWhiteSpace(request.PrintHtml)
                 ? null
-                : PrintCardDocument.Page(request.PrintHtml, request.PrintCss ?? "", sample, links.PrintFonts, preview: true),
+                : PrintCardDocument.Page(request.PrintHtml, request.PrintCss ?? "", sample, links.PrintFonts, preview: true, look: theme?.Print, files: embedded),
             Errors = errors,
+            Options = ThemeStyle.Options(html, css),
+            PrintOptions = ThemeStyle.Options(request.PrintHtml ?? "", request.PrintCss ?? ""),
         });
     }
 }
@@ -282,8 +323,12 @@ public class SaveInvitationTemplateCommand : IRequest<Result<InvitationTemplateD
 
     /// <summary>Null leaves a saved design's symbols as they are.</summary>
     public DesignSymbols? Symbols { get; set; }
-    public bool IsActive { get; set; } = true;
-    public int SortOrder { get; set; }
+
+    /// <summary>Colours, fonts, sizes, pictures and sections. Null = none chosen.</summary>
+    public DesignTheme? Theme { get; set; }
+
+    /// <summary>False saves a draft that only admins see; true shows it to customers.</summary>
+    public bool Publish { get; set; }
 
     /// <summary>Set by the controller from the signed-in admin, never from the request body.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -318,8 +363,8 @@ public partial class SaveInvitationTemplateCommandHandler : IRequestHandler<Save
         if (template != null) r.Kind = template.Kind;
         var errors = Validate(r, InvitationTemplateMapping.SampleJson(r.Kind, await CardTexts.LoadAsync(_uow, ct)));
         if (r.Kind == DesignKind.Invitation && r.Symbols != null) errors.AddRange(await r.Symbols.ProblemsAsync(_uow, ct));
-        if (template is { IsDefault: true } && !r.IsActive)
-            errors.Add("The default design can't be hidden. Make another design the default first.");
+        await DesignFonts.RefreshAsync(_uow, ct);
+        if (r.Theme != null) errors.AddRange(r.Theme.Problems().Distinct());
         if (errors.Count > 0) return Result<InvitationTemplateDto>.Fail(errors);
 
         var now = DateTime.UtcNow;
@@ -336,33 +381,50 @@ public partial class SaveInvitationTemplateCommandHandler : IRequestHandler<Save
             repo.Add(template);
         }
 
-        template.Name = r.Name.Trim();
-        template.Description = Clean(r.Description);
-        template.Category = Clean(r.Category);
-        template.AccentColor = r.AccentColor.Trim().ToUpperInvariant();
-        template.CoverImageUrl = Clean(r.CoverImageUrl);
-        template.Html = r.Html;
-        template.Css = r.Css ?? string.Empty;
-        template.Script = r.Script ?? string.Empty;
-        template.CompiledScript = string.IsNullOrWhiteSpace(r.Script) ? string.Empty : r.CompiledScript ?? string.Empty;
-        template.MessageTemplate = r.Kind == DesignKind.ShagunBook ? string.Empty : (r.MessageTemplate ?? "").Trim();
-        if (r.Kind == DesignKind.Invitation)
+        var before = DesignContent.Working(template);
+        var publish = r.Publish || template is { IsDefault: true, Version: 0 };
+        var content = new DesignContent
         {
-            template.MessageTemplateHi = r.MessageTemplateHi?.Trim() ?? template.MessageTemplateHi;
-            template.PrintHtml = r.PrintHtml ?? template.PrintHtml;
-            template.PrintCss = r.PrintCss ?? template.PrintCss;
-            r.Symbols?.ApplyTo(template);
-        }
-        template.IsActive = r.IsActive || template.IsDefault;
-        template.SortOrder = r.SortOrder;
-        template.UpdatedOn = now;
-        template.UpdatedBy = r.Editor;
+            Name = r.Name.Trim(),
+            Description = Clean(r.Description),
+            Category = Clean(r.Category),
+            AccentColor = r.AccentColor.Trim().ToUpperInvariant(),
+            CoverImageUrl = Clean(r.CoverImageUrl),
+            Html = r.Html,
+            Css = r.Css ?? string.Empty,
+            Script = r.Script ?? string.Empty,
+            CompiledScript = string.IsNullOrWhiteSpace(r.Script) ? string.Empty : r.CompiledScript ?? string.Empty,
+            MessageTemplate = r.Kind == DesignKind.ShagunBook ? string.Empty : (r.MessageTemplate ?? "").Trim(),
+            MessageTemplateHi = r.Kind == DesignKind.ShagunBook ? null : r.MessageTemplateHi?.Trim() ?? before.MessageTemplateHi,
+            PrintHtml = r.Kind == DesignKind.ShagunBook ? null : r.PrintHtml ?? before.PrintHtml,
+            PrintCss = r.Kind == DesignKind.ShagunBook ? null : r.PrintCss ?? before.PrintCss,
+            Symbols = r.Kind == DesignKind.ShagunBook ? before.Symbols : r.Symbols ?? before.Symbols,
+            Theme = DesignTheme.Read(r.Theme?.ToJson()),
+        };
 
+        if (publish)
+        {
+            // The first time, owners also start to see it.
+            if (template.Version == 0) template.IsActive = true;
+            content.ApplyTo(template);
+            (template.DraftJson, template.DraftOn, template.DraftBy) = (null, null, null);
+            (template.UpdatedOn, template.UpdatedBy) = (now, r.Editor);
+            _uow.Repository<DesignVersion>().Add(NextVersion(template, r.Editor, now));
+        }
+        else if (template.Version == 0) content.ApplyTo(template); // Never published: nobody else sees it, so there is nothing to keep apart.
+        else template.DraftJson = content.ToJson();
+        if (!publish) (template.DraftOn, template.DraftBy) = (now, r.Editor);
         await _uow.SaveAsync(ct);
         return Result<InvitationTemplateDto>.Success(
             InvitationTemplateMapping.ToDto(template, await InvitationTemplateMapping.WeddingsUsingAsync(_uow, template, ct)),
-            r.Id == null ? "Design created." : "Design saved.");
+            publish ? $"Published. Customers now see version {template.Version}." : "Draft saved. Customers don't see it until you publish.");
     }
+
+    /// <summary>Numbers the design's live state as its next version.</summary>
+    public static DesignVersion NextVersion(InvitationTemplate t, string? by, DateTime now) => new()
+    {
+        Id = Guid.NewGuid(), DesignId = t.Id, Number = ++t.Version, ContentJson = DesignContent.Live(t).ToJson(), PublishedOn = now, PublishedBy = by,
+    };
 
     private static List<string> Validate(SaveInvitationTemplateCommand r, JsonElement sample)
     {
@@ -467,39 +529,25 @@ public class InvitationTemplateCommandHandler :
         if (source == null) return Result<InvitationTemplateDto>.Fail("Design not found.");
 
         var now = DateTime.UtcNow;
-        var name = source.Name.Length > 73 ? source.Name[..73] : source.Name;
+        var content = DesignContent.Working(source);
+        content.Name = (content.Name.Length > 73 ? content.Name[..73] : content.Name) + " (copy)";
         var copy = new InvitationTemplate
         {
             Id = Guid.NewGuid(),
             Kind = source.Kind,
-            Name = name + " (copy)",
-            Description = source.Description,
-            Category = source.Category,
-            AccentColor = source.AccentColor,
-            CoverImageUrl = source.CoverImageUrl,
-            Html = source.Html,
-            Css = source.Css,
-            Script = source.Script,
-            CompiledScript = source.CompiledScript,
-            MessageTemplate = source.MessageTemplate,
-            MessageTemplateHi = source.MessageTemplateHi,
-            PrintHtml = source.PrintHtml,
-            PrintCss = source.PrintCss,
-            DefaultTop = source.DefaultTop,
-            DefaultSymbolId = source.DefaultSymbolId,
-            AllowedSymbolIds = source.AllowedSymbolIds,
-            // A copy starts hidden so owners don't see a half-edited design.
+            // A copy starts as a draft so owners don't see a half-edited design.
             IsActive = false,
             IsDefault = false,
             SortOrder = source.SortOrder + 1,
             CreatedOn = now,
-            UpdatedOn = now,
-            UpdatedBy = request.Editor,
+            DraftOn = now,
+            DraftBy = request.Editor,
         };
+        content.ApplyTo(copy);
         repo.Add(copy);
         await _uow.SaveAsync(ct);
         return Result<InvitationTemplateDto>.Success(InvitationTemplateMapping.ToDto(copy, 0),
-            "Copy created. It's hidden from owners until you show it.");
+            "Copy created. Owners see it after you publish it.");
     }
 
     public async Task<Result<string>> Handle(DeleteInvitationTemplateCommand request, CancellationToken ct)
@@ -518,6 +566,13 @@ public class InvitationTemplateCommandHandler :
             if (w.InvitationTemplateId == template.Id) w.InvitationTemplateId = null;
             if (w.ShagunBookTemplateId == template.Id) w.ShagunBookTemplateId = null;
         }
+
+        // A version somebody ordered is kept: it says what their cards were printed from.
+        var ordered = await _uow.Repository<Byohar.Domain.Entities.PrintOrders.PrintOrder>().Entities()
+            .Where(o => o.DesignId == template.Id).Select(o => o.DesignVersion).Distinct().ToListAsync(ct);
+        foreach (var old in await _uow.Repository<DesignVersion>().Entities()
+                     .Where(v => v.DesignId == template.Id && !ordered.Contains(v.Number)).Select(v => v.Id).ToListAsync(ct))
+            _uow.Repository<DesignVersion>().Delete(old);
 
         repo.Delete(template.Id);
         await _uow.SaveAsync(ct);

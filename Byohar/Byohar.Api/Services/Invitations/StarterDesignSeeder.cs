@@ -1,6 +1,9 @@
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
+using Byohar.Application.Features.Invitations;
+using Byohar.Application.Features.Invitations.Themes;
 using Byohar.Domain.Entities.Invitations;
 using Byohar.Persistance.Contexts;
 using Microsoft.EntityFrameworkCore;
@@ -58,6 +61,7 @@ public static class StarterDesignSeeder
                 await AddPrintCodeAsync(db, log, ct);
                 await AddHindiMessageAsync(db, log, ct);
                 await UpgradeUntouchedAsync(db, log, ct);
+                await NumberVersionsAsync(db, ct);
                 return;
             }
 
@@ -88,6 +92,7 @@ public static class StarterDesignSeeder
                 });
             }
             await db.SaveChangesAsync(ct);
+            await NumberVersionsAsync(db, ct);
             log.LogInformation("Added {Count} starter invitation designs", Starters.Length);
         }
         catch (Exception ex)
@@ -95,6 +100,22 @@ public static class StarterDesignSeeder
             // Never stop the API over this: the admin can still create designs by hand.
             log.LogError(ex, "Could not add the starter invitation designs");
         }
+    }
+
+    /// <summary>
+    /// Every published design has a stored version of what customers see: the first one, and a new one when an update
+    /// of the app changed a starter design.
+    /// </summary>
+    private static async Task NumberVersionsAsync(ApplicationDbContext db, CancellationToken ct)
+    {
+        foreach (var design in await db.InvitationTemplates.Where(t => t.Version > 0 || t.IsActive).ToListAsync(ct))
+        {
+            var last = await db.DesignVersions.Where(v => v.DesignId == design.Id && v.Number == design.Version).Select(v => v.ContentJson).FirstOrDefaultAsync(ct);
+            if (last == DesignContent.Live(design).ToJson()) continue;
+            if (last == null && design.Version > 0) design.Version--;
+            db.DesignVersions.Add(SaveInvitationTemplateCommandHandler.NextVersion(design, "Byohar", DateTime.UtcNow));
+        }
+        await db.SaveChangesAsync(ct);
     }
 
     /// <summary>
@@ -136,7 +157,7 @@ public static class StarterDesignSeeder
 
     /// <summary>
     /// Fingerprints of replaced starter code: before start times, host family and contact, then before
-    /// Hindi cards, then before symbols. When starter files change again, add the replaced version here.
+    /// Hindi cards, then before symbols, then before the Theme tab. When starter files change again, add the replaced version here.
     /// </summary>
     private static readonly (string Key, string Html, string Css, string Script)[] OldCards =
     [
@@ -150,14 +171,18 @@ public static class StarterDesignSeeder
         ("blush", "76d8a990a07faa17", "82750fa1e6dd5e65", "f372b9ef1d0c438c"),
         ("midnight", "988f1dd3c440df4d", "2c76b2f84748362b", "f0b6533d4e2fc20a"),
         ("midnight", "4d5346e42e723d36", "6a46502e430aefc5", "f0b6533d4e2fc20a"),
+        ("royal", "9d93a3a12ee50e78", "f817d40a8b2f5e2f", "50e9a5432092cfb1"),
+        ("blush", "2e7ca08d3695ee39", "7e07ff0467852173", "f372b9ef1d0c438c"),
+        ("midnight", "4d5346e42e723d36", "a62d07feeaf57d3a", "f0b6533d4e2fc20a"),
     ];
 
-    private static readonly string[] OldPrintHtml = ["1e5f0e75c8106c21", "7651b65c3a7e0141", "8f71074b25e8dec3", "1a0e61102c2dc96c"];
+    private static readonly string[] OldPrintHtml = ["1e5f0e75c8106c21", "7651b65c3a7e0141", "8f71074b25e8dec3", "1a0e61102c2dc96c", "f3be7dedcfc1a31c"];
 
     private static readonly Dictionary<string, string> OldPrintCss = new()
     {
         ["1eef44e549c57b8d"] = "royal", ["c3335fd38ddae249"] = "blush", ["fc6c86055564df47"] = "midnight",
         ["586b1fca9c0fcc5f"] = "royal", ["6bcab6fc55184073"] = "blush", ["1e256e88e930ddb8"] = "midnight",
+        ["a861bdca30abe7c8"] = "royal", ["d24acd94f39a1891"] = "blush", ["66f04483b707bcc9"] = "midnight",
     };
 
     /// <summary>Moves designs that still have the old starter code, letter for letter, to today's version.</summary>
@@ -186,6 +211,7 @@ public static class StarterDesignSeeder
                 design.PrintCss = PrintCss(Starters.First(s => s.Key == printKey));
                 changed = true;
             }
+            else if (MovePrintColorsToTheme(design)) changed = true;
             if (changed) upgraded++;
             else if (Starters.FirstOrDefault(s => s.Name == design.Name) is { } starter
                      && Fingerprint(design.Html) != Fingerprint(Read(starter.Key, "card.html")))
@@ -199,13 +225,54 @@ public static class StarterDesignSeeder
         log.LogInformation("Updated {Count} starter invitation designs to the newest version", upgraded);
     }
 
-    /// <summary>Earlier versions of the starter books (before Hindi and families, then before labels and the server PDF).</summary>
+    /// <summary>The print colours the old theme picker wrote into the CSS, and their place in a theme.</summary>
+    private static readonly (string Variable, string Role)[] PrintColors =
+        [("cover", "bg"), ("cover-text", "onbg"), ("metal", "metal"), ("paper", "bg2"), ("ink", "text"), ("accent", "accent"), ("line", "line")];
+
+    /// <summary>What those colours were in each starter.</summary>
+    private static readonly Dictionary<string, string[]> OwnPrintColors = new()
+    {
+        ["royal"] = ["#5a0f1c", "#fbf4e4", "#dcb55c", "#fbf4e4", "#3a1218", "#5a0f1c", "#b98d35"],
+        ["blush"] = ["#fdf6f1", "#5c3a40", "#a8434f", "#fffdfa", "#4a2f34", "#a8434f", "#cf9f8f"],
+        ["midnight"] = ["#141d3d", "#f3ecd8", "#d9b765", "#f8f5ec", "#1d2747", "#1e2a4a", "#b08d3c"],
+    };
+
+    /// <summary>
+    /// A print CSS in which only the picker's colours were changed becomes today's CSS, with those colours in the
+    /// design's theme: it looks the same, and the Theme tab can change it.
+    /// </summary>
+    internal static bool MovePrintColorsToTheme(InvitationTemplate design)
+    {
+        if (design.PrintCss is not { } css) return false;
+        var places = PrintColors.Select(p => Regex.Matches(css, $@"(?<![\w-])--{p.Variable}\s*:\s*(#[0-9a-fA-F]{{6}})").LastOrDefault()?.Groups[1]).ToList();
+        if (places.Any(p => p == null)) return false;
+        foreach (var (key, own) in OwnPrintColors)
+        {
+            var original = css;
+            for (var i = 0; i < places.Count; i++) original = original.Remove(places[i]!.Index, 7).Insert(places[i]!.Index, own[i]);
+            if (OldPrintCss.GetValueOrDefault(Fingerprint(original)) != key) continue;
+
+            var theme = DesignTheme.Read(design.Theme) ?? new DesignTheme();
+            var colors = theme.Print.Colors ??= [];
+            for (var i = 0; i < places.Count; i++)
+                if (!places[i]!.Value.Equals(own[i], StringComparison.OrdinalIgnoreCase)) colors.TryAdd(PrintColors[i].Role, places[i]!.Value);
+            if (colors.TryGetValue("accent", out var accent)) colors.TryAdd("heading", accent);
+            (design.Theme, design.PrintCss) = (theme.ToJson(), PrintCss(Starters.First(s => s.Key == key)));
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Earlier versions of the starter books (before Hindi and families, then before labels and the server PDF, then before the Theme tab, then before the ledger followed the page margin).</summary>
     private static readonly (string Key, string Html, string Css, string Script)[] OldBooks =
     [
         ("book-royal", "7f6903fd0aa6a6e5", "be0d0180c2b33e87", "0e2b0d57a96af27c"),
         ("book-ivory", "dd5ef14d1761ea9a", "9f5c1fd07c41277a", "c11c88f11f9106bb"),
         ("book-royal", "cf4689fe70b2cbdd", "b39c789f38829cf9", "d01804268e4729a3"),
         ("book-ivory", "ec2b4727eebcfb58", "b50fc2cebfef0ad8", "a8e0dd79e2d831cb"),
+        ("book-royal", "71a289e796ccc2ba", "71fb364a5b824ba0", "05135a14299edb5c"),
+        ("book-ivory", "398ce242c91676b8", "a6ef0fba83101c08", "426a6c4d80e65e6f"),
+        ("book-royal", "be2d62e052fa18c6", "5a89b2bbbb4878a3", "05135a14299edb5c"),
     ];
 
     /// <summary>Brings starter books nobody edited up to date. A book the admin changed keeps its own code.</summary>

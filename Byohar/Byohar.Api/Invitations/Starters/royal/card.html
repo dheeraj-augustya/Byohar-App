@@ -10,6 +10,8 @@
 
 <main class="invite">
   <section class="hero">
+    <i data-art="front"></i>
+    <i data-edge></i>
     <svg class="mandala" viewBox="0 0 200 200" aria-hidden="true">
       <g fill="none" stroke="currentColor" stroke-width="0.6">
         <circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="78"/><circle cx="100" cy="100" r="58"/>
@@ -28,11 +30,16 @@
     <p class="guest">{{guest.name}}</p>
   </section>
 
+  <!--section:letter|Letter-->
   <section class="letter reveal">
     <p>{{t.letter}}</p>
   </section>
+  <!--/section-->
 
-  <section class="highlight reveal">
+  <!--section:main|Main function|fixed-->
+  <section class="highlight reveal" data-frame>
+    <i data-art="card"></i>
+    <i data-edge></i>
     <p class="eyebrow">{{t.invitedTo}}</p>
     <h2 class="foil">{{ceremony.title}}</h2>
     <div class="date">
@@ -44,6 +51,7 @@
     {{#ceremony.location}}<p class="venue"><span aria-hidden="true">✦</span> {{ceremony.location}}</p>{{/ceremony.location}}
     {{#ceremony.description}}<p class="desc">{{ceremony.description}}</p>{{/ceremony.description}}
 
+    <!--section:countdown|Countdown-->
     <div class="countdown" id="countdown" hidden>
       <div><b data-unit="days">00</b><span>{{t.days}}</span></div>
       <div><b data-unit="hours">00</b><span>{{t.hours}}</span></div>
@@ -51,6 +59,7 @@
       <div><b data-unit="seconds">00</b><span>{{t.seconds}}</span></div>
     </div>
     <p class="today" id="today" hidden>{{t.today}}</p>
+    <!--/section-->
 
     <div class="actions" data-capture="hide">
       {{#ceremony.mapUrl}}<a class="btn" href="{{ceremony.mapUrl}}" target="_blank" rel="noopener">{{t.viewLocation}}</a>{{/ceremony.mapUrl}}
@@ -58,6 +67,9 @@
     </div>
   </section>
 
+  <!--/section-->
+
+  <!--section:functions|All functions-->
   {{#hasManyEvents}}
   <section class="schedule reveal">
     <p class="eyebrow">{{t.celebrations}}</p>
@@ -75,7 +87,9 @@
     </ol>
   </section>
   {{/hasManyEvents}}
+  <!--/section-->
 
+  <!--section:closing|Thank you|fixed-->
   <section class="closing reveal">
     <div class="flourish" aria-hidden="true"><span></span><i>❖</i><span></span></div>
     <p>{{t.closing}}</p>
@@ -83,7 +97,9 @@
     {{#wedding.contact}}<p class="help">{{t.contact}}: {{wedding.contact}}</p>{{/wedding.contact}}
     <a class="btn gold" data-capture="hide" href="{{links.card}}" target="_blank" rel="noopener">{{t.openGuestCard}}</a>
     <p class="note" data-capture="hide">{{t.guestCardNote}}</p>
+    <i data-logo></i>
   </section>
+  <!--/section-->
 </main>
 
 <canvas class="petals" id="petals" aria-hidden="true" data-capture="hide"></canvas>

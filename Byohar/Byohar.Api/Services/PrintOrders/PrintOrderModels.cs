@@ -18,7 +18,7 @@ public record PrintFinishDto(PrintFinish Finish, List<PrintLevelDto> Levels);
 public record PrintDelivery(string? Name, string? Mobile, string? Address, string? Pin);
 
 /// <summary>Everything the buying steps start with, already filled from the wedding in both languages.</summary>
-public record PrintStart(Guid DesignId, string DesignName, CardLanguage Language, int MinQuantity, int QuantityStep,
+public record PrintStart(Guid DesignId, int DesignVersion, string DesignName, CardLanguage Language, int MinQuantity, int QuantityStep,
     int MaxFunctions, List<PrintFinishDto> Finishes, PrintCardDetails English, PrintCardDetails Hindi, PrintDelivery Delivery,
     CardTopOptions TopOptions);
 
@@ -39,7 +39,7 @@ public record PlacePrintItem(CardLanguage Language, int Quantity, PrintCardDetai
 /// <param name="RequestId">Made by the app for each confirmation; sending it twice returns the same order.</param>
 /// <param name="ShownTotalInr">The total on the customer's screen. Never used as the price: if it differs from ours, nothing is ordered.</param>
 public record PlacePrintOrder(Guid RequestId, Guid DesignId, PrintFinish Finish, List<PlacePrintItem> Items, PrintDelivery Delivery,
-    bool UpdateWedding, bool DetailsChecked, bool NoCancelAccepted, decimal ShownTotalInr);
+    bool UpdateWedding, bool DetailsChecked, bool NoCancelAccepted, decimal ShownTotalInr, int? DesignVersion = null);
 
 // ───────────── Orders ─────────────
 

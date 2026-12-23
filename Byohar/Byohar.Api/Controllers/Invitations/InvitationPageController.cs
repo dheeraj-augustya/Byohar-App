@@ -66,7 +66,8 @@ public class InvitationPageController : BaseApiController<InvitationPageControll
     private ContentResult Page(Result<string> result, int cacheSeconds, string? csp = null)
     {
         var headers = Response.Headers;
-        headers.ContentSecurityPolicy = csp ?? InvitationDocument.ContentSecurityPolicy;
+        csp ??= InvitationDocument.ContentSecurityPolicy;
+        headers.ContentSecurityPolicy = InvitationDocument.PolicyFor(csp, $"{Request.Scheme}://{Request.Host}");
         headers.XContentTypeOptions = "nosniff";
         headers["Referrer-Policy"] = "no-referrer";
         headers.CacheControl = cacheSeconds > 0 ? $"private, max-age={cacheSeconds}" : "no-store";

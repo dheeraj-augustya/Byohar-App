@@ -320,6 +320,29 @@ namespace Byohar.Persistence.Extensions
                 b.HasIndex(x => new { x.Kind, x.IsActive, x.SortOrder });
             });
 
+            builder.Entity<Byohar.Domain.Entities.Invitations.InvitationTemplate>().Property(x => x.DraftBy).HasMaxLength(256);
+
+            builder.Entity<Byohar.Domain.Entities.Invitations.DesignVersion>(b =>
+            {
+                b.ToTable("DesignVersions");
+                b.HasKey(x => x.Id);
+                b.Property(x => x.ContentJson).IsRequired();
+                b.Property(x => x.PublishedBy).HasMaxLength(256);
+                b.HasIndex(x => new { x.DesignId, x.Number }).IsUnique();
+                // No foreign key: a version somebody ordered stays when its design is deleted.
+            });
+
+            builder.Entity<Byohar.Domain.Entities.Invitations.DesignFont>(b =>
+            {
+                b.ToTable("DesignFonts");
+                b.HasKey(x => x.Id);
+                b.Property(x => x.Family).HasMaxLength(60).IsRequired();
+                b.Property(x => x.FileName).HasMaxLength(60).IsRequired();
+                b.Property(x => x.License).HasMaxLength(300).IsRequired();
+                b.Property(x => x.AddedBy).HasMaxLength(256);
+                b.HasIndex(x => new { x.Family, x.WeightFrom, x.Italic }).IsUnique();
+            });
+
             builder.Entity<Byohar.Domain.Entities.Tenant.Tenant>(b =>
             {
                 b.Property(x => x.AutoSendInvitations).HasDefaultValue(true);

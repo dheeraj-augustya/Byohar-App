@@ -28,6 +28,7 @@ public static class InvitationComposer
     /// <summary>The wedding's chosen design (even if since hidden), else the platform default.</summary>
     public static async Task<InvitationTemplate?> DesignFor(IUnitOfWork uow, Guid? chosenId, CancellationToken ct)
     {
+        await Themes.DesignFonts.RefreshAsync(uow, ct);
         var templates = uow.Repository<InvitationTemplate>().Entities().AsNoTracking().Where(t => t.Kind == DesignKind.Invitation);
         if (chosenId is { } id && await templates.FirstOrDefaultAsync(t => t.Id == id, ct) is { } chosen)
             return chosen;

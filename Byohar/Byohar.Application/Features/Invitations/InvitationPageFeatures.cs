@@ -62,6 +62,7 @@ public class InvitationPageQueryHandler :
         var template = await _uow.Repository<InvitationTemplate>().Entities().AsNoTracking()
             .FirstOrDefaultAsync(t => t.Id == request.TemplateId, ct);
         if (template == null) return Result<string>.Fail("Design not found.");
+        await Themes.DesignFonts.RefreshAsync(_uow, ct);
 
         string? weddingName = null;
         if (template.Kind == DesignKind.ShagunBook)
@@ -69,7 +70,7 @@ public class InvitationPageQueryHandler :
             if (!string.IsNullOrWhiteSpace(request.InviteCode)
                 && await InviteLookups.ResolveInvite(_uow, _tenant, request.InviteCode, ct) is { } owner)
                 weddingName = owner.Name;
-            return Html(Byohar.Application.Features.ShagunBook.ShagunBookDocument.Page(template.ToDesign(),
+            return Html(Byohar.Application.Features.ShagunBook.ShagunBookDocument.Page(template.ToDesign(_links),
                 Byohar.Application.Features.ShagunBook.ShagunBookBuilder.Sample(weddingName, request.Language ?? CardLanguage.English)));
         }
         List<Event>? events = null;

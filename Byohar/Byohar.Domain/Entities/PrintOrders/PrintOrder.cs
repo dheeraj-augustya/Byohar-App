@@ -37,6 +37,9 @@ public class PrintOrder
     public string WeddingName { get; set; } = string.Empty;
     public Guid DesignId { get; set; }
     public string DesignName { get; set; } = string.Empty;
+
+    /// <summary>The published version of the design that was bought. The PDFs themselves are locked too.</summary>
+    public int DesignVersion { get; set; }
     public PrintFinish Finish { get; set; }
     public PrintOrderStatus Status { get; set; }
 

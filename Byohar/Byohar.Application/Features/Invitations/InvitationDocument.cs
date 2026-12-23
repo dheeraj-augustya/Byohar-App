@@ -2,12 +2,20 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Byohar.Application.Features.Invitations.Themes;
 
 namespace Byohar.Application.Features.Invitations;
 
 /// <summary>The parts of a design needed to draw it (a saved template or the admin's unsaved draft).</summary>
 public sealed record InvitationDesign(string Html, string Css, string CompiledScript, string MessageTemplate,
-    string? CoverImageUrl);
+    string? CoverImageUrl)
+{
+    /// <summary>The theme of this page. Null = the design as its code says.</summary>
+    public DesignLook? Look { get; init; }
+
+    /// <summary>Where the theme's fonts and pictures are.</summary>
+    public Func<string, string?>? Files { get; init; }
+}
 
 /// <summary>Turns a design plus a guest's data into the invitation page and the WhatsApp text.</summary>
 public static partial class InvitationDocument
@@ -25,6 +33,10 @@ public static partial class InvitationDocument
         "img-src https: http: data: blob:; media-src https: data: blob:; font-src https: data:; " +
         "style-src 'unsafe-inline' https:; script-src 'unsafe-inline' https:; " +
         "connect-src https: data: blob:; form-action 'none'; base-uri 'none'";
+
+    /// <summary>The policy also lets a page read theme fonts from this server when it runs without https (a test computer).</summary>
+    public static string PolicyFor(string policy, string server) => !server.StartsWith("http://", StringComparison.Ordinal) ? policy
+        : policy.Replace("font-src https:", $"font-src {server} https:").Replace("connect-src https:", $"connect-src {server} https:");
 
     /// <summary>What <c>{{{name}}}</c> can insert in a card's HTML.</summary>
     public static readonly IReadOnlyList<string> Drawings = ["symbol"];
@@ -45,7 +57,7 @@ public static partial class InvitationDocument
     public static string Page(InvitationDesign design, InvitationModel model)
     {
         var data = model.ToJson();
-        var body = Placeholders.Render(design.Html, data, htmlEncode: true,
+        var body = Placeholders.Render(ThemeStyle.Html(design.Html, design.Look, model.Language == "hi"), data, htmlEncode: true,
             new Dictionary<string, string> { ["symbol"] = model.Head?.WebSymbol ?? "" });
 
         var t = model.T;
@@ -76,6 +88,7 @@ public static partial class InvitationDocument
         page.Append("<style>[hidden]{display:none!important}</style>\n");
         if (model.Head?.WebSymbol != null) page.Append(SymbolCss);
         page.Append("<style>\n").Append(Guard(design.Css, "</style")).Append("\n</style>\n")
+            .Append(ThemeStyle.Css(design.Look, design.Html, design.Css, model.Language == "hi", design.Files))
             .Append("</head>\n<body>\n")
             .Append(body)
             .Append("\n<script>window.INVITATION = ").Append(json).Append(";</script>\n");
@@ -124,6 +137,9 @@ public static partial class InvitationDocument
             .Append("<script>\n").Append(HtmlToImage.Value).Append("\n</script>\n")
             .Append("<script>\n").Append(SaveCardJs.Value).Append("</script>\n");
     }
+
+    /// <summary>The script of the "Test" button; see Assets/fit-test.js.</summary>
+    public static string FitTest => Asset("fit-test.js");
 
     internal static string Asset(string name)
     {

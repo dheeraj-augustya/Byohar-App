@@ -3,7 +3,10 @@ using Byohar.Application.Features.Invitations;
 using Byohar.Application.Features.Notifications;
 using Byohar.Application.Features.Shagun;
 using Byohar.Application.Features.ShagunBook;
+using Byohar.Application.Features.Invitations.Themes;
 using Byohar.Application.Interfaces.Billing;
+using Byohar.Application.Interfaces.Messaging;
+using Byohar.Application.Interfaces.Persistance;
 using Byohar.Application.Interfaces.Printing;
 using Byohar.Domain.Entities.Events;
 using Byohar.Domain.Entities.Invitations;
@@ -40,9 +43,14 @@ public class ShagunBookService
     private readonly IWeddingFeatures _features;
     private readonly ITimeLimitedDataProtector _links;
     private readonly IPrintPdfRenderer _pdf;
+    private readonly IUnitOfWork _uow;
+    private readonly IInvitationLinks _address;
+    private readonly IDesignFiles _files;
 
-    public ShagunBookService(ApplicationDbContext db, IWeddingFeatures features, IDataProtectionProvider protection, IPrintPdfRenderer pdf)
+    public ShagunBookService(ApplicationDbContext db, IWeddingFeatures features, IDataProtectionProvider protection, IPrintPdfRenderer pdf,
+        IUnitOfWork uow, IInvitationLinks address, IDesignFiles files)
     {
+        (_uow, _address, _files) = (uow, address, files);
         _pdf = pdf;
         _db = db;
         _features = features;
@@ -94,13 +102,13 @@ public class ShagunBookService
     /// <summary>The book page behind a link; null when the link is wrong, expired or switched off.</summary>
     /// <param name="switchTo">The language button in the book: only for this view.</param>
     public async Task<string?> PageAsync(string token, CardLanguage? switchTo, CancellationToken ct) =>
-        await OpenAsync(token, switchTo, ct) is { } book ? ShagunBookDocument.Page(book.Design.ToDesign(), book.Model) : null;
+        await OpenAsync(token, switchTo, ct) is { } book ? ShagunBookDocument.Page(book.Design.ToDesign(_address), book.Model) : null;
 
     /// <summary>The same book as a PDF. Null when the link is wrong, expired or switched off.</summary>
     public async Task<Result<(byte[] File, string Name)>?> PdfAsync(string token, CardLanguage? switchTo, CancellationToken ct)
     {
         if (await OpenAsync(token, switchTo, ct) is not { } book) return null;
-        var made = await _pdf.RenderBookAsync(ShagunBookDocument.PdfPage(book.Design.ToDesign(), book.Model), ct);
+        var made = await _pdf.RenderBookAsync(ShagunBookDocument.PdfPage(book.Design.ToDesign(files: DesignFiles.Embedded(_files)), book.Model), ct);
         if (!made.Succeeded) return Result<(byte[], string)>.Fail(made.Messages);
         return Result<(byte[], string)>.Success((made.Data!, $"{FileName(book.Model)}{(book.Model.IsHindi ? " (Hindi)" : "")}.pdf"));
     }
@@ -138,7 +146,7 @@ public class ShagunBookService
         var design = await DesignForAsync(wedding.ShagunBookTemplateId, ct);
         var model = await ModelAsync(tenantId, wedding.Language, ct);
         if (design == null || model == null || !model.HasEntries) return null;
-        return (ShagunBookDocument.Page(design.ToDesign(), model, withTools: false), $"{FileName(model)}.html");
+        return (ShagunBookDocument.Page(design.ToDesign(files: DesignFiles.Embedded(_files, small: true)), model, withTools: false), $"{FileName(model)}.html");
     }
 
     private async Task<InvitationTemplate?> DesignForAsync(Guid? chosenId, CancellationToken ct)
@@ -153,6 +161,7 @@ public class ShagunBookService
         var wedding = await _db.Tenants.Where(t => t.Id == tenantId).Select(t => new { t.Name, t.NameHi }).FirstOrDefaultAsync(ct);
         if (wedding == null) return null;
         await WordListHandler.RefreshAsync(_db.HindiWords, ct);
+        await DesignFonts.RefreshAsync(_uow, ct);
         var places = await new BookNames(_db).PlacesAsync(tenantId, ct);
         var texts = new CardTexts(await _db.CardTexts.AsNoTracking().ToListAsync(ct));
         var events = await _db.Set<Event>().AsNoTracking()

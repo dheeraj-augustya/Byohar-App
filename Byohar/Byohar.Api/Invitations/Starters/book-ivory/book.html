@@ -1,7 +1,7 @@
 <svg class="defs" aria-hidden="true" focusable="false">
   <defs>
     <linearGradient id="iv-gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#9c7a35"/><stop offset=".35" stop-color="#e9d39a"/><stop offset=".6" stop-color="#b08a3e"/><stop offset="1" stop-color="#d9bf7f"/>
+      <stop offset="0" style="stop-color:var(--t-metal-9c7a35, #9c7a35)"/><stop offset=".35" style="stop-color:var(--t-metal-e9d39a, #e9d39a)"/><stop offset=".6" style="stop-color:var(--t-metal, #b08a3e)"/><stop offset="1" style="stop-color:var(--t-metal-d9bf7f, #d9bf7f)"/>
     </linearGradient>
     <g id="iv-sprig" fill="none" stroke="url(#iv-gold)" stroke-width="1.1" stroke-linecap="round">
       <path d="M10 60C40 58 70 46 92 22"/>
@@ -16,29 +16,34 @@
 
   <!-- Cover -->
   <section class="sheet cover" aria-label="Cover">
-    <div class="frame">
+    <i data-art="cover"></i>
+    <i data-edge></i>
+    <div class="frame" data-frame>
       <p class="eyebrow">{{t.theBook}}</p>
-      <div class="crest" aria-hidden="true">
+      <div data-symbol class="crest" aria-hidden="true">
         <svg viewBox="0 0 200 200">
           <circle cx="100" cy="100" r="92" fill="none" stroke="url(#iv-gold)" stroke-width="1"/>
           <circle cx="100" cy="100" r="86" fill="none" stroke="url(#iv-gold)" stroke-width=".6" stroke-dasharray="2 5"/>
           <use href="#iv-sprig" transform="translate(4 112) scale(.9)"/>
           <use href="#iv-sprig" transform="translate(196 112) scale(-.9 .9)"/>
         </svg>
-        <p class="initials"><span data-m1></span><i data-amp>&amp;</i><span data-m2></span></p>
+        <p data-names class="initials"><span data-m1></span><i data-amp>&amp;</i><span data-m2></span></p>
       </div>
-      <h1 class="names">{{wedding.name}}</h1>
+      <h1 data-names class="names">{{wedding.name}}</h1>
       <div class="hair"><span></span><i>◆</i><span></span></div>
       <p class="tag">{{t.keepsake}}</p>
       {{#wedding.dateText}}<p class="when">{{wedding.dateText}}</p>{{/wedding.dateText}}
+      <i data-logo></i>
       <p class="foot">{{totals.entriesText}} · {{totals.familiesText}} · {{wedding.year}}</p>
       {{#isSample}}<p class="sample">{{t.sampleRibbon}}</p>{{/isSample}}
     </div>
   </section>
 
-  <!-- Overview -->
-  <section class="sheet paper overview flow" aria-label="Overview">
-    <header class="head"><p class="eyebrow">{{#isEnglish}}I{{/isEnglish}}{{#isHindi}}1{{/isHindi}}</p><h2>{{t.inGratitude}}</h2></header>
+  <!--section:summary|Summary-->
+  <section class="sheet paper overview flow" aria-label="Overview" data-frame>
+    <i data-art="summary"></i>
+    <i data-edge></i>
+    <header class="head"><p class="eyebrow"><!--number--></p><h2>{{t.inGratitude}}</h2></header>
     <p class="lede">{{t.lede}} <em>{{wedding.name}}</em>
       {{#wedding.ceremoniesText}}<br>{{wedding.ceremoniesText}}{{/wedding.ceremoniesText}}</p>
 
@@ -55,6 +60,7 @@
       {{#hasFigures}}<div><dt>{{t.highest}}</dt><dd>{{totals.highestText}}</dd></div>{{/hasFigures}}
     </dl>
 
+    <!--section:ceremonies|By function-->
     {{#hasCeremonies}}
     <h3 class="sub">{{t.ceremonies}}</h3>
     <table class="ceremony-table">
@@ -70,20 +76,27 @@
       </tbody>
     </table>
     {{/hasCeremonies}}
+    <!--/section-->
 
+    <!--section:honours|Special thanks-->
     {{#hasTop}}
     <h3 class="sub">{{t.specialThanks}}</h3>
     <ol class="thanks-list">
       {{#top}}<li><span class="rank">{{rank}}</span><span class="nm">{{name}}{{#relation}}<em>{{relation}}</em>{{/relation}}</span><span class="am">{{cashText}}</span></li>{{/top}}
     </ol>
     {{/hasTop}}
+    <!--/section-->
     <footer class="folio"><span>{{wedding.name}}</span><span>{{t.preparedOn}} {{wedding.preparedOn}}</span></footer>
   </section>
 
-  <!-- Register -->
+  <!--/section-->
+
+  <!--section:ledger|Register|fixed-->
   {{#ledgerPages}}
-  <section class="sheet paper register" aria-label="Register page {{page}}">
-    <header class="head small"><p class="eyebrow">{{#isEnglish}}II{{/isEnglish}}{{#isHindi}}2{{/isHindi}} · {{t.register}}</p><h2>{{t.received}}</h2></header>
+  <section class="sheet paper register" aria-label="Register page {{page}}" data-frame>
+    <i data-art="ledger"></i>
+    <i data-edge></i>
+    <header class="head small"><p class="eyebrow"><!--number--> · {{t.register}}</p><h2>{{t.received}}</h2></header>
     <table class="entries">
       <thead>
         <tr><th class="c-no">{{t.no}}</th><th>{{t.name}}</th><th>{{t.ceremony}}<small>{{t.entryDate}}</small></th><th>{{t.gift}}</th><th class="num">{{t.shagunRs}}</th></tr>
@@ -111,30 +124,41 @@
   {{/ledgerPages}}
 
   {{^hasEntries}}
-  <section class="sheet paper register" aria-label="Register">
-    <header class="head small"><p class="eyebrow">{{#isEnglish}}II{{/isEnglish}}{{#isHindi}}2{{/isHindi}} · {{t.register}}</p><h2>{{t.received}}</h2></header>
+  <section class="sheet paper register" aria-label="Register" data-frame>
+    <i data-art="ledger"></i>
+    <i data-edge></i>
+    <header class="head small"><p class="eyebrow"><!--number--> · {{t.register}}</p><h2>{{t.received}}</h2></header>
     <p class="empty">{{t.emptyNote}}</p>
   </section>
   {{/hasEntries}}
 
-  <!-- Gifts -->
+  <!--/section-->
+
+  <!--section:gifts|Gifts-->
   {{#hasGifts}}
-  <section class="sheet paper gifts flow" aria-label="Gifts">
-    <header class="head"><p class="eyebrow">{{#isEnglish}}III{{/isEnglish}}{{#isHindi}}3{{/isHindi}}</p><h2>{{t.treasured}}</h2></header>
+  <section class="sheet paper gifts flow" aria-label="Gifts" data-frame>
+    <i data-art="gifts"></i>
+    <i data-edge></i>
+    <header class="head"><p class="eyebrow"><!--number--></p><h2>{{t.treasured}}</h2></header>
     <ul class="gift-grid">
       {{#giftEntries}}<li><p class="g">{{gifts}}</p><p class="from">{{name}}{{#by}} · {{by}}{{/by}}{{#relation}} · {{relation}}{{/relation}}</p></li>{{/giftEntries}}
     </ul>
   </section>
   {{/hasGifts}}
 
+  <!--/section-->
+
   <!-- Closing -->
   <section class="sheet cover closing" aria-label="Closing">
-    <div class="frame">
+    <i data-art="back"></i>
+    <i data-edge></i>
+    <div class="frame" data-frame>
       <svg class="sprig" viewBox="0 0 100 70" aria-hidden="true"><use href="#iv-sprig"/></svg>
-      <h2 class="names">{{t.thankYou}}</h2>
+      <h2 data-names class="names">{{t.thankYou}}</h2>
       <div class="hair"><span></span><i>◆</i><span></span></div>
       <p class="note">{{t.note}}</p>
-      <p class="sign">{{t.withLoveFrom}} {{wedding.name}}</p>
+      <p data-names class="sign">{{t.withLoveFrom}} {{wedding.name}}</p>
+      <i data-logo></i>
     </div>
   </section>
 </main>

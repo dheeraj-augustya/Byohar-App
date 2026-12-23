@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Byohar.Api.Filters;
 using Byohar.Api.Services.Admin;
 using Byohar.Application.Features.Invitations;
+using Byohar.Application.Features.Invitations.Themes;
 using Byohar.Application.Interfaces.Invitations;
 using Byohar.Shared.Wrapper;
 using Microsoft.AspNetCore.Authorization;
@@ -21,6 +22,7 @@ public class InvitationTemplateController : BaseApiController<InvitationTemplate
 {
     private const string Target = "design";
     private const int MaxShareImage = 10 * 1024 * 1024;
+    private const int MaxPicture = 40 * 1024 * 1024;
     private readonly AdminAuditService _audit;
 
     public InvitationTemplateController(AdminAuditService audit) => _audit = audit;
@@ -63,6 +65,24 @@ public class InvitationTemplateController : BaseApiController<InvitationTemplate
         return result.Succeeded ? File(result.Data, "application/pdf", "card-print.pdf") : Ok(result);
     }
 
+    /// <summary>Tries the draft with short and very long names and with few and many entries, and lists text that doesn't fit.</summary>
+    [HttpPost("fit-test")]
+    public async Task<IActionResult> FitTest([FromBody] TestDesignFitQuery query, CancellationToken ct) =>
+        Ok(await _mediator.Send<Result<FitReport>>(query, ct));
+
+    /// <summary>Uploads a picture for a theme. The file is read and written again, so only the picture itself is kept.</summary>
+    [HttpPost("picture")]
+    [RequestSizeLimit(MaxPicture + 64 * 1024)]
+    public async Task<IActionResult> UploadPicture(IFormFile? file, [FromServices] IDesignFiles files, CancellationToken ct)
+    {
+        if (file is not { Length: > 0 }) return Ok(Result<DesignPicture>.Fail("Choose a picture first."));
+        if (file.Length > MaxPicture) return Ok(Result<DesignPicture>.Fail("The picture is too large (40 MB max)."));
+        await using var stream = file.OpenReadStream();
+        return Ok(await files.SavePictureAsync(stream, ct) is { } saved
+            ? Result<DesignPicture>.Success(saved)
+            : Result<DesignPicture>.Fail("This file isn't a picture we can read. Use a JPG or PNG."));
+    }
+
     /// <summary>
     /// Uploads a share image and returns its address ("/share-images/…") for the design's CoverImageUrl.
     /// It is used once the design is saved with it.
@@ -98,7 +118,38 @@ public class InvitationTemplateController : BaseApiController<InvitationTemplate
         command.Editor = AdminEmail;
         var result = await _mediator.Send(command, ct);
         if (result.Succeeded)
-            await _audit.RecordAsync("design.update", Target, id, result.Data.IsActive ? null : "hidden from owners", ct);
+            await _audit.RecordAsync(command.Publish ? "design.publish" : "design.update", Target, id, command.Publish ? $"version {result.Data.Version}" : "draft", ct);
+        return Ok(result);
+    }
+
+    /// <summary>Shows or hides the design for owners. Works at once.</summary>
+    [HttpPost("{id:guid}/show")]
+    public async Task<IActionResult> Show(Guid id, [FromBody] ShowDesignCommand command, CancellationToken ct)
+    {
+        command.Id = id;
+        var result = await _mediator.Send(command, ct);
+        if (result.Succeeded) await _audit.RecordAsync("design.show", Target, id, command.IsActive ? "shown to owners" : "hidden from owners", ct);
+        return Ok(result);
+    }
+
+    [HttpPost("{id:guid}/discard")]
+    public async Task<IActionResult> DiscardDraft(Guid id, CancellationToken ct)
+    {
+        var result = await _mediator.Send(new DiscardDesignDraftCommand { Id = id }, ct);
+        if (result.Succeeded) await _audit.RecordAsync("design.update", Target, id, "draft removed", ct);
+        return Ok(result);
+    }
+
+    [HttpGet("{id:guid}/versions")]
+    public async Task<IActionResult> Versions(Guid id, CancellationToken ct) =>
+        Ok(await _mediator.Send(new GetDesignVersionsQuery { Id = id }, ct));
+
+    /// <summary>Puts an old version in the editor as the draft.</summary>
+    [HttpPost("{id:guid}/versions/{number:int}/restore")]
+    public async Task<IActionResult> Restore(Guid id, int number, CancellationToken ct)
+    {
+        var result = await _mediator.Send(new RestoreDesignVersionCommand { Id = id, Number = number, Editor = AdminEmail }, ct);
+        if (result.Succeeded) await _audit.RecordAsync("design.restore", Target, id, $"version {number}", ct);
         return Ok(result);
     }
 

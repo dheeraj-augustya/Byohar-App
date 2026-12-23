@@ -75,6 +75,18 @@ public class InvitationTemplate
 
     public string? PrintCss { get; set; }
 
+    /// <summary>Colours, fonts, sizes, pictures and sections chosen in the Theme tab (DesignTheme as JSON). Null = as the code says.</summary>
+    public string? Theme { get; set; }
+
+    /// <summary>The published version customers see. 0 = never published.</summary>
+    public int Version { get; set; }
+
+    /// <summary>Changes that aren't published yet (DesignContent as JSON). Null = none.</summary>
+    public string? DraftJson { get; set; }
+
+    public DateTime? DraftOn { get; set; }
+    public string? DraftBy { get; set; }
+
     /// <summary>The top a new wedding's card starts with. The design's previews show it too.</summary>
     public CardTop DefaultTop { get; set; }
 

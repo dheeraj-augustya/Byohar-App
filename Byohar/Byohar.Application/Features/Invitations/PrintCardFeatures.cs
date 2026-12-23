@@ -1,3 +1,4 @@
+using Byohar.Application.Features.Invitations.Themes;
 using Byohar.Application.Interfaces.Persistance;
 using Byohar.Application.Interfaces.Printing;
 using Byohar.Domain.Entities.Invitations;
@@ -13,9 +14,10 @@ public class GetSamplePrintPdfQuery : IRequest<Result<byte[]>>
     public string? PrintCss { get; set; }
     public CardLanguage Language { get; set; }
     public DesignSymbols? Symbols { get; set; }
+    public DesignTheme? Theme { get; set; }
 }
 
-public class GetSamplePrintPdfQueryHandler(IPrintPdfRenderer renderer, IUnitOfWork uow)
+public class GetSamplePrintPdfQueryHandler(IPrintPdfRenderer renderer, IUnitOfWork uow, IDesignFiles files)
     : IRequestHandler<GetSamplePrintPdfQuery, Result<byte[]>>
 {
     public async Task<Result<byte[]>> Handle(GetSamplePrintPdfQuery request, CancellationToken ct)
@@ -25,10 +27,13 @@ public class GetSamplePrintPdfQueryHandler(IPrintPdfRenderer renderer, IUnitOfWo
         var sample = InvitationModels.Sample(language: request.Language, texts: texts,
             head: await DesignSymbols.HeadAsync(uow, request.Symbols, request.Language, texts, ct));
         var errors = PrintCode.Validate(request.PrintHtml, request.PrintCss, sample.ToJson());
+        await DesignFonts.RefreshAsync(uow, ct);
+        errors.AddRange(request.Theme?.Problems() ?? []);
         if (errors.Count > 0) return Result<byte[]>.Fail(errors);
 
         return await renderer.RenderAsync(
-            PrintCardDocument.Page(request.PrintHtml, request.PrintCss ?? "", sample, renderer.FontBaseUrl, preview: false), ct);
+            PrintCardDocument.Page(request.PrintHtml, request.PrintCss ?? "", sample, renderer.FontBaseUrl, preview: false,
+                look: DesignTheme.Read(request.Theme?.ToJson())?.Print, files: DesignFiles.Embedded(files)), ct);
     }
 }
 

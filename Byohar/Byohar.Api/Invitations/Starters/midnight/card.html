@@ -1,7 +1,9 @@
 <div class="stars" id="stars" aria-hidden="true"></div>
 
 <main class="deco">
-  <div class="frame">
+  <div class="frame" data-frame>
+    <i data-art="front"></i>
+    <i data-edge></i>
     <svg class="fan" viewBox="0 0 300 150" aria-hidden="true">
       <g fill="none" stroke="currentColor" stroke-width="1">
         <path d="M150 150 L150 10"/><path d="M150 150 L80 22"/><path d="M150 150 L220 22"/>
@@ -16,6 +18,7 @@
     <h1 class="names" id="names">{{wedding.name}}</h1>
     <p class="invitee">{{t.invitationFor}} <strong>{{guest.name}}</strong></p>
 
+    <!--section:main|Main function|fixed-->
     <div class="diamond-rule" aria-hidden="true"><span></span><b></b><span></span></div>
 
     <section class="event">
@@ -28,13 +31,16 @@
       {{#ceremony.time}}<p class="where time">{{ceremony.timeText}}</p>{{/ceremony.time}}
       {{#ceremony.location}}<p class="where">{{ceremony.location}}</p>{{/ceremony.location}}
       {{#ceremony.description}}<p class="what">{{ceremony.description}}</p>{{/ceremony.description}}
-      <p class="ticker" id="ticker"></p>
+      <!--section:countdown|Days left--><p class="ticker" id="ticker"></p><!--/section-->
       <div class="cta" data-capture="hide">
         {{#ceremony.mapUrl}}<a class="gold-btn" data-capture="hide" href="{{ceremony.mapUrl}}" target="_blank" rel="noopener">{{t.location}}</a>{{/ceremony.mapUrl}}
         <a class="line-btn" data-capture="hide" href="{{links.card}}" target="_blank" rel="noopener">{{t.guestCard}}</a>
       </div>
     </section>
 
+    <!--/section-->
+
+    <!--section:functions|All functions-->
     {{#hasManyEvents}}
     <div class="diamond-rule" aria-hidden="true"><span></span><b></b><span></span></div>
 
@@ -50,9 +56,13 @@
       </table>
     </section>
     {{/hasManyEvents}}
+    <!--/section-->
 
+    <!--section:closing|Thank you|fixed-->
     <p class="closing">{{t.lookForward}}</p>
     <p class="host">{{#wedding.hostFamily}}{{wedding.hostFamily}}{{/wedding.hostFamily}}{{^wedding.hostFamily}}{{t.theFamily}}{{/wedding.hostFamily}}</p>
     {{#wedding.contact}}<p class="help">{{t.contact}}: {{wedding.contact}}</p>{{/wedding.contact}}
+    <i data-logo></i>
+    <!--/section-->
   </div>
 </main>

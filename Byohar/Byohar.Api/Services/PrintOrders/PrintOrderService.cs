@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Byohar.Application.Extensions;
 using Byohar.Application.Features.Invitations;
+using Byohar.Application.Features.Invitations.Themes;
 using Byohar.Application.Features.Notifications;
 using Byohar.Application.Features.PrintOrders;
 using Byohar.Application.Interfaces.Messaging;
@@ -44,10 +45,12 @@ public partial class PrintOrderService
     private readonly IPaymentPages _pages;
     private readonly IInvitationLinks _links;
     private readonly ILogger<PrintOrderService> _logger;
+    private readonly IDesignFiles _files;
 
     public PrintOrderService(ApplicationDbContext db, IUnitOfWork uow, IPrintPdfRenderer renderer, IPaymentPages pages,
-        IInvitationLinks links, ILogger<PrintOrderService> logger)
+        IInvitationLinks links, ILogger<PrintOrderService> logger, IDesignFiles files)
     {
+        _files = files;
         _links = links;
         _db = db;
         _uow = uow;
@@ -116,7 +119,7 @@ public partial class PrintOrderService
                 .Select(u => new { u.FirstName, u.LastName, u.PhoneNumber }).FirstOrDefaultAsync(ct);
             last = new PrintDelivery(TextTidy.LineOrNull($"{user?.FirstName} {user?.LastName}"), Mobile(user?.PhoneNumber), null, null);
         }
-        return Result<PrintStart>.Success(new PrintStart(shop.Design.Id, shop.Design.Name, shop.Wedding.CardLanguage,
+        return Result<PrintStart>.Success(new PrintStart(shop.Design.Id, shop.Design.Version, shop.Design.Name, shop.Wedding.CardLanguage,
             shop.Settings.MinQuantity, shop.Settings.QuantityStep, PrintCardDetails.MaxFunctions, shop.Finishes,
             await Filled(CardLanguage.English), await Filled(CardLanguage.Hindi), last,
             await CardTopOptions.LoadAsync(_uow, _links, shop.Wedding, shop.Design, texts, ct)));
@@ -171,7 +174,8 @@ public partial class PrintOrderService
     {
         var look = kind switch { PrintFileKind.Colour => "nofoil", PrintFileKind.Foil => "foilonly", _ => null };
         return PrintCardDocument.Page(design.PrintHtml!, design.PrintCss ?? "", details.ToModel(language, texts, symbol),
-            _renderer.FontBaseUrl, preview: false, bodyClass: string.Join(' ', new[] { look, details.GuestLine ? null : PrintCardDocument.NoGuestLine }.Where(c => c != null)));
+            _renderer.FontBaseUrl, preview: false, bodyClass: string.Join(' ', new[] { look, details.GuestLine ? null : PrintCardDocument.NoGuestLine }.Where(c => c != null)),
+            look: DesignTheme.Read(design.Theme)?.Print, files: DesignFiles.Embedded(_files));
     }
 
     public async Task<Result<PrintQuoteDto>> QuoteAsync(Guid tenantId, PrintQuoteRequest request, CancellationToken ct)
@@ -197,7 +201,7 @@ public partial class PrintOrderService
 
         if (await ShopAsync(tenantId, ct) is not { } shop) return Result<PlacedPrintOrder>.Fail(NotSold);
         if (!_pages.IsConfigured) return Result<PlacedPrintOrder>.Fail(NoPayments);
-        if (shop.Design.Id != request.DesignId)
+        if (shop.Design.Id != request.DesignId || request.DesignVersion is { } seen && seen != shop.Design.Version)
             return Result<PlacedPrintOrder>.Fail("Your card design has changed. Please check the preview again.");
         if (!request.DetailsChecked || !request.NoCancelAccepted) return Result<PlacedPrintOrder>.Fail("Please tick both boxes first.");
 
@@ -237,7 +241,7 @@ public partial class PrintOrderService
         var order = new PrintOrder
         {
             Id = Guid.NewGuid(), TenantId = tenantId, RequestId = request.RequestId, WeddingName = shop.Wedding.Name,
-            DesignId = shop.Design.Id, DesignName = shop.Design.Name, Finish = request.Finish, Status = PrintOrderStatus.AwaitingPayment,
+            DesignId = shop.Design.Id, DesignName = shop.Design.Name, DesignVersion = shop.Design.Version, Finish = request.Finish, Status = PrintOrderStatus.AwaitingPayment,
             SubtotalInr = quote.SubtotalInr, DeliveryInr = quote.DeliveryInr, GstPercent = quote.GstPercent,
             PricesIncludeGst = quote.PricesIncludeGst, GstInr = quote.GstInr, TotalInr = quote.TotalInr,
             DeliveryDays = shop.Settings.DeliveryDays, DeliveryName = delivery.Name!, DeliveryMobile = delivery.Mobile!,

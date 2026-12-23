@@ -1,14 +1,14 @@
 /* Theme: change only these lines for each design */
 :root {
-  --cover: #5a0f1c; --cover-text: #fbf4e4; --metal: #dcb55c;
-  --paper: #fbf4e4; --ink: #3a1218; --accent: #5a0f1c; --line: #b98d35;
+  --cover: var(--t-bg, #5a0f1c); --cover-text: var(--t-onbg, #fbf4e4); --metal: var(--t-metal, #dcb55c);
+  --paper: var(--t-bg2, #fbf4e4); --ink: var(--t-text, #3a1218); --accent: var(--t-accent, #5a0f1c); --line: var(--t-line, #b98d35); --heading: var(--t-heading, #5a0f1c);
   --names-font: 'Great Vibes'; --names-size: 54pt;
 }
 
 /* Layout: the same for every design. Closed card 5 x 7 in, 3 mm bleed */
 @page { size: 260mm 183.8mm; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: 'Cormorant Garamond', 'Tiro Devanagari Hindi', serif; font-weight: 500; font-variant-numeric: lining-nums; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: var(--t-font-text, 'Cormorant Garamond', 'Tiro Devanagari Hindi', serif); font-weight: 500; font-variant-numeric: lining-nums; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .sheet { position: relative; width: 260mm; height: 183.8mm; overflow: hidden; break-after: page; }
 .sheet:last-of-type { break-after: auto; }
 .outside { background: var(--cover); color: var(--cover-text); }
@@ -16,29 +16,32 @@ body { font-family: 'Cormorant Garamond', 'Tiro Devanagari Hindi', serif; font-w
 .panel { position: absolute; top: 3mm; width: 127mm; height: 177.8mm; padding: 14mm 15mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .panel.l { left: 3mm; }
 .panel.r { left: 130mm; }
+/* A theme's background runs over the cut line, so no white edge shows. */
+.panel.l > [data-art] { inset: -3mm 0 -3mm -3mm; }
+.panel.r > [data-art] { inset: -3mm -3mm -3mm 0; }
 .frame { position: absolute; inset: 7mm; border: .35mm solid; }
 .frame::after { content: ''; position: absolute; inset: 1.1mm; border: .25mm solid; }
 .foil, .gold { color: var(--metal); }
 .inside .foil { color: var(--line); }
 .orn { flex: none; width: 44mm; height: 6mm; margin: 5mm 0; fill: none; stroke: currentColor; stroke-width: 1.4; }
-.blessing { font: 17pt 'Tiro Devanagari Hindi', serif; margin-bottom: 13mm; }
-.caps { font-family: 'Jost', 'Tiro Devanagari Hindi', sans-serif; font-size: 8.5pt; letter-spacing: .2em; text-transform: uppercase; }
-.names { width: 93mm; margin-top: 6mm; font-family: var(--names-font), 'Tiro Devanagari Hindi', serif; font-weight: 400; font-size: var(--names-size); line-height: 1.12; }
+.blessing { font: calc(17pt * var(--t-size-text, 1)) var(--t-font-text, 'Tiro Devanagari Hindi', serif); margin-bottom: 13mm; }
+.caps { font-family: var(--t-font-text, 'Jost', 'Tiro Devanagari Hindi', sans-serif); font-size: calc(8.5pt * var(--t-size-text, 1)); letter-spacing: .2em; text-transform: uppercase; }
+.names { width: 93mm; margin-top: 6mm; font-family: var(--t-font-names, var(--names-font), 'Tiro Devanagari Hindi', serif); font-weight: 400; font-size: calc(var(--names-size) * var(--t-size-names, 1)); line-height: 1.12; }
 .names span { display: block; white-space: nowrap; }
 .names .amp { font-size: .5em; line-height: 1.25; }
-.date { font-size: 18pt; font-weight: 600; }
-.contact { margin-top: 3mm; font-size: 14pt; font-weight: 600; }
-.guest { width: 84mm; margin-bottom: 9mm; }
+.date { font-size: calc(18pt * var(--t-size-text, 1)); font-weight: 600; }
+.contact { margin-top: 3mm; font-size: calc(14pt * var(--t-size-text, 1)); font-weight: 600; }
+.guest { width: 84mm; max-width: 100%; margin-bottom: 9mm; }
 .guest .line { height: 11mm; border-bottom: .25mm solid var(--accent); }
-.msg { font-size: 15pt; line-height: 1.45; }
-.regards { font-size: 15pt; font-style: italic; }
-.host { font-size: 17pt; font-weight: 600; color: var(--accent); }
-h2 { font-family: 'Great Vibes', 'Tiro Devanagari Hindi', cursive; font-weight: 400; font-size: 27pt; line-height: 1.2; color: var(--accent); margin-bottom: 5mm; }
-.events { width: 90mm; }
+.msg { font-size: calc(15pt * var(--t-size-text, 1)); line-height: 1.45; }
+.regards { font-size: calc(15pt * var(--t-size-text, 1)); font-style: italic; }
+.host { font-size: calc(17pt * var(--t-size-headings, 1)); font-weight: 600; color: var(--heading); }
+h2 { font-family: var(--t-font-names, 'Great Vibes', 'Tiro Devanagari Hindi', cursive); font-weight: 400; font-size: calc(27pt * var(--t-size-headings, 1)); line-height: 1.2; color: var(--heading); margin-bottom: 5mm; }
+.events { width: 90mm; max-width: 100%; }
 .ev { padding: 4mm 0; border-top: .2mm solid var(--line); break-inside: avoid; }
 .ev:first-child { border-top: 0; }
-.ev h3 { font-size: 19pt; font-weight: 600; line-height: 1.15; color: var(--accent); }
-.ev p { font-size: 12.5pt; line-height: 1.35; }
+.ev h3 { font-size: calc(19pt * var(--t-size-headings, 1)); font-weight: 600; line-height: 1.15; color: var(--heading); }
+.ev p { font-size: calc(12.5pt * var(--t-size-text, 1)); line-height: 1.35; }
 .ev .when { font-weight: 600; }
 
 /* Foil orders: the server adds one of these classes to <body> */
@@ -49,16 +52,16 @@ body.foilonly .foil, body.foilonly .foil * { visibility: visible; color: #000 !i
 
 
 /* Hindi: letter-spacing breaks Devanagari letters apart, so it must be 0 */
-html[lang='hi'] body { font-family: 'Tiro Devanagari Hindi', serif; font-weight: 400; }
-html[lang='hi'] .caps { font-family: 'Tiro Devanagari Hindi', serif; font-size: 11.5pt; letter-spacing: 0; text-transform: none; }
-html[lang='hi'] .names { font-family: 'Tiro Devanagari Hindi', serif; font-size: 44pt; line-height: 1.3; }
+html[lang='hi'] body { font-family: var(--t-font-text, 'Tiro Devanagari Hindi', serif); font-weight: 400; }
+html[lang='hi'] .caps { font-family: var(--t-font-text, 'Tiro Devanagari Hindi', serif); font-size: calc(11.5pt * var(--t-size-text, 1)); letter-spacing: 0; text-transform: none; }
+html[lang='hi'] .names { font-family: var(--t-font-names, 'Tiro Devanagari Hindi', serif); font-size: calc(44pt * var(--t-size-names, 1)); line-height: 1.3; }
 html[lang='hi'] .names .amp { font-size: .42em; line-height: 1.5; }
-html[lang='hi'] h2 { font-family: 'Tiro Devanagari Hindi', serif; font-size: 23pt; line-height: 1.35; }
-html[lang='hi'] .msg { font-size: 13pt; line-height: 1.65; }
-html[lang='hi'] .regards { font-size: 13pt; font-style: normal; }
-html[lang='hi'] .host, html[lang='hi'] .date { font-size: 16pt; font-weight: 400; }
-html[lang='hi'] .ev h3 { font-size: 17pt; font-weight: 400; line-height: 1.35; }
-html[lang='hi'] .ev p { font-size: 11.5pt; font-weight: 400; line-height: 1.5; }
+html[lang='hi'] h2 { font-family: var(--t-font-names, 'Tiro Devanagari Hindi', serif); font-size: calc(23pt * var(--t-size-headings, 1)); line-height: 1.35; }
+html[lang='hi'] .msg { font-size: calc(13pt * var(--t-size-text, 1)); line-height: 1.65; }
+html[lang='hi'] .regards { font-size: calc(13pt * var(--t-size-text, 1)); font-style: normal; }
+html[lang='hi'] .host, html[lang='hi'] .date { font-size: calc(16pt * var(--t-size-headings, 1)); font-weight: 400; }
+html[lang='hi'] .ev h3 { font-size: calc(17pt * var(--t-size-headings, 1)); font-weight: 400; line-height: 1.35; }
+html[lang='hi'] .ev p { font-size: calc(11.5pt * var(--t-size-text, 1)); font-weight: 400; line-height: 1.5; }
 
 /* Premium look: ornaments and calligraphy */
 .art { position: absolute; inset: 0; width: 127mm; height: 177.8mm; fill: none; stroke: currentColor; stroke-width: .42; stroke-linecap: round; stroke-linejoin: round; }
@@ -71,14 +74,14 @@ html[lang='hi'] .ev p { font-size: 11.5pt; font-weight: 400; line-height: 1.5; }
 .names .amp { display: flex; align-items: center; justify-content: center; gap: 3mm; }
 .names .amp::before, .names .amp::after { content: ''; width: 15mm; border-top: .3mm solid currentColor; }
 .symbol { flex: none; width: 38mm; max-height: 33mm; margin-bottom: 3mm; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.blessing { font-size: 15pt; margin-bottom: 6mm; }
+.blessing { font-size: calc(15pt * var(--t-size-text, 1)); margin-bottom: 6mm; }
 .back { justify-content: flex-start; padding-top: 118mm; }
-.inside .panel { padding: 16mm 17mm; }
-html[lang='hi'] .names { font-family: 'Amita', serif; font-weight: 700; font-size: 45pt; line-height: 1.3; }
+.inside .panel { padding: 16mm calc(17mm * var(--t-margin, 1)); }
+html[lang='hi'] .names { font-family: var(--t-font-names, 'Amita', serif); font-weight: 700; font-size: calc(45pt * var(--t-size-names, 1)); line-height: 1.3; }
 html[lang='hi'] .names .amp { font-size: .4em; font-weight: 400; line-height: 1.3; }
-html[lang='hi'] h2 { font-family: 'Amita', serif; font-weight: 700; font-size: 24pt; line-height: 1.4; }
-html[lang='hi'] .ev h3 { font-family: 'Amita', serif; font-weight: 700; font-size: 17pt; line-height: 1.4; }
-html[lang='hi'] .host { font-family: 'Amita', serif; font-weight: 700; font-size: 18pt; }
+html[lang='hi'] h2 { font-family: var(--t-font-names, 'Amita', serif); font-weight: 700; font-size: calc(24pt * var(--t-size-headings, 1)); line-height: 1.4; }
+html[lang='hi'] .ev h3 { font-family: var(--t-font-text, 'Amita', serif); font-weight: 700; font-size: calc(17pt * var(--t-size-headings, 1)); line-height: 1.4; }
+html[lang='hi'] .host { font-family: var(--t-font-names, 'Amita', serif); font-weight: 700; font-size: calc(18pt * var(--t-size-headings, 1)); }
 html[lang='hi'] .contact { font-weight: 400; }
 /* Without symbol and line, the first words start below the hanging beads */
 .cover:not(:has(.symbol, .blessing)) { padding-top: 48mm; }

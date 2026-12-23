@@ -1,17 +1,17 @@
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Poiret+One&family=Inter:wght@300;400;500&family=Tiro+Devanagari+Hindi&family=Amita:wght@700&display=swap');
 
 :root {
-  --night: #0b1224;
-  --navy: #141f3d;
-  --gold: #d8b25a;
-  --gold-soft: #f3dfa6;
-  --text: #e9e4d6;
+  --night: var(--t-bg-0b1224, #0b1224);
+  --navy: var(--t-bg, #141f3d);
+  --gold: var(--t-metal, #d8b25a);
+  --gold-soft: var(--t-metal-f3dfa6, #f3dfa6);
+  --text: var(--t-text, #e9e4d6);
 }
 
 * { box-sizing: border-box; }
 body {
-  margin: 0; min-height: 100vh; padding: 28px 14px; color: var(--text); font-family: 'Inter', system-ui, sans-serif; font-weight: 300;
-  background: radial-gradient(ellipse at 50% 0%, #22325f 0%, var(--navy) 35%, var(--night) 100%) fixed;
+  margin: 0; min-height: 100vh; padding: 28px 14px; color: var(--text); font-family: var(--t-font-text, 'Inter', system-ui, sans-serif); font-weight: 300;
+  background: radial-gradient(ellipse at 50% 0%, var(--t-bg2, #22325f) 0%, var(--navy) 35%, var(--night) 100%) fixed;
   -webkit-font-smoothing: antialiased; overflow-x: hidden;
 }
 .stars { position: fixed; inset: 0; pointer-events: none; }
@@ -20,61 +20,61 @@ body {
 
 .deco { position: relative; max-width: 520px; margin: 0 auto; }
 .frame {
-  position: relative; padding: 46px 28px 40px; text-align: center;
-  border: 1px solid rgba(216, 178, 90, 0.7);
-  background: linear-gradient(180deg, rgba(20, 31, 61, 0.92), rgba(11, 18, 36, 0.96));
-  box-shadow: 0 0 0 6px var(--night), 0 0 0 7px rgba(216, 178, 90, 0.45), 0 40px 90px rgba(0, 0, 0, 0.6);
+  position: relative; padding: 46px calc(28px * var(--t-margin, 1)) 40px; text-align: center;
+  border: 1px solid rgba(var(--t-line-rgb, 216, 178, 90), 0.7);
+  background: linear-gradient(180deg, rgba(var(--t-bg-rgb, 20, 31, 61), 0.92), rgba(var(--t-bg-0b1224-rgb, 11, 18, 36), 0.96));
+  box-shadow: 0 0 0 6px var(--night), 0 0 0 7px rgba(var(--t-metal-rgb, 216, 178, 90), 0.45), 0 40px 90px rgba(0, 0, 0, 0.6);
   clip-path: polygon(22px 0, calc(100% - 22px) 0, 100% 22px, 100% calc(100% - 22px), calc(100% - 22px) 100%, 22px 100%, 0 calc(100% - 22px), 0 22px);
   animation: rise 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
 
-.fan { width: 220px; color: rgba(216, 178, 90, 0.75); margin: 0 auto 8px; display: block; }
+.fan { width: 220px; color: rgba(var(--t-metal-rgb, 216, 178, 90), 0.75); margin: 0 auto 8px; display: block; }
 .symbol { color: var(--gold); }
 .fan + .symbol { margin-top: 20px; }
-.blessing { margin: 0 0 22px; font-family: 'Playfair Display', 'Tiro Devanagari Hindi', serif; font-size: 17px; color: var(--gold-soft); }
-.overline { margin: 0 0 10px; font-family: 'Poiret One', sans-serif; font-size: 15px; letter-spacing: 0.4em; text-transform: uppercase; color: var(--gold); }
+.blessing { margin: 0 0 22px; font-family: var(--t-font-text, 'Playfair Display', 'Tiro Devanagari Hindi', serif); font-size: calc(17px * var(--t-size-text, 1)); color: var(--t-heading, #f3dfa6); }
+.overline { margin: 0 0 10px; font-family: var(--t-font-text, 'Poiret One', sans-serif); font-size: calc(15px * var(--t-size-text, 1)); letter-spacing: 0.4em; text-transform: uppercase; color: var(--t-accent, #d8b25a); }
 .names {
-  margin: 8px 0 14px; font-family: 'Playfair Display', serif; font-weight: 400; font-size: clamp(40px, 11vw, 60px); line-height: 1.1;
-  background: linear-gradient(180deg, var(--gold-soft), var(--gold) 60%, #9c7a2c); -webkit-background-clip: text; background-clip: text; color: transparent;
+  margin: 8px 0 14px; font-family: var(--t-font-names, 'Playfair Display', serif); font-weight: 400; font-size: calc(clamp(40px, 11vw, 60px) * var(--t-size-names, 1)); line-height: 1.1;
+  background: linear-gradient(180deg, var(--gold-soft), var(--gold) 60%, var(--t-metal-9c7a2c, #9c7a2c)); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.invitee { margin: 0; font-size: 14px; letter-spacing: 0.06em; color: rgba(233, 228, 214, 0.75); }
-.invitee strong { color: var(--gold-soft); font-weight: 500; }
+.invitee { margin: 0; font-size: calc(14px * var(--t-size-text, 1)); letter-spacing: 0.06em; color: rgba(var(--t-text-rgb, 233, 228, 214), 0.75); }
+.invitee strong { color: var(--t-heading, #f3dfa6); font-weight: 500; }
 
 .diamond-rule { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 30px 0; }
 .diamond-rule span { width: 90px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
 .diamond-rule span:last-child { transform: scaleX(-1); }
 .diamond-rule b { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid var(--gold); }
 
-.event .overline { font-size: 22px; letter-spacing: 0.24em; color: var(--gold-soft); }
+.event .overline { font-size: calc(22px * var(--t-size-headings, 1)); letter-spacing: 0.24em; color: var(--t-heading, #f3dfa6); }
 .when { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; margin: 12px 0 4px; }
-.when small { font-size: 11px; letter-spacing: 0.26em; text-transform: uppercase; color: var(--gold); }
-.when .big { font-family: 'Playfair Display', serif; font-size: 78px; line-height: 1; color: var(--text); padding: 0 16px; border-left: 1px solid rgba(216, 178, 90, 0.5); border-right: 1px solid rgba(216, 178, 90, 0.5); }
-.where { margin: 18px 0 0; font-family: 'Playfair Display', serif; font-style: italic; font-size: 20px; }
-.where.time { font-style: normal; color: var(--gold-soft); }
-.what { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: rgba(233, 228, 214, 0.7); }
-.ticker { margin: 18px 0 0; font-family: 'Poiret One', sans-serif; letter-spacing: 0.2em; font-size: 14px; color: var(--gold); min-height: 1em; }
+.when small { font-size: calc(11px * var(--t-size-text, 1)); letter-spacing: 0.26em; text-transform: uppercase; color: var(--t-accent, #d8b25a); }
+.when .big { font-family: var(--t-font-text, 'Playfair Display', serif); font-size: calc(78px * var(--t-size-headings, 1)); line-height: 1; color: var(--text); padding: 0 16px; border-left: 1px solid rgba(var(--t-line-rgb, 216, 178, 90), 0.5); border-right: 1px solid rgba(var(--t-line-rgb, 216, 178, 90), 0.5); }
+.where { margin: 18px 0 0; font-family: var(--t-font-text, 'Playfair Display', serif); font-style: italic; font-size: calc(20px * var(--t-size-text, 1)); }
+.where.time { font-style: normal; color: var(--t-heading, #f3dfa6); }
+.what { margin: 8px 0 0; font-size: calc(14px * var(--t-size-text, 1)); line-height: 1.6; color: rgba(var(--t-text-rgb, 233, 228, 214), 0.7); }
+.ticker { margin: 18px 0 0; font-family: var(--t-font-text, 'Poiret One', sans-serif); letter-spacing: 0.2em; font-size: calc(14px * var(--t-size-text, 1)); color: var(--t-accent, #d8b25a); min-height: 1em; }
 
 .cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .gold-btn, .line-btn {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 26px; text-decoration: none;
-  font-size: 11.5px; letter-spacing: 0.26em; text-transform: uppercase; font-weight: 500; transition: transform 0.2s ease, background 0.2s ease;
+  font-size: calc(11.5px * var(--t-size-text, 1)); letter-spacing: 0.26em; text-transform: uppercase; font-weight: 500; transition: transform 0.2s ease, background 0.2s ease;
 }
 .gold-btn { color: var(--night); background: linear-gradient(180deg, var(--gold-soft), var(--gold)); }
 .line-btn { color: var(--gold-soft); border: 1px solid var(--gold); }
 .gold-btn:hover, .line-btn:hover { transform: translateY(-2px); }
 
 .program table { width: 100%; border-collapse: collapse; text-align: left; }
-.program td { padding: 14px 6px; border-bottom: 1px solid rgba(216, 178, 90, 0.2); vertical-align: top; }
+.program td { padding: 14px 6px; border-bottom: 1px solid rgba(var(--t-line-rgb, 216, 178, 90), 0.2); vertical-align: top; }
 .program tr:last-child td { border-bottom: 0; }
-.program .d { width: 92px; font-family: 'Poiret One', sans-serif; font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
-.program .d small { display: block; margin-top: 4px; font-size: 13px; letter-spacing: 0.06em; }
-.program .t { font-family: 'Playfair Display', serif; font-size: 19px; }
-.program .t span { display: block; margin-top: 2px; font-family: 'Inter', sans-serif; font-size: 13px; color: rgba(233, 228, 214, 0.6); }
+.program .d { width: 92px; font-family: var(--t-font-text, 'Poiret One', sans-serif); font-size: calc(14px * var(--t-size-text, 1)); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-accent, #d8b25a); white-space: nowrap; }
+.program .d small { display: block; margin-top: 4px; font-size: calc(13px * var(--t-size-text, 1)); letter-spacing: 0.06em; }
+.program .t { font-family: var(--t-font-text, 'Playfair Display', serif); font-size: calc(19px * var(--t-size-headings, 1)); }
+.program .t span { display: block; margin-top: 2px; font-family: var(--t-font-text, 'Inter', sans-serif); font-size: calc(13px * var(--t-size-text, 1)); color: rgba(var(--t-text-rgb, 233, 228, 214), 0.6); }
 
-.closing { margin: 30px 0 0; font-family: 'Playfair Display', serif; font-style: italic; font-size: 18px; color: rgba(233, 228, 214, 0.85); }
-.host { margin: 12px 0 0; font-family: 'Playfair Display', serif; font-size: 22px; color: var(--gold-soft); }
-.help { margin: 10px 0 0; font-size: 14px; color: rgba(233, 228, 214, 0.75); }
+.closing { margin: 30px 0 0; font-family: var(--t-font-text, 'Playfair Display', serif); font-style: italic; font-size: calc(18px * var(--t-size-text, 1)); color: rgba(var(--t-text-rgb, 233, 228, 214), 0.85); }
+.host { margin: 12px 0 0; font-family: var(--t-font-text, 'Playfair Display', serif); font-size: calc(22px * var(--t-size-headings, 1)); color: var(--t-heading, #f3dfa6); }
+.help { margin: 10px 0 0; font-size: calc(14px * var(--t-size-text, 1)); color: rgba(var(--t-text-rgb, 233, 228, 214), 0.75); }
 
 @media (prefers-reduced-motion: reduce) { .frame, .stars i { animation: none; } }
 
@@ -83,16 +83,16 @@ html.inv-capturing .stars i { opacity: 0.55; }
 
 /* ── Hindi: letter-spacing and capitals break Devanagari letters apart, so both are off ── */
 html[lang='hi'] body * { letter-spacing: 0 !important; text-transform: none !important; }
-html[lang='hi'] body .deco * { font-family: 'Tiro Devanagari Hindi', serif; font-weight: 400; font-style: normal; }
-html[lang='hi'] body .overline { font-size: 19px; }
-html[lang='hi'] body .event .overline { font-size: 28px; line-height: 1.4; }
-html[lang='hi'] body .names { font-size: clamp(36px, 10vw, 54px); line-height: 1.4; }
-html[lang='hi'] body .invitee { font-size: 17px; }
-html[lang='hi'] body .invitee strong { display: block; margin-top: 4px; font-size: 22px; }
-html[lang='hi'] body .when small { font-size: 16px; }
-html[lang='hi'] body .what, html[lang='hi'] body .ticker { font-size: 16px; }
-html[lang='hi'] body .gold-btn, html[lang='hi'] body .line-btn { font-size: 15px; }
-html[lang='hi'] body .program .d, html[lang='hi'] body .program .t span, html[lang='hi'] body .help { font-size: 15px; }
+html[lang='hi'] body .deco * { font-family: var(--t-font-text, 'Tiro Devanagari Hindi', serif); font-weight: 400; font-style: normal; }
+html[lang='hi'] body .overline { font-size: calc(19px * var(--t-size-text, 1)); }
+html[lang='hi'] body .event .overline { font-size: calc(28px * var(--t-size-headings, 1)); line-height: 1.4; }
+html[lang='hi'] body .names { font-family: var(--t-font-names, 'Tiro Devanagari Hindi', serif); font-size: calc(clamp(36px, 10vw, 54px) * var(--t-size-names, 1)); line-height: 1.4; }
+html[lang='hi'] body .invitee { font-size: calc(17px * var(--t-size-text, 1)); }
+html[lang='hi'] body .invitee strong { display: block; margin-top: 4px; font-size: calc(22px * var(--t-size-text, 1)); }
+html[lang='hi'] body .when small { font-size: calc(16px * var(--t-size-text, 1)); }
+html[lang='hi'] body .what, html[lang='hi'] body .ticker { font-size: calc(16px * var(--t-size-text, 1)); }
+html[lang='hi'] body .gold-btn, html[lang='hi'] body .line-btn { font-size: calc(15px * var(--t-size-text, 1)); }
+html[lang='hi'] body .program .d, html[lang='hi'] body .program .t span, html[lang='hi'] body .help { font-size: calc(15px * var(--t-size-text, 1)); }
 /* Weddings that chose the top of their card (data-top) get calligraphy; older cards stay as they were */
 html[lang='hi'][data-top] body .names, html[lang='hi'][data-top] body .event .overline, html[lang='hi'][data-top] body .program .t,
-html[lang='hi'][data-top] body .host { font-family: 'Amita', 'Tiro Devanagari Hindi', serif; font-weight: 700; }
+html[lang='hi'][data-top] body .host { font-family: var(--t-font-names, 'Amita', 'Tiro Devanagari Hindi', serif); font-weight: 700; }

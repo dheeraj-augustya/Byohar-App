@@ -75,6 +75,7 @@
     }
     var next = sheet.cloneNode(false);
     next.classList.add('is-in');
+    all(':scope > [data-art], :scope > [data-edge]', sheet).forEach(function (el) { next.appendChild(el.cloneNode(true)); });
     if (header) next.appendChild(header.cloneNode(true));
     moved.forEach(function (el) { next.appendChild(el); });
     if (footer) next.appendChild(footer.cloneNode(true));

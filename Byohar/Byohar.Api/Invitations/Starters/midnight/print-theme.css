@@ -1,11 +1,12 @@
 :root{
-  --cover:#141d3d;
-  --cover-text:#f3ecd8;
-  --metal:#d9b765;
-  --paper:#f8f5ec;
-  --ink:#1d2747;
-  --accent:#1e2a4a;
-  --line:#b08d3c;
+  --cover:var(--t-bg, #141d3d);
+  --cover-text:var(--t-onbg, #f3ecd8);
+  --metal:var(--t-metal, #d9b765);
+  --paper:var(--t-bg2, #f8f5ec);
+  --ink:var(--t-text, #1d2747);
+  --accent:var(--t-accent, #1e2a4a);
+  --heading:var(--t-heading, #1e2a4a);
+  --line:var(--t-line, #b08d3c);
   --names-font:'Cormorant Garamond';
   --names-size:44pt;
 }

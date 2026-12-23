@@ -46,7 +46,7 @@ Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode()
   });
   // A cover with too much on it: first the blessing line gets smaller, then the names.
   document.querySelectorAll('.cover').forEach((cover) => {
-    const items = [...cover.children].filter((el) => !el.matches('.art'));
+    const items = [...cover.children].filter((el) => !el.matches('.art, [data-art], [data-edge]'));
     const style = getComputedStyle(cover);
     const room = cover.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
     const tooTall = () => items.at(-1).getBoundingClientRect().bottom - items[0].getBoundingClientRect().top > room;

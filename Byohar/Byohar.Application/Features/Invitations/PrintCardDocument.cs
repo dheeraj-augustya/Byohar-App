@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Byohar.Application.Features.Invitations.Themes;
 
 namespace Byohar.Application.Features.Invitations;
 
@@ -40,6 +41,9 @@ public static partial class PrintCardDocument
             .Where(m => m.Success)
             .ToDictionary(m => m.Value, m => (Words(m.Groups[1].Value), m.Groups[2].Value, m.Groups[3].Length > 0));
 
+    internal static IEnumerable<(string Family, string File, int Weight, bool Italic)> BuiltInFonts =>
+        Fonts.Select(f => (f.Value.Family, f.Key, int.Parse(f.Value.Weight), f.Value.Italic));
+
     /// <summary>The bytes of one of our print fonts; null when there is no such font.</summary>
     public static byte[]? Font(string fileName)
     {
@@ -53,11 +57,13 @@ public static partial class PrintCardDocument
     /// <summary>The complete print page.</summary>
     /// <param name="fontBaseUrl">Where the page reads its fonts from; nothing else can be loaded.</param>
     /// <param name="preview">Adds the cut and fold lines and scales the sheets to the window. Never for a PDF.</param>
+    /// <param name="look">The theme of the printed card; its files must be data, as the page can load nothing.</param>
     /// <param name="bodyClass">"nofoil" or "foilonly" for the two files of a gold foil card, and <see cref="NoGuestLine"/>.</param>
     public static string Page(string printHtml, string printCss, InvitationModel model, string fontBaseUrl, bool preview,
-        string bodyClass = "")
+        string bodyClass = "", DesignLook? look = null, Func<string, string?>? files = null)
     {
-        var body = Placeholders.Render(printHtml, model.ToJson(), htmlEncode: true, new Dictionary<string, string>
+        var hindi = model.Language == "hi";
+        var body = Placeholders.Render(ThemeStyle.Html(printHtml, look, hindi), model.ToJson(), htmlEncode: true, new Dictionary<string, string>
         {
             ["symbol"] = model.Head?.Symbol ?? "",
             ["artCover"] = InvitationDocument.Asset("art-cover.svg"),
@@ -75,6 +81,7 @@ public static partial class PrintCardDocument
             .Append("<title>").Append(InvitationDocument.Encode(model.Wedding.Name)).Append("</title>\n")
             .Append("<style>\n").Append(FontFaces(fontBaseUrl)).Append("</style>\n")
             .Append("<style>\n").Append(InvitationDocument.Guard(printCss, "</style")).Append("\n</style>\n")
+            .Append(ThemeStyle.Css(look, printHtml, printCss, hindi, files, hasBuiltInFonts: true))
             .Append("<style>body.").Append(NoGuestLine).Append(" .guest{display:none!important}</style>\n");
         if (preview) page.Append("<style>\n").Append(InvitationDocument.Asset("print-preview.css")).Append("</style>\n");
         page.Append("</head>\n<body class=\"").Append(InvitationDocument.Encode(bodyClass)).Append('"').Append(preview ? " data-preview" : "").Append(">\n")

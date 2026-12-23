@@ -1,9 +1,10 @@
 :root{
-  --cover:#fdf6f1;
-  --cover-text:#5c3a40;
-  --metal:#a8434f;
-  --paper:#fffdfa;
-  --ink:#4a2f34;
-  --accent:#a8434f;
-  --line:#cf9f8f;
+  --cover:var(--t-bg, #fdf6f1);
+  --cover-text:var(--t-onbg, #5c3a40);
+  --metal:var(--t-metal, #a8434f);
+  --paper:var(--t-bg2, #fffdfa);
+  --ink:var(--t-text, #4a2f34);
+  --accent:var(--t-accent, #a8434f);
+  --heading:var(--t-heading, #a8434f);
+  --line:var(--t-line, #cf9f8f);
 }

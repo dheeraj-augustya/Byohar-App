@@ -438,6 +438,7 @@ obj/
 # Wedding gallery uploads (guest photos) — never commit
 **/App_Data/gallery/
 **/App_Data/share-images/
+**/App_Data/design-files/
 
 # The app's own Backup feature: the "Backup*/" rule above must not hide its source code
 !Byohar/Byohar.Api/Controllers/Backup/

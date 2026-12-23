@@ -1,37 +1,37 @@
 @import url('https://fonts.googleapis.com/css2?family=Pinyon+Script&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Montserrat:wght@300;400;500&family=Tiro+Devanagari+Hindi&family=Amita:wght@700&display=swap');
 
 :root {
-  --ink: #4a3a3d;
-  --rose: #c66573;
-  --rose-deep: #a63c4c;
-  --sage: #8fa98d;
-  --paper: #fffaf4;
-  --gold: #c9a24e;
+  --ink: var(--t-text, #4a3a3d);
+  --rose: var(--t-accent, #c66573);
+  --rose-deep: var(--t-heading, #a63c4c);
+  --sage: var(--t-accent-8fa98d, #8fa98d);
+  --paper: var(--t-bg, #fffaf4);
+  --gold: var(--t-metal, #c9a24e);
 }
 
 * { box-sizing: border-box; }
 body {
   margin: 0; min-height: 100vh; padding: 36px 16px 56px; color: var(--ink);
-  font-family: 'EB Garamond', Georgia, serif; background: #f6ebe6; overflow-x: hidden;
+  font-family: var(--t-font-text, 'EB Garamond', Georgia, serif); background: var(--t-bg2, #f6ebe6); overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
 /* Watercolour washes behind the paper. */
 .wash { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 .wash i { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.65; animation: drift 18s ease-in-out infinite alternate; }
-.wash i:nth-child(1) { width: 60vw; height: 60vw; left: -18vw; top: -12vw; background: #f5c4cc; }
-.wash i:nth-child(2) { width: 50vw; height: 50vw; right: -14vw; top: 30vh; background: #f9dcc4; animation-delay: -6s; }
-.wash i:nth-child(3) { width: 56vw; height: 56vw; left: 10vw; bottom: -20vw; background: #d8e5d3; animation-delay: -12s; }
+.wash i:nth-child(1) { width: 60vw; height: 60vw; left: -18vw; top: -12vw; background: var(--t-bg2-f5c4cc, #f5c4cc); }
+.wash i:nth-child(2) { width: 50vw; height: 50vw; right: -14vw; top: 30vh; background: var(--t-bg2-f9dcc4, #f9dcc4); animation-delay: -6s; }
+.wash i:nth-child(3) { width: 56vw; height: 56vw; left: 10vw; bottom: -20vw; background: var(--t-bg2-d8e5d3, #d8e5d3); animation-delay: -12s; }
 @keyframes drift { to { transform: translate(4vw, 3vh) scale(1.08); } }
 
 .paper {
-  position: relative; z-index: 1; max-width: 520px; margin: 0 auto; padding: 64px 34px 54px; text-align: center;
+  position: relative; z-index: 1; max-width: 520px; margin: 0 auto; padding: 64px calc(34px * var(--t-margin, 1)) 54px; text-align: center;
   background:
     radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.9), transparent 40%),
-    linear-gradient(180deg, #fffdf9, var(--paper));
+    linear-gradient(180deg, var(--t-bg-fffdf9, #fffdf9), var(--paper));
   border-radius: 6px;
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 40px 80px -30px rgba(120, 60, 70, 0.35), 0 6px 18px rgba(120, 60, 70, 0.08);
-  outline: 1px solid rgba(201, 162, 78, 0.45); outline-offset: -14px;
+  outline: 1px solid rgba(var(--t-metal-rgb, 201, 162, 78), 0.45); outline-offset: -14px;
   animation: arrive 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @keyframes arrive { from { opacity: 0; transform: translateY(30px) rotate(-1.5deg) scale(0.97); } }
@@ -40,64 +40,64 @@ body {
 .sprig.tl { top: -18px; left: -22px; transform: rotate(-90deg) scaleX(-1); }
 .sprig.br { bottom: -18px; right: -22px; transform: rotate(90deg) scaleX(-1); }
 
-.symbol { color: #a87f2c; }
-.blessing { margin: 0 0 24px; font-family: 'EB Garamond', 'Tiro Devanagari Hindi', serif; font-size: 18px; color: #8a6618; }
-.kicker { margin: 0 0 12px; font-family: 'Montserrat', sans-serif; font-weight: 400; font-size: 10.5px; letter-spacing: 0.38em; text-transform: uppercase; color: var(--sage); }
-.lead { margin: 0; font-size: 21px; font-style: italic; }
-.lead.small { font-size: 17px; margin-top: 10px; line-height: 1.6; padding: 0 10px; }
-.names { margin: 22px 0 8px; font-family: 'Pinyon Script', cursive; font-weight: 400; font-size: clamp(48px, 13vw, 72px); line-height: 1.1; color: var(--rose-deep); }
-.leaf-rule { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--gold); font-size: 20px; }
+.symbol { color: var(--t-metal-a87f2c, #a87f2c); }
+.blessing { margin: 0 0 24px; font-family: var(--t-font-text, 'EB Garamond', 'Tiro Devanagari Hindi', serif); font-size: calc(18px * var(--t-size-text, 1)); color: var(--t-metal-8a6618, #8a6618); }
+.kicker { margin: 0 0 12px; font-family: var(--t-font-text, 'Montserrat', sans-serif); font-weight: 400; font-size: calc(10.5px * var(--t-size-text, 1)); letter-spacing: 0.38em; text-transform: uppercase; color: var(--sage); }
+.lead { margin: 0; font-size: calc(21px * var(--t-size-text, 1)); font-style: italic; }
+.lead.small { font-size: calc(17px * var(--t-size-text, 1)); margin-top: 10px; line-height: 1.6; padding: 0 10px; }
+.names { margin: 22px 0 8px; font-family: var(--t-font-names, 'Pinyon Script', cursive); font-weight: 400; font-size: calc(clamp(48px, 13vw, 72px) * var(--t-size-names, 1)); line-height: 1.1; color: var(--rose-deep); }
+.leaf-rule { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--gold); font-size: calc(20px * var(--t-size-text, 1)); }
 .leaf-rule span { width: 70px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
 
-.feature { margin: 46px 0 10px; padding: 34px 18px; border-top: 1px solid rgba(201, 162, 78, 0.35); border-bottom: 1px solid rgba(201, 162, 78, 0.35); }
-.feature h2 { margin: 0 0 18px; font-weight: 500; font-size: 36px; color: var(--ink); }
-.date-row { display: flex; align-items: center; justify-content: center; gap: 18px; font-family: 'Montserrat', sans-serif; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--rose); }
-.date-row strong { font-family: 'EB Garamond', serif; font-weight: 400; font-size: 64px; letter-spacing: 0; line-height: 1; color: var(--rose-deep); padding: 0 18px; border-left: 1px solid rgba(198, 101, 115, 0.35); border-right: 1px solid rgba(198, 101, 115, 0.35); }
-.place { margin: 22px 0 0; font-size: 20px; }
+.feature { margin: 46px 0 10px; padding: 34px 18px; border-top: 1px solid rgba(var(--t-line-rgb, 201, 162, 78), 0.35); border-bottom: 1px solid rgba(var(--t-line-rgb, 201, 162, 78), 0.35); }
+.feature h2 { margin: 0 0 18px; font-weight: 500; font-size: calc(36px * var(--t-size-headings, 1)); color: var(--t-heading-4a3a3d, #4a3a3d); }
+.date-row { display: flex; align-items: center; justify-content: center; gap: 18px; font-family: var(--t-font-text, 'Montserrat', sans-serif); font-size: calc(11px * var(--t-size-text, 1)); letter-spacing: 0.22em; text-transform: uppercase; color: var(--rose); }
+.date-row strong { font-family: var(--t-font-text, 'EB Garamond', serif); font-weight: 400; font-size: calc(64px * var(--t-size-headings, 1)); letter-spacing: 0; line-height: 1; color: var(--rose-deep); padding: 0 18px; border-left: 1px solid rgba(var(--t-accent-rgb, 198, 101, 115), 0.35); border-right: 1px solid rgba(var(--t-accent-rgb, 198, 101, 115), 0.35); }
+.place { margin: 22px 0 0; font-size: calc(20px * var(--t-size-text, 1)); }
 .time { color: var(--rose-deep); }
-.note { margin: 8px 0 0; font-style: italic; color: #7d6a6d; }
-.days-left { margin: 20px 0 0; font-family: 'Montserrat', sans-serif; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--sage); }
+.note { margin: 8px 0 0; font-style: italic; color: var(--t-text-7d6a6d, #7d6a6d); }
+.days-left { margin: 20px 0 0; font-family: var(--t-font-text, 'Montserrat', sans-serif); font-size: calc(12px * var(--t-size-text, 1)); letter-spacing: 0.18em; text-transform: uppercase; color: var(--sage); }
 
 .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
 .pill {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 24px; border-radius: 999px; text-decoration: none;
-  font-family: 'Montserrat', sans-serif; font-size: 11.5px; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 500;
-  color: #fff; background: linear-gradient(135deg, var(--rose), var(--rose-deep)); box-shadow: 0 10px 24px -10px rgba(166, 60, 76, 0.7);
+  font-family: var(--t-font-text, 'Montserrat', sans-serif); font-size: calc(11.5px * var(--t-size-text, 1)); letter-spacing: 0.2em; text-transform: uppercase; font-weight: 500;
+  color: #fff; background: linear-gradient(135deg, var(--rose), var(--t-accent-a63c4c, #a63c4c)); box-shadow: 0 10px 24px -10px rgba(var(--t-heading-rgb, 166, 60, 76), 0.7);
   transition: transform 0.2s ease;
 }
 .pill:hover { transform: translateY(-2px); }
-.pill.outline { color: var(--rose-deep); background: transparent; border: 1px solid rgba(166, 60, 76, 0.45); box-shadow: none; }
+.pill.outline { color: var(--rose-deep); background: transparent; border: 1px solid rgba(var(--t-heading-rgb, 166, 60, 76), 0.45); box-shadow: none; }
 .pill.big { margin-top: 22px; min-height: 50px; padding: 0 32px; }
 
 .timeline { margin-top: 42px; text-align: left; position: relative; padding-left: 28px; }
 .timeline .kicker { text-align: center; margin-left: -28px; margin-bottom: 22px; }
-.timeline::before { content: ''; position: absolute; left: 7px; top: 44px; bottom: 8px; width: 1px; background: linear-gradient(var(--gold), rgba(201, 162, 78, 0.1)); }
+.timeline::before { content: ''; position: absolute; left: 7px; top: 44px; bottom: 8px; width: 1px; background: linear-gradient(var(--gold), rgba(var(--t-metal-rgb, 201, 162, 78), 0.1)); }
 .moment { position: relative; padding: 0 0 22px; }
-.moment .dot { position: absolute; left: -26px; top: 8px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, #fbe7c6 30%, var(--rose) 32%); box-shadow: 0 0 0 4px rgba(198, 101, 115, 0.15); }
-.moment h3 { margin: 0; font-weight: 500; font-size: 23px; }
-.moment p { margin: 2px 0 0; font-size: 16px; color: #7d6a6d; }
+.moment .dot { position: absolute; left: -26px; top: 8px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, var(--t-metal-fbe7c6, #fbe7c6) 30%, var(--rose) 32%); box-shadow: 0 0 0 4px rgba(var(--t-accent-rgb, 198, 101, 115), 0.15); }
+.moment h3 { margin: 0; font-weight: 500; font-size: calc(23px * var(--t-size-headings, 1)); }
+.moment p { margin: 2px 0 0; font-size: calc(16px * var(--t-size-text, 1)); color: var(--t-text-7d6a6d, #7d6a6d); }
 .moment .where { font-style: italic; }
 
 .outro { margin-top: 28px; }
-.outro p { margin: 0; font-size: 19px; font-style: italic; }
-.outro .love { font-family: 'Pinyon Script', cursive; font-style: normal; font-size: 38px; color: var(--rose-deep); margin-top: 6px; }
-.outro .host { margin-top: 4px; font-style: normal; font-size: 22px; }
-.outro .help { margin: 8px 0 56px; font-size: 16px; color: #7d6a6d; }
+.outro p { margin: 0; font-size: calc(19px * var(--t-size-text, 1)); font-style: italic; }
+.outro .love { font-family: var(--t-font-names, 'Pinyon Script', cursive); font-style: normal; font-size: calc(38px * var(--t-size-names, 1)); color: var(--rose-deep); margin-top: 6px; }
+.outro .host { margin-top: 4px; font-style: normal; font-size: calc(22px * var(--t-size-headings, 1)); }
+.outro .help { margin: 8px 0 56px; font-size: calc(16px * var(--t-size-text, 1)); color: var(--t-text-7d6a6d, #7d6a6d); }
 
 @media (prefers-reduced-motion: reduce) { .wash i, .paper { animation: none; } }
 
 /* ── Hindi: letter-spacing and capitals break Devanagari letters apart, so both are off ── */
 html[lang='hi'] body * { letter-spacing: 0 !important; text-transform: none !important; }
-html[lang='hi'] body .paper * { font-family: 'Tiro Devanagari Hindi', serif; font-weight: 400; font-style: normal; }
-html[lang='hi'] body .kicker { font-size: 16px; }
-html[lang='hi'] body .lead.small { font-size: 18px; }
-html[lang='hi'] body .names { font-size: clamp(38px, 11vw, 56px); line-height: 1.4; }
+html[lang='hi'] body .paper * { font-family: var(--t-font-text, 'Tiro Devanagari Hindi', serif); font-weight: 400; font-style: normal; }
+html[lang='hi'] body .kicker { font-size: calc(16px * var(--t-size-text, 1)); }
+html[lang='hi'] body .lead.small { font-size: calc(18px * var(--t-size-text, 1)); }
+html[lang='hi'] body .names { font-family: var(--t-font-names, 'Tiro Devanagari Hindi', serif); font-size: calc(clamp(38px, 11vw, 56px) * var(--t-size-names, 1)); line-height: 1.4; }
 html[lang='hi'] body .feature h2 { line-height: 1.4; }
-html[lang='hi'] body .date-row { font-size: 16px; }
-html[lang='hi'] body .days-left { font-size: 16px; }
-html[lang='hi'] body .pill { font-size: 15px; }
+html[lang='hi'] body .date-row { font-size: calc(16px * var(--t-size-text, 1)); }
+html[lang='hi'] body .days-left { font-size: calc(16px * var(--t-size-text, 1)); }
+html[lang='hi'] body .pill { font-size: calc(15px * var(--t-size-text, 1)); }
 html[lang='hi'] body .moment h3 { line-height: 1.4; }
-html[lang='hi'] body .outro .love { font-size: 24px; line-height: 1.5; }
+html[lang='hi'] body .outro .love { font-family: var(--t-font-names, 'Tiro Devanagari Hindi', serif); font-size: calc(24px * var(--t-size-names, 1)); line-height: 1.5; }
 /* Weddings that chose the top of their card (data-top) get calligraphy; older cards stay as they were */
 html[lang='hi'][data-top] body .names, html[lang='hi'][data-top] body .feature h2, html[lang='hi'][data-top] body .moment h3,
-html[lang='hi'][data-top] body .outro .host { font-family: 'Amita', 'Tiro Devanagari Hindi', serif; font-weight: 700; }
+html[lang='hi'][data-top] body .outro .host { font-family: var(--t-font-names, 'Amita', 'Tiro Devanagari Hindi', serif); font-weight: 700; }

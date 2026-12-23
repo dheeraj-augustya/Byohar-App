@@ -1,9 +1,16 @@
 <section class="sheet outside">
   <div class="panel l back">
+    <i data-art="back"></i>
+    <i data-edge></i>
     {{{artBack}}}
+    <!--section:contact|Contact-->
     {{#wedding.contact}}<p class="caps gold">{{t.contact}}</p><p class="contact">{{wedding.contact}}</p>{{/wedding.contact}}
+    <!--/section-->
+    <i data-logo></i>
   </div>
   <div class="panel r cover">
+    <i data-art="cover"></i>
+    <i data-edge></i>
     {{{artCover}}}
     {{{symbol}}}
     {{#blessing}}<p class="blessing foil">{{blessing}}</p>{{/blessing}}
@@ -15,14 +22,24 @@
 </section>
 <section class="sheet inside">
   <div class="panel l">
+    <i data-art="left"></i>
+    <i data-edge></i>
     {{{artInner}}}
+    <!--section:guest|Guest name line-->
     <div class="guest"><p class="caps">{{t.speciallyFor}}</p><div class="line"></div></div>
+    <!--/section-->
+    <!--section:message|Message-->
     <p class="msg">{{t.message}}</p>
     <svg class="orn foil" viewBox="0 0 220 30"><path d="M0 15H82M138 15H220M110 4Q121 15 110 26Q99 15 110 4ZM98 15Q91 8 84 15Q91 22 98 15ZM122 15Q129 8 136 15Q129 22 122 15Z"/></svg>
+    <!--/section-->
+    <!--section:host|Family name|fixed-->
     <p class="regards">{{t.regards}}</p>
     <p class="host">{{#wedding.hostFamily}}{{wedding.hostFamily}}{{/wedding.hostFamily}}{{^wedding.hostFamily}}{{t.theFamily}}{{/wedding.hostFamily}}</p>
+    <!--/section-->
   </div>
   <div class="panel r">
+    <i data-art="right"></i>
+    <i data-edge></i>
     {{{artInner}}}
     <h2>{{t.celebrations}}</h2>
     <div class="events" data-fit-height>
@@ -31,7 +48,7 @@
         <h3>{{title}}</h3>
         <p class="when">{{dateText}}{{#timeText}} · {{timeText}}{{/timeText}}</p>
         {{#location}}<p>{{location}}</p>{{/location}}
-        {{#description}}<p class="desc">{{description}}</p>{{/description}}
+        <!--section:details|Words under each function-->{{#description}}<p class="desc">{{description}}</p>{{/description}}<!--/section-->
       </div>
       {{/events}}
     </div>

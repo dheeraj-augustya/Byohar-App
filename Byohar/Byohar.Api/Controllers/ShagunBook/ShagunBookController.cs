@@ -64,7 +64,7 @@ public class ShagunBookController : ControllerBase
     public async Task<IActionResult> Book(string token, [FromQuery] string? lang, [FromQuery] string? file, CancellationToken ct)
     {
         CardLanguage? language = lang switch { "hi" => CardLanguage.Hindi, "en" => CardLanguage.English, _ => null };
-        Response.Headers.ContentSecurityPolicy = ShagunBookDocument.ContentSecurityPolicy;
+        Response.Headers.ContentSecurityPolicy = Byohar.Application.Features.Invitations.InvitationDocument.PolicyFor(ShagunBookDocument.ContentSecurityPolicy, $"{Request.Scheme}://{Request.Host}");
         Response.Headers.XContentTypeOptions = "nosniff";
         Response.Headers["Referrer-Policy"] = "no-referrer";
         Response.Headers.CacheControl = "no-store";
