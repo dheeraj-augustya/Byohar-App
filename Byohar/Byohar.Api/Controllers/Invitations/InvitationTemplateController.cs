@@ -41,6 +41,12 @@ public class InvitationTemplateController : BaseApiController<InvitationTemplate
     public async Task<IActionResult> Get(Guid id) =>
         Ok(await _mediator.Send(new GetInvitationTemplateQuery { Id = id }));
 
+    /// <summary>What a new "Premium arch card" starts with. The admin panel adds the name, theme and symbol, then creates it.</summary>
+    [HttpGet("premium-arch")]
+    public async Task<IActionResult> PremiumArch([FromServices] Byohar.Persistance.Contexts.ApplicationDbContext db, CancellationToken ct) =>
+        Ok(Result<InvitationTemplateDto>.Success(InvitationTemplateMapping.ToDto(
+            await Byohar.Api.Services.Invitations.StarterDesignSeeder.PremiumArchAsync(db, ct), 0)));
+
     /// <summary>Draws an unsaved draft with sample data (the editor's live preview).</summary>
     [HttpPost("preview")]
     public async Task<IActionResult> Preview([FromBody] PreviewInvitationDesignQuery query) =>

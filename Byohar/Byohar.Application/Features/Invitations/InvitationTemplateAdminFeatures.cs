@@ -45,6 +45,7 @@ public class InvitationTemplateDto : InvitationTemplateSummary
     public string? MessageTemplateHi { get; set; }
     public string? PrintHtml { get; set; }
     public string? PrintCss { get; set; }
+    public DesignSymbols Symbols { get; set; } = new();
     public string? UpdatedBy { get; set; }
 }
 
@@ -83,6 +84,7 @@ public static class InvitationTemplateMapping
         MessageTemplateHi = t.MessageTemplateHi,
         PrintHtml = t.PrintHtml,
         PrintCss = t.PrintCss,
+        Symbols = DesignSymbols.Of(t),
         UpdatedBy = t.UpdatedBy,
     };
 
@@ -201,6 +203,7 @@ public class PreviewInvitationDesignQuery : IRequest<Result<InvitationPreview>>
     public string? CoverImageUrl { get; set; }
     public string? PrintHtml { get; set; }
     public string? PrintCss { get; set; }
+    public DesignSymbols? Symbols { get; set; }
 }
 
 public class PreviewInvitationDesignQueryHandler(IInvitationLinks links, IUnitOfWork uow)
@@ -225,7 +228,8 @@ public class PreviewInvitationDesignQueryHandler(IInvitationLinks links, IUnitOf
         {
             Invitation = links.Invitation(sampleCode),
             Card = links.Card(sampleCode),
-        }, language: request.Language, texts: await CardTexts.LoadAsync(uow, ct));
+        }, language: request.Language, texts: await CardTexts.LoadAsync(uow, ct),
+            head: await DesignSymbols.HeadAsync(uow, request.Symbols, request.Language, ct));
         var design = new InvitationDesign(request.Html ?? "", request.Css ?? "", request.CompiledScript ?? "",
             InvitationTemplateMapping.Message(request.MessageTemplate, request.MessageTemplateHi, request.Language), links.ShareImage(request.CoverImageUrl));
         var json = sample.ToJson();
@@ -274,6 +278,9 @@ public class SaveInvitationTemplateCommand : IRequest<Result<InvitationTemplateD
     /// <summary>The printed card. Null leaves a saved design's print code as it is; empty removes it.</summary>
     public string? PrintHtml { get; set; }
     public string? PrintCss { get; set; }
+
+    /// <summary>Null leaves a saved design's symbols as they are.</summary>
+    public DesignSymbols? Symbols { get; set; }
     public bool IsActive { get; set; } = true;
     public int SortOrder { get; set; }
 
@@ -309,6 +316,7 @@ public partial class SaveInvitationTemplateCommandHandler : IRequestHandler<Save
 
         if (template != null) r.Kind = template.Kind;
         var errors = Validate(r, InvitationTemplateMapping.SampleJson(r.Kind, await CardTexts.LoadAsync(_uow, ct)));
+        if (r.Kind == DesignKind.Invitation && r.Symbols != null) errors.AddRange(await r.Symbols.ProblemsAsync(_uow, ct));
         if (template is { IsDefault: true } && !r.IsActive)
             errors.Add("The default design can't be hidden. Make another design the default first.");
         if (errors.Count > 0) return Result<InvitationTemplateDto>.Fail(errors);
@@ -342,6 +350,7 @@ public partial class SaveInvitationTemplateCommandHandler : IRequestHandler<Save
             template.MessageTemplateHi = r.MessageTemplateHi?.Trim() ?? template.MessageTemplateHi;
             template.PrintHtml = r.PrintHtml ?? template.PrintHtml;
             template.PrintCss = r.PrintCss ?? template.PrintCss;
+            r.Symbols?.ApplyTo(template);
         }
         template.IsActive = r.IsActive || template.IsDefault;
         template.SortOrder = r.SortOrder;
@@ -475,6 +484,9 @@ public class InvitationTemplateCommandHandler :
             MessageTemplateHi = source.MessageTemplateHi,
             PrintHtml = source.PrintHtml,
             PrintCss = source.PrintCss,
+            DefaultTop = source.DefaultTop,
+            DefaultSymbolId = source.DefaultSymbolId,
+            AllowedSymbolIds = source.AllowedSymbolIds,
             // A copy starts hidden so owners don't see a half-edited design.
             IsActive = false,
             IsDefault = false,

@@ -51,10 +51,10 @@ public class PrintCardTests(ChromeFixture chrome) : IClassFixture<ChromeFixture>
         var fonts = Regex.Matches(pdf, @"/FontName /[A-Z]{6}\+(\w+)").Select(m => m.Groups[1].Value).ToHashSet();
         Assert.Contains(fonts, f => f.StartsWith("CormorantGaramond"));
         Assert.Contains(fonts, f => f.StartsWith("TiroDevaHindi"));
-        Assert.All(fonts, f => Assert.Matches("^(CormorantGaramond|GreatVibes|Jost|TiroDevaHindi)", f));
+        Assert.All(fonts, f => Assert.Matches("^(CormorantGaramond|GreatVibes|Jost|TiroDevaHindi|Amita)", f));
     }
 
-    /// <summary>A card in Hindi: one embedded font, no drawn-on bold, nothing in English.</summary>
+    /// <summary>A card in Hindi: only our Hindi fonts, no drawn-on bold, nothing in English.</summary>
     [Theory]
     [InlineData("royal")]
     [InlineData("blush")]
@@ -71,7 +71,9 @@ public class PrintCardTests(ChromeFixture chrome) : IClassFixture<ChromeFixture>
             await File.WriteAllBytesAsync(Path.Combine(folder, $"hi-{design}.pdf"), result.Data);
         var pdf = Encoding.Latin1.GetString(result.Data);
         Assert.DoesNotContain("/Type3", pdf);
-        Assert.All(Regex.Matches(pdf, @"/FontName /[A-Z]{6}\+(\w+)").Select(m => m.Groups[1].Value), f => Assert.StartsWith("TiroDevaHindi", f));
+        var fonts = Regex.Matches(pdf, @"/FontName /[A-Z]{6}\+(\w+)").Select(m => m.Groups[1].Value).ToHashSet();
+        Assert.All(fonts, f => Assert.Matches("^(TiroDevaHindi|Amita)", f));
+        Assert.Contains(fonts, f => f.StartsWith("Amita"));
     }
 
     /// <summary>The customer's preview: two pictures of the finished card, and the same "too long" answer as the PDF.</summary>
@@ -181,7 +183,118 @@ public class PrintCardTests(ChromeFixture chrome) : IClassFixture<ChromeFixture>
         var sample = InvitationModels.Sample().ToJson();
         Assert.Empty(PrintCode.Validate(Html, Css("royal"), sample));
         Assert.Empty(PrintCode.Validate(null, null, sample));
+        // Three brackets: only our drawings, and only in the printed card.
+        Assert.Contains("Use two", Assert.Single(PrintCode.Validate("{{{wedding.name}}}", "", sample)));
+        Assert.Contains("only in the Print HTML", Assert.Single(Placeholders.Validate("{{{symbol}}}", sample)));
         Assert.NotEmpty(PrintCode.Validate("{{wedding.typo}}", "", sample));
+    }
+
+    [Fact]
+    public void TheTopIsTheChosenSymbolOrOnlyTheLineOrNothing()
+    {
+        string Body(CardHead? head, CardLanguage language = CardLanguage.English) =>
+            Regex.Match(PrintCardDocument.Page(Html, "", InvitationModels.Sample(language: language, head: head), "https://x.test/f", false), "(?s)<body.*</body>").Value;
+        var symbol = new CardSymbol { Svg = "<svg class=\"symbol foil\"></svg>", BlessingHi = "॥ हिंदी ॥", BlessingEn = "<b>One</b>" };
+
+        var chosen = Body(CardHead.Of(symbol, CardLanguage.English));
+        Assert.Contains(symbol.Svg, chosen);
+        Assert.Contains("&lt;b&gt;One&lt;/b&gt;", chosen); // typed text stays escaped
+        Assert.Contains("॥ हिंदी ॥", Body(CardHead.Of(symbol, CardLanguage.Hindi), CardLanguage.Hindi));
+        Assert.Equal(4, Regex.Matches(chosen, "<svg class=\"art foil\"").Count);
+
+        var before = Body(null);
+        Assert.Contains("॥ श्री गणेशाय नमः ॥", before);
+        Assert.DoesNotContain("class=\"symbol", before);
+        Assert.DoesNotContain("class=\"blessing", Body(CardHead.Nothing));
+
+        var picture = CardHead.Of(new CardSymbol { PrintImage = [1, 2, 3], HasOwnColors = true }, CardLanguage.English);
+        Assert.Equal("<img class=\"symbol\" alt=\"\" src=\"data:image/png;base64,AQID\">", picture.Symbol); // no "foil" class
+    }
+
+    /// <summary>Every symbol on every design in both languages fits on two pages. PRINT_TEST_OUT keeps pictures.</summary>
+    [Theory]
+    [InlineData("royal", CardLanguage.English)]
+    [InlineData("royal", CardLanguage.Hindi)]
+    [InlineData("blush", CardLanguage.English)]
+    [InlineData("blush", CardLanguage.Hindi)]
+    [InlineData("midnight", CardLanguage.English)]
+    [InlineData("midnight", CardLanguage.Hindi)]
+    public async Task EverySymbolIsPrintedOnEveryDesign(string design, CardLanguage language)
+    {
+        foreach (var symbol in Byohar.Api.Services.Symbols.StarterSymbolSeeder.Create(DateTime.UtcNow))
+        {
+            var page = PrintCardDocument.Page(Html, Css(design), InvitationModels.Sample(language: language, head: CardHead.Of(symbol, language)),
+                chrome.Renderer.FontBaseUrl, preview: false);
+            var pictures = await chrome.Renderer.PicturesAsync(page);
+            Assert.True(pictures.Succeeded, string.Join(" ", pictures.Messages ?? []));
+            if (Environment.GetEnvironmentVariable("PRINT_TEST_OUT") is { Length: > 0 } folder)
+                for (var n = 0; n < 2; n++)
+                    await File.WriteAllBytesAsync(Path.Combine(folder, $"sym-{design}-{language}-{symbol.SortOrder}-{n}.jpg"), pictures.Data[n]);
+        }
+    }
+
+    /// <summary>
+    /// Hard covers. The page itself measures them after the Fit script: no point of the arch or its beads
+    /// may lie inside the symbol's drawing or the box of a text.
+    /// </summary>
+    [Theory]
+    [InlineData("long-line", CardLanguage.Hindi, "svg:200:172", "॥ वक्रतुण्ड महाकाय सूर्यकोटि समप्रभ निर्विघ्नं कुरु मे देव सर्व ॥", "आरव संग अनन्या")]
+    [InlineData("long-line-names", CardLanguage.English, "svg:200:172", "॥ वक्रतुण्ड महाकाय सूर्यकोटि समप्रभ निर्विघ्नं कुरु मे देव सर्व ॥", "Venkatanarasimharajuvaripeta Subramaniam & Maharajakumari Ananyalakshmi")]
+    [InlineData("long-line-only", CardLanguage.Hindi, null, "॥ वक्रतुण्ड महाकाय सूर्यकोटि समप्रभ निर्विघ्नं कुरु मे देव सर्व ॥", "आरव संग अनन्या")]
+    [InlineData("wide", CardLanguage.English, "svg:400:100", "॥ शुभ मंगलम् ॥", "Aarav & Ananya")]
+    [InlineData("tall", CardLanguage.English, "svg:100:300", "॥ शुभ मंगलम् ॥", "Aarav & Ananya")]
+    [InlineData("picture", CardLanguage.Hindi, "png:1500:1500", "॥ शुभ मंगलम् ॥", "आरव संग अनन्या")]
+    [InlineData("wide-picture", CardLanguage.English, "png:1500:1300", "॥ शुभ मंगलम् ॥", "Aarav & Ananya")]
+    [InlineData("line-only", CardLanguage.English, null, "॥ शुभ मंगलम् ॥", "Aarav & Ananya")]
+    [InlineData("nothing-hindi", CardLanguage.Hindi, null, null, "आरव संग अनन्या")]
+    [InlineData("one-name", CardLanguage.English, "svg:200:172", "॥ शुभ मंगलम् ॥", "Ananya")]
+    [InlineData("nothing", CardLanguage.English, null, null, "Aarav & Ananya")]
+    public async Task NothingOnTheCoverReachesTheArch(string file, CardLanguage language, string? drawing, string? line, string names)
+    {
+        string? markup = null;
+        if (drawing?.Split(':') is [var kind, var w, var h])
+        {
+            if (kind == "svg")
+                markup = $"<svg class=\"symbol foil\" viewBox=\"0 0 {w} {h}\"><ellipse cx=\"{int.Parse(w) / 2}\" cy=\"{int.Parse(h) / 2}\" rx=\"{int.Parse(w) / 2 - 2}\" ry=\"{int.Parse(h) / 2 - 2}\"/></svg>";
+            else
+            {
+                using var surface = SkiaSharp.SKSurface.Create(new SkiaSharp.SKImageInfo(int.Parse(w), int.Parse(h)));
+                surface.Canvas.Clear(SkiaSharp.SKColors.Orange); // a picture filled to its corners
+                markup = CardHead.Of(new CardSymbol { PrintImage = surface.Snapshot().Encode().ToArray() }, language).Symbol;
+            }
+        }
+        var page = PrintCardDocument.Page(Html, Css("royal"), InvitationModels.Sample(names, language: language, head: new CardHead(markup, line)),
+            chrome.Renderer.FontBaseUrl, preview: false);
+        var nonce = Regex.Match(page, "<script nonce=\"(\\w+)\"").Groups[1].Value;
+        page = page.Replace("</body>", "<script nonce=\"" + nonce + "\">" + """
+            const fitted = new MutationObserver(() => { fitted.disconnect();
+              const cover = document.querySelector('.cover'), arch = cover.querySelectorAll('.art > path')[0];
+              const boxes = [...cover.querySelectorAll('img.symbol, .blessing, .caps, .names span, .orn, .date')].map(el => {
+                if (el.matches('.symbol')) {
+                  const b = el.getBoundingClientRect(), w = Math.min(b.width, b.height * el.naturalWidth / el.naturalHeight);
+                  return new DOMRect(b.left + (b.width - w) / 2, b.top, w, b.height);
+                }
+                if (el.matches('.orn')) return el.getBoundingClientRect();
+                const text = document.createRange(); text.selectNodeContents(el); return text.getBoundingClientRect();
+              });
+              const touched = [];
+              cover.querySelectorAll('.art path:not(g path)').forEach(path => {
+                const m = path.getScreenCTM(), length = path.getTotalLength();
+                for (let i = 0; i <= 400; i++) {
+                  const p = path.getPointAtLength(length * i / 400).matrixTransform(m);
+                  const shape = cover.querySelector('svg.symbol ellipse');
+                  if (shape?.isPointInFill(p.matrixTransform(shape.getScreenCTM().inverse()))) touched.push(p);
+                  if (boxes.some(b => p.x > b.left && p.x < b.right && p.y > b.top && p.y < b.bottom)) touched.push(p);
+                }
+              });
+              if (touched.length || !arch) document.body.dataset.ready = 'too-long';
+            });
+            fitted.observe(document.body, { attributes: true });
+            """ + "</script></body>");
+        var pictures = await chrome.Renderer.PicturesAsync(page);
+        if (Environment.GetEnvironmentVariable("PRINT_TEST_OUT") is { Length: > 0 } folder && pictures.Succeeded)
+            await File.WriteAllBytesAsync(Path.Combine(folder, $"arch-{file}.jpg"), pictures.Data[0]);
+        Assert.True(pictures.Succeeded, string.Join(" ", pictures.Messages ?? []));
     }
 
     private Task<Result<byte[]>> Render(string design, string names, int functions, string? host, string? contact) =>
@@ -204,7 +317,7 @@ public class PrintCardTests(ChromeFixture chrome) : IClassFixture<ChromeFixture>
     }
 
     private static string Css(string design) =>
-        Starter("print/print.css") + (design == "royal" ? "" : Starter(design + "/print-theme.css")) + Starter("print/hindi.css");
+        Starter("print/print.css") + (design == "royal" ? "" : Starter(design + "/print-theme.css"));
 
     internal static string Starter(string file)
     {

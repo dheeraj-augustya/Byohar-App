@@ -32,6 +32,13 @@ public sealed class InvitationModel
     /// <summary>The card's fixed lines in its language, by key: <c>{{t.celebrations}}</c>.</summary>
     public Dictionary<string, string> T { get; init; } = CardTexts.Default.In(CardLanguage.English, new Dictionary<string, string?>());
 
+    /// <summary>The symbol and line at the top of the card. Null = only the "blessing" card text, as before symbols existed.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public CardHead? Head { get; init; }
+
+    /// <summary>The line at the top of the card; empty when it has none.</summary>
+    public string? Blessing => Head == null ? T.GetValueOrDefault("blessing") : Head.Line;
+
     /// <summary>"en" or "hi", for the page's lang attribute.</summary>
     public string Language { get; init; } = "en";
 
@@ -239,7 +246,7 @@ public static partial class InvitationModels
     /// </summary>
     public static InvitationModel Sample(string? weddingName = null, IReadOnlyList<Event>? events = null,
         InvitationLinks? links = null, string? hostFamily = null, string? contact = null,
-        CardLanguage language = CardLanguage.English, CardTexts? texts = null)
+        CardLanguage language = CardLanguage.English, CardTexts? texts = null, CardHead? head = null)
     {
         var hindi = language == CardLanguage.Hindi;
         var ceremonies = events is { Count: > 0 }
@@ -267,6 +274,7 @@ public static partial class InvitationModels
             T = Texts(texts, language, guest, ceremony),
             Language = Code(language),
             IsSample = true,
+            Head = head,
         };
     }
 

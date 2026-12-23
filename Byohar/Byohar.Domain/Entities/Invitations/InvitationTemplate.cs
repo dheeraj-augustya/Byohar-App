@@ -10,6 +10,19 @@ public enum DesignKind
     ShagunBook = 1,
 }
 
+/// <summary>What stands at the top of a card.</summary>
+public enum CardTop
+{
+    /// <summary>Only the blessing line, without a symbol.</summary>
+    Line = 0,
+
+    /// <summary>A symbol from the library with its line.</summary>
+    Symbol = 1,
+
+    /// <summary>Neither.</summary>
+    Nothing = 2,
+}
+
 /// <summary>
 /// An invitation card design. Global (not per wedding): the platform admin builds it in the
 /// admin panel from HTML, CSS and TypeScript, and every wedding can choose it.
@@ -61,6 +74,15 @@ public class InvitationTemplate
     public string? PrintHtml { get; set; }
 
     public string? PrintCss { get; set; }
+
+    /// <summary>The top a new wedding's card starts with. The design's previews show it too.</summary>
+    public CardTop DefaultTop { get; set; }
+
+    /// <summary>Set only when <see cref="DefaultTop"/> is a symbol.</summary>
+    public Guid? DefaultSymbolId { get; set; }
+
+    /// <summary>The symbols families may choose on this design. Null = every visible one.</summary>
+    public List<Guid>? AllowedSymbolIds { get; set; }
 
     /// <summary>Offered to owners. Hidden designs keep working for weddings that already use them.</summary>
     public bool IsActive { get; set; } = true;

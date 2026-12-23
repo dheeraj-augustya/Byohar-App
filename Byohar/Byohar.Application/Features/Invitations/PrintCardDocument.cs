@@ -24,6 +24,9 @@ public static partial class PrintCardDocument
     /// <summary>Body class that leaves out the element with class "guest" (the "Specially for" line).</summary>
     public const string NoGuestLine = "noguest";
 
+    /// <summary>What <c>{{{name}}}</c> can insert in Print HTML: the card's symbol and our ornaments (Assets/art-*.svg).</summary>
+    public static readonly IReadOnlyList<string> Drawings = ["symbol", "artCover", "artInner", "artBack"];
+
     private const string ResourcePrefix = "print-fonts/";
 
     [GeneratedRegex(@"^([A-Za-z]+)-(\d{3})(i?)\.ttf$")]
@@ -54,7 +57,13 @@ public static partial class PrintCardDocument
     public static string Page(string printHtml, string printCss, InvitationModel model, string fontBaseUrl, bool preview,
         string bodyClass = "")
     {
-        var body = Placeholders.Render(printHtml, model.ToJson(), htmlEncode: true);
+        var body = Placeholders.Render(printHtml, model.ToJson(), htmlEncode: true, new Dictionary<string, string>
+        {
+            ["symbol"] = model.Head?.Symbol ?? "",
+            ["artCover"] = InvitationDocument.Asset("art-cover.svg"),
+            ["artInner"] = InvitationDocument.Asset("art-inner.svg"),
+            ["artBack"] = InvitationDocument.Asset("art-back.svg"),
+        });
         // Only our own scripts carry the nonce, so scripts typed into Print HTML don't run.
         var nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         var csp = $"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src {fontBaseUrl}/ data:; " +

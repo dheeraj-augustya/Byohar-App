@@ -1012,6 +1012,9 @@ namespace Byohar.Persistance.Migrations
                         .HasMaxLength(7)
                         .HasColumnType("nvarchar(7)");
 
+                    b.PrimitiveCollection<string>("AllowedSymbolIds")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Category")
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
@@ -1030,6 +1033,12 @@ namespace Byohar.Persistance.Migrations
                     b.Property<string>("Css")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("DefaultSymbolId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DefaultTop")
+                        .HasColumnType("int");
 
                     b.Property<string>("Description")
                         .HasMaxLength(300)
@@ -1085,6 +1094,8 @@ namespace Byohar.Persistance.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DefaultSymbolId");
 
                     b.HasIndex("Kind", "IsDefault")
                         .IsUnique()
@@ -1870,6 +1881,14 @@ namespace Byohar.Persistance.Migrations
                     b.Navigation("Role");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.Invitations.InvitationTemplate", b =>
+                {
+                    b.HasOne("Byohar.Domain.Entities.Invitations.CardSymbol", null)
+                        .WithMany()
+                        .HasForeignKey("DefaultSymbolId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Byohar.Domain.Entities.Notifications.GuestNotification", b =>

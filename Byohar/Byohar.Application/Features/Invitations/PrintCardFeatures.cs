@@ -12,6 +12,7 @@ public class GetSamplePrintPdfQuery : IRequest<Result<byte[]>>
     public string? PrintHtml { get; set; }
     public string? PrintCss { get; set; }
     public CardLanguage Language { get; set; }
+    public DesignSymbols? Symbols { get; set; }
 }
 
 public class GetSamplePrintPdfQueryHandler(IPrintPdfRenderer renderer, IUnitOfWork uow)
@@ -20,7 +21,8 @@ public class GetSamplePrintPdfQueryHandler(IPrintPdfRenderer renderer, IUnitOfWo
     public async Task<Result<byte[]>> Handle(GetSamplePrintPdfQuery request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.PrintHtml)) return Result<byte[]>.Fail("Add the Print HTML first.");
-        var sample = InvitationModels.Sample(language: request.Language, texts: await CardTexts.LoadAsync(uow, ct));
+        var sample = InvitationModels.Sample(language: request.Language, texts: await CardTexts.LoadAsync(uow, ct),
+            head: await DesignSymbols.HeadAsync(uow, request.Symbols, request.Language, ct));
         var errors = PrintCode.Validate(request.PrintHtml, request.PrintCss, sample.ToJson());
         if (errors.Count > 0) return Result<byte[]>.Fail(errors);
 
@@ -36,7 +38,7 @@ public static class PrintCode
 
     public static List<string> Validate(string? html, string? css, System.Text.Json.JsonElement sample)
     {
-        var errors = Placeholders.Validate(html ?? "", sample).Select(e => "Print HTML: " + e).ToList();
+        var errors = Placeholders.Validate(html ?? "", sample, PrintCardDocument.Drawings).Select(e => "Print HTML: " + e).ToList();
         if ((html?.Length ?? 0) > MaxLength) errors.Add("Print HTML is too large (200,000 characters max).");
         if ((css?.Length ?? 0) > MaxLength) errors.Add("Print CSS is too large (200,000 characters max).");
         return errors;

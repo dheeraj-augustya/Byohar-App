@@ -133,6 +133,10 @@ public class SymbolService(ApplicationDbContext db)
     {
         var name = await db.CardSymbols.Where(s => s.Id == id).Select(s => s.NameEn).FirstOrDefaultAsync(ct);
         if (name == null) return Result<string>.Fail(NotFound);
+        var designs = (await db.InvitationTemplates.AsNoTracking().Where(t => t.DefaultSymbolId == id || t.AllowedSymbolIds != null)
+                .Select(t => new { t.Name, t.DefaultSymbolId, t.AllowedSymbolIds }).ToListAsync(ct))
+            .Where(t => t.DefaultSymbolId == id || t.AllowedSymbolIds!.Contains(id)).Select(t => t.Name).ToList();
+        if (designs.Count > 0) return Result<string>.Fail($"This symbol is used in {string.Join(", ", designs)}, so it can't be deleted. Hide it instead.");
         await db.CardSymbols.Where(s => s.Id == id).ExecuteDeleteAsync(ct);
         return Result<string>.Success(name, "Symbol deleted.");
     }

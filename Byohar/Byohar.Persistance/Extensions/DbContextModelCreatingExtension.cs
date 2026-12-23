@@ -290,6 +290,7 @@ namespace Byohar.Persistence.Extensions
             builder.Entity<Byohar.Domain.Entities.Invitations.InvitationTemplate>(b =>
             {
                 b.ToTable("InvitationTemplates");
+                b.HasOne<Byohar.Domain.Entities.Invitations.CardSymbol>().WithMany().HasForeignKey(x => x.DefaultSymbolId).OnDelete(DeleteBehavior.Restrict);
                 b.HasKey(x => x.Id);
                 b.Property(x => x.Name).HasMaxLength(80).IsRequired();
                 b.Property(x => x.Description).HasMaxLength(300);

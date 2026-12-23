@@ -12,8 +12,7 @@ namespace Byohar.Api.Services.Invitations;
 /// premium card from day one. Runs at start-up. Once designs exist it only improves starter code the
 /// admin never touched; the admin's edits and deletions are never undone. Files live in Invitations/Starters/&lt;key&gt;/:
 /// card.html, style.css, script.ts (source), script.js (compiled), message.txt and message.hi.txt (WhatsApp text). The printed card is
-/// print/print.html and print/print.css for every design, plus the design's own print-theme.css
-/// and print/hindi.css.
+/// print/print.html and print/print.css for every design, plus the design's own print-theme.css.
 /// </summary>
 public static class StarterDesignSeeder
 {
@@ -148,11 +147,12 @@ public static class StarterDesignSeeder
         ("midnight", "f7319a8ecef8758e", "28bebf286abf717b", "64556f11c601312f"),
     ];
 
-    private static readonly string[] OldPrintHtml = ["1e5f0e75c8106c21", "7651b65c3a7e0141"];
+    private static readonly string[] OldPrintHtml = ["1e5f0e75c8106c21", "7651b65c3a7e0141", "8f71074b25e8dec3"];
 
     private static readonly Dictionary<string, string> OldPrintCss = new()
     {
         ["1eef44e549c57b8d"] = "royal", ["c3335fd38ddae249"] = "blush", ["fc6c86055564df47"] = "midnight",
+        ["586b1fca9c0fcc5f"] = "royal", ["6bcab6fc55184073"] = "blush", ["1e256e88e930ddb8"] = "midnight",
     };
 
     /// <summary>Moves designs that still have the old starter code, letter for letter, to today's version.</summary>
@@ -185,6 +185,9 @@ public static class StarterDesignSeeder
             else if (Starters.FirstOrDefault(s => s.Name == design.Name) is { } starter
                      && Fingerprint(design.Html) != Fingerprint(Read(starter.Key, "card.html")))
                 log.LogInformation("{Design} was edited in the admin panel, so it keeps its own code. Use {{{{t.…}}}} texts for Hindi cards", design.Name);
+            if (Starters.FirstOrDefault(s => s.Name == design.Name) is { } printed && !string.IsNullOrWhiteSpace(design.PrintHtml)
+                && (Fingerprint(design.PrintHtml), Fingerprint(design.PrintCss ?? "")) != (Fingerprint(Read("print", "print.html")), Fingerprint(PrintCss(printed))))
+                log.LogInformation("The printed card of {Design} was edited in the admin panel, so it keeps its own code", design.Name);
         }
         if (upgraded == 0) return;
         await db.SaveChangesAsync(ct);
@@ -194,10 +197,35 @@ public static class StarterDesignSeeder
     private static string Fingerprint(string code) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(code.Replace("\r\n", "\n"))))[..16];
 
-    /// <summary>The shared layout, then the design's own colours and fonts (the royal design is the layout's default), then Hindi.</summary>
+    /// <summary>The shared layout, then the design's own colours and fonts (the royal design is the layout's default).</summary>
     private static string PrintCss(Starter s) =>
-        Read("print", "print.css") + (s.Key == "royal" ? "" : "\n" + Read(s.Key, "print-theme.css"))
-        + "\n" + Read("print", "hindi.css");
+        Read("print", "print.css") + (s.Key == "royal" ? "" : "\n" + Read(s.Key, "print-theme.css"));
+
+    /// <summary>
+    /// What a new "Premium arch card" starts with (not saved): the premium printed card, and the web card
+    /// of the royal design as it is today.
+    /// </summary>
+    public static async Task<InvitationTemplate> PremiumArchAsync(ApplicationDbContext db, CancellationToken ct)
+    {
+        var royal = Starters[0];
+        var web = await db.InvitationTemplates.AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Kind == DesignKind.Invitation && t.Name == royal.Name, ct);
+        return new InvitationTemplate
+        {
+            Category = "Premium",
+            AccentColor = royal.Accent,
+            Html = web?.Html ?? Read(royal.Key, "card.html"),
+            Css = web?.Css ?? Read(royal.Key, "style.css"),
+            Script = web?.Script ?? Read(royal.Key, "script.ts"),
+            CompiledScript = web?.CompiledScript ?? Read(royal.Key, "script.js"),
+            MessageTemplate = web?.MessageTemplate ?? Read(royal.Key, "message.txt").Trim(),
+            MessageTemplateHi = web?.MessageTemplateHi ?? Read(royal.Key, "message.hi.txt").Trim(),
+            PrintHtml = Read("print", "print.html"),
+            PrintCss = PrintCss(royal),
+            IsActive = false,
+            SortOrder = 100,
+        };
+    }
 
     private static async Task SeedBooksAsync(ApplicationDbContext db, DateTime now, ILogger log, CancellationToken ct)
     {
