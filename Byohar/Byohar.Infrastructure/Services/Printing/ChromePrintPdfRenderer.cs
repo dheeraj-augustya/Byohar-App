@@ -33,6 +33,8 @@ public sealed partial class ChromePrintPdfRenderer(IConfiguration config, ILogge
     private readonly SemaphoreSlim _slots = new(2, 2);
     private IBrowser? _browser;
 
+    private static readonly string[] FontHosts = ["fonts.googleapis.com", "fonts.gstatic.com"];
+
     // ".invalid" can never be a real site; requests to it are answered in Answer().
     public string FontBaseUrl => "https://print.invalid/fonts";
 
@@ -73,8 +75,28 @@ public sealed partial class ChromePrintPdfRenderer(IConfiguration config, ILogge
         return Result<List<byte[]>>.Success(pictures);
     }, ct);
 
+    public Task<Result<byte[]>> RenderBookAsync(string html, CancellationToken ct = default) => WithPageAsync(html, async page =>
+    {
+        // The designs' own typefaces: without them the book would silently come out in Times.
+        var fontsOk = await page.EvaluateExpressionAsync<bool>(
+            "[...document.fonts].every(f => f.status !== 'error') && (document.fonts.size > 0 || !/@import[^;]*fonts\\.googleapis/.test(document.head.innerHTML))");
+        if (!fontsOk) return Result<byte[]>.Fail("The book's fonts could not be loaded. Check the server's internet connection and try again.");
+        var sheets = await page.EvaluateExpressionAsync<int>("document.querySelectorAll('.sheet').length");
+        var cut = await page.EvaluateExpressionAsync<string?>("document.body.dataset.cut");
+        if (cut is not (null or "0")) log.LogWarning("{Cut} book pages have more text than fits", cut);
+        var pdf = await page.PdfDataAsync(new PdfOptions { PreferCSSPageSize = true, Format = PaperFormat.A4, PrintBackground = true, Scale = 1, DisplayHeaderFooter = false });
+        var text = Encoding.Latin1.GetString(pdf);
+        var pages = PageObject().Count(text);
+        if (sheets == 0 || pages != sheets || !MediaBox().Matches(text).All(m => Near(m.Groups[1].Value, 210) && Near(m.Groups[2].Value, 297)))
+        {
+            log.LogError("The book has {Sheets} sheets but its PDF has {Pages} pages, or they are not A4", sheets, pages);
+            return Result<byte[]>.Fail("This book design doesn't fit A4 pages. Please contact Shagun support.");
+        }
+        return Result<byte[]>.Success(pdf);
+    }, ct, isBook: true);
+
     /// <summary>Opens the page in a private window, waits for the Fit script and hands it to <paramref name="use"/>.</summary>
-    private async Task<Result<T>> WithPageAsync<T>(string html, Func<IPage, Task<Result<T>>> use, CancellationToken ct)
+    private async Task<Result<T>> WithPageAsync<T>(string html, Func<IPage, Task<Result<T>>> use, CancellationToken ct, bool isBook = false)
     {
         await _slots.WaitAsync(ct);
         try
@@ -87,11 +109,15 @@ public sealed partial class ChromePrintPdfRenderer(IConfiguration config, ILogge
             await using var page = await window.NewPageAsync();
             page.DefaultTimeout = TimeoutMs;
             await page.SetRequestInterceptionAsync(true);
-            page.Request += Answer;
+            page.Request += isBook ? AnswerBook : Answer;
             await page.EmulateMediaTypeAsync(MediaType.Print);
+            // Totals count up on screen; this shows their final value at once.
+            if (isBook)
+                await page.EmulateMediaFeaturesAsync([new MediaFeatureValue { MediaFeature = MediaFeature.PrefersReducedMotion, Value = "reduce" }]);
             await page.SetContentAsync(html);
 
             await page.WaitForFunctionAsync("() => !!document.body.dataset.ready");
+            if (isBook) return await use(page);
             var ready = await page.EvaluateExpressionAsync<string>("document.body.dataset.ready");
             // The Fit script stops shrinking names at 20px; a name still wider than its line would be cut off.
             var nameCutOff = await page.EvaluateExpressionAsync<bool>(
@@ -131,6 +157,24 @@ public sealed partial class ChromePrintPdfRenderer(IConfiguration config, ILogge
 
     private static bool Near(string points, double mm) =>
         Math.Abs(double.Parse(points, CultureInfo.InvariantCulture) - mm * PointsPerMm) <= SizeTolerancePoints;
+
+    /// <summary>A book may load its typefaces from Google Fonts, and nothing else from anywhere.</summary>
+    private async void AnswerBook(object? sender, RequestEventArgs e)
+    {
+        try
+        {
+            var url = e.Request.Url;
+            if (url.StartsWith("data:", StringComparison.Ordinal)
+                || Array.Exists(FontHosts, h => url.StartsWith($"https://{h}/", StringComparison.Ordinal)))
+                await e.Request.ContinueAsync();
+            else
+                await e.Request.AbortAsync();
+        }
+        catch (Exception ex)
+        {
+            log.LogDebug(ex, "Book page request not answered");
+        }
+    }
 
     private async void Answer(object? sender, RequestEventArgs e)
     {
@@ -175,8 +219,8 @@ public sealed partial class ChromePrintPdfRenderer(IConfiguration config, ILogge
             {
                 Headless = true,
                 ExecutablePath = path,
-                // A second lock on the door: even a missed request can't find any address.
-                Args = ["--host-resolver-rules=\"MAP * ~NOTFOUND\"", "--disable-extensions"],
+                // A second lock on the door: even a missed request can't find any address but the fonts'.
+                Args = [$"--host-resolver-rules=\"MAP * ~NOTFOUND{string.Concat(FontHosts.Select(h => $" , EXCLUDE {h}"))}\"", "--disable-extensions"],
             });
         }
         finally

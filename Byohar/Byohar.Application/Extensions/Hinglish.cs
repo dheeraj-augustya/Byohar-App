@@ -14,12 +14,33 @@ namespace Byohar.Application.Extensions;
 public static partial class Hinglish
 {
     public sealed record WordList(Dictionary<string, string> Words, Dictionary<string, string> Latin,
-        Dictionary<string, string> Materials, HashSet<string> Feminine, string[] Suffixes, string[][] Tests, string[][] LatinTests);
+        HashSet<string> Short, Dictionary<string, string> Materials, HashSet<string> Feminine, HashSet<string> Plural, string[] Suffixes, string[][] Tests, string[][] LatinTests);
 
     public static readonly WordList Data = JsonSerializer.Deserialize<WordList>(
         InvitationDocument.Asset("hinglish.json"), JsonSerializerOptions.Web)!;
 
     private static readonly string[] Joiners = ["ka", "ki", "ke"];
+
+    // ───────────── The admin's word list ─────────────
+
+    /// <summary>The admin's words (small letters → Hindi). They win over everything else. Replaced as a whole, never changed.</summary>
+    private static volatile IReadOnlyDictionary<string, string> _own = new Dictionary<string, string>();
+
+    public static void Use(IEnumerable<KeyValuePair<string, string>> words) =>
+        _own = words.ToDictionary(w => w.Key.ToLowerInvariant(), w => w.Value);
+
+    /// <summary>The admin's Hindi for a word or phrase, or null.</summary>
+    public static string? Own(string phrase) => _own.GetValueOrDefault(phrase.ToLowerInvariant());
+
+    private static string? Known(string phrase) => _own.GetValueOrDefault(phrase) ?? Data.Words.GetValueOrDefault(phrase);
+
+    /// <summary>True when nothing in the text would be guessed by sound.</summary>
+    public static bool AllKnown(string text)
+    {
+        var sure = true;
+        Convert(text, () => sure = false);
+        return sure;
+    }
 
     [GeneratedRegex(@"[A-Za-z]+|[^A-Za-z]+")]
     private static partial Regex LatinRuns();
@@ -32,9 +53,12 @@ public static partial class Hinglish
     public static bool HasLatin(string? text) => text != null && text.Any(char.IsAsciiLetter);
 
     /// <summary>The text for a Hindi reader. Hindi parts, digits and signs stay as they are.</summary>
-    public static string ToHindi(string? text)
+    public static string ToHindi(string? text) => Convert(text, null);
+
+    private static string Convert(string? text, Action? guessed)
     {
         if (string.IsNullOrEmpty(text) || !HasLatin(text)) return text ?? "";
+        text = ClockTimes.InHindi(text);
         var runs = LatinRuns().Matches(text).Select(m => m.Value).ToList();
         var output = new StringBuilder();
         for (var i = 0; i < runs.Count; i++)
@@ -51,21 +75,40 @@ public static partial class Hinglish
                 var last = i + (n - 1) * 2;
                 if (last >= runs.Count || Enumerable.Range(1, n - 1).Any(k => runs[i + k * 2 - 1] != " ")) continue;
                 var phrase = string.Join(" ", Enumerable.Range(0, n).Select(k => runs[i + k * 2].ToLowerInvariant()));
-                if (n == 1 && Data.Materials.TryGetValue(phrase, out var material) && NextNoun(runs, i) is { } noun)
+                if (n == 1 && !_own.ContainsKey(phrase) && Data.Materials.TryGetValue(phrase, out var material) && NextNoun(runs, i) is { } noun)
                 {
-                    output.Append(material).Append(Data.Feminine.Contains(noun) ? " की" : " का");
+                    output.Append(material).Append(Data.Feminine.Contains(noun) ? " की" : Data.Plural.Contains(noun) ? " के" : " का");
                     matched = true;
                 }
-                else if (Data.Words.TryGetValue(phrase, out var known))
+                else if (Known(phrase) is { } known)
                 {
                     output.Append(known);
                     i = last;
                     matched = true;
                 }
             }
-            if (!matched) output.Append(Word(runs[i].ToLowerInvariant()));
+            if (matched) continue;
+            if (IsShortForm(runs[i], runs))
+            {
+                foreach (var letter in runs[i].ToLowerInvariant()) output.Append(Data.Words[letter.ToString()]);
+                continue;
+            }
+            guessed?.Invoke();
+            output.Append(Word(runs[i].ToLowerInvariant()));
         }
         return output.ToString();
+    }
+
+    /// <summary>
+    /// "SBI", "HDFC", "UPS": said letter by letter. A short word without a vowel can't be read any other way;
+    /// one with a vowel must be in capitals among words that aren't ("UMA SHARMA" is a name).
+    /// </summary>
+    private static bool IsShortForm(string word, List<string> all)
+    {
+        if (word.Length is < 2 or > 4) return false;
+        if (!word.Any(c => "aeiouyAEIOUY".Contains(c))) return true;
+        return word.Length <= 3 && word.All(char.IsAsciiLetterUpper)
+            && !all.Any(w => w.Length > 3 && w.All(char.IsAsciiLetterUpper));
     }
 
     /// <summary>For "silver glass set": the Hindi of "set". Null when the material stands alone or has its own का.</summary>
@@ -76,7 +119,7 @@ public static partial class Hinglish
         {
             var word = runs[k].ToLowerInvariant();
             if (Joiners.Contains(word) || word is "and" or "aur") break;
-            noun = Data.Words.GetValueOrDefault(word) ?? word;
+            noun = Known(word) ?? word;
         }
         return noun;
     }
@@ -87,7 +130,7 @@ public static partial class Hinglish
         {
             if (word.Length < suffix.Length + 3 || !word.EndsWith(suffix, StringComparison.Ordinal)) continue;
             var start = word[..^suffix.Length];
-            return (Data.Words.GetValueOrDefault(start) ?? Sound(start)) + Data.Words[suffix];
+            return (Known(start) ?? Sound(start)) + Data.Words[suffix];
         }
         return Sound(word);
     }
@@ -190,7 +233,8 @@ public static partial class Hinglish
                 continue;
             }
             var latin = Data.Latin.GetValueOrDefault(run.Value) ?? LatinSound(run.Value);
-            output.Append(Joiners.Contains(latin) || latin.Length == 0
+            output.Append(Data.Short.Contains(latin) ? latin.ToUpperInvariant()
+                : Joiners.Contains(latin) || latin.Length == 0
                 ? latin
                 : string.Join(" ", latin.Split(' ').Select(w => char.ToUpperInvariant(w[0]) + w[1..])));
         }

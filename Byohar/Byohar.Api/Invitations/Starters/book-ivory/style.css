@@ -57,7 +57,7 @@ body {
 .tag { margin: 0; font-style: italic; font-size: 14pt; color: var(--muted); }
 .when { margin: 4mm 0 0; font-family: 'Jost', sans-serif; font-size: 9pt; letter-spacing: .32em; text-transform: uppercase; }
 .foot { position: absolute; bottom: 12mm; margin: 0; font-family: 'Jost', sans-serif; font-weight: 300; font-size: 8pt; letter-spacing: .25em; text-transform: uppercase; color: var(--muted); }
-.sample { position: absolute; top: 10mm; margin: 0; padding: 1mm 4mm; border: .25mm solid var(--gold); font-family: 'Jost', sans-serif; font-size: 7pt; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); }
+.sample { position: absolute; top: 10mm; margin: 0; padding: 1mm 4mm; border: .25mm solid var(--gold); font-family: 'Jost', sans-serif; font-size: 8pt; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); }
 
 .closing .sprig { width: 40mm; margin-bottom: 6mm; }
 .note { max-width: 120mm; margin: 0; font-style: italic; font-size: 15pt; line-height: 1.6; color: var(--muted); }
@@ -71,17 +71,17 @@ body {
 .head.small { margin-bottom: 5mm; }
 .head.small h2 { font-size: 18pt; }
 .lede { max-width: 140mm; margin: 0 auto 5mm; text-align: center; font-size: 13pt; line-height: 1.6; color: var(--muted); }
-.lede em { color: var(--ink); }
+.lede em { display: inline-block; color: var(--ink); }
 
 .total { text-align: center; padding: 5mm 0; border-top: .25mm solid var(--gold); border-bottom: .25mm solid var(--gold); }
 .cap { margin: 0; font-family: 'Jost', sans-serif; font-size: 8pt; letter-spacing: .4em; text-transform: uppercase; color: var(--muted); }
 .figure { margin: 1mm 0; font-weight: 500; font-size: 36pt; letter-spacing: .01em; }
 .total .words { margin: 0; font-style: italic; font-size: 12pt; color: var(--gold); }
 
-.facts { display: grid; grid-template-columns: repeat(4, 1fr); margin: 5mm 0 0; }
+.facts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 5mm 0 0; }
 .facts div { text-align: center; border-left: .2mm solid var(--hair); }
 .facts div:first-child { border-left: 0; }
-.facts dt { font-family: 'Jost', sans-serif; font-size: 7.5pt; letter-spacing: .25em; text-transform: uppercase; color: var(--muted); }
+.facts dt { font-family: 'Jost', sans-serif; font-size: 8pt; letter-spacing: .25em; text-transform: uppercase; color: var(--muted); }
 .facts dd { margin: 1.5mm 0 0; font-size: 15pt; }
 
 .sub { margin: 6mm 0 2mm; font-family: 'Jost', sans-serif; font-weight: 500; font-size: 8pt; letter-spacing: .4em; text-transform: uppercase; color: var(--gold); }
@@ -102,20 +102,23 @@ body {
 .nm em { margin-left: 2.5mm; font-family: 'Jost', sans-serif; font-style: normal; font-size: 8.5pt; color: var(--muted); }
 .am { font-size: 12.5pt; }
 
-.folio { position: absolute; left: 20mm; right: 20mm; bottom: 12mm; display: flex; justify-content: space-between; font-family: 'Jost', sans-serif; font-weight: 300; font-size: 7pt; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); }
+.folio { position: absolute; left: 20mm; right: 20mm; bottom: 12mm; display: flex; justify-content: space-between; font-family: 'Jost', sans-serif; font-weight: 300; font-size: 8pt; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
 
 /* Register */
 .entries { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.entries th { padding: 0 1.5mm 2mm; border-bottom: .3mm solid var(--gold); text-align: left; font-family: 'Jost', sans-serif; font-weight: 500; font-size: 7pt; letter-spacing: .25em; text-transform: uppercase; color: var(--gold); }
-.entries th:nth-child(2) { width: 58mm; }
-.entries th:nth-child(3) { width: 32mm; }
+.entries th { padding: 0 1.5mm 2mm; border-bottom: .3mm solid var(--gold); text-align: left; font-family: 'Jost', sans-serif; font-weight: 500; font-size: 8pt; line-height: 1.2; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); vertical-align: bottom; }
+.entries th small { display: block; font-size: 8pt; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.entries th:nth-child(2) { width: 66mm; }
+.entries th:nth-child(3) { width: 31mm; }
 .entries th:nth-child(5) { width: 26mm; }
 .c-no { width: 10mm; text-align: center !important; }
-.entries td { height: 11.2mm; padding: 0 1.5mm; border-bottom: .2mm solid var(--hair); font-size: 10.5pt; vertical-align: middle; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.entries td { height: 11mm; padding: 0 1.5mm; border-bottom: .2mm solid var(--hair); font-size: 10.5pt; vertical-align: middle; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .entries td b { display: block; font-weight: 500; font-size: 11.5pt; overflow: hidden; text-overflow: ellipsis; }
-.entries td small { display: block; font-family: 'Jost', sans-serif; font-size: 7.5pt; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.entries td .cer { display: block; overflow: hidden; text-overflow: ellipsis; }
+.entries td small { display: block; font-family: 'Jost', sans-serif; font-size: 8pt; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 .entries td.c-no { font-style: italic; color: var(--gold); }
 .entries td.gift { font-style: italic; font-size: 9.5pt; color: var(--muted); white-space: normal; line-height: 1.2; }
+.entries td.gift span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .entries td.num { font-size: 11.5pt; }
 /* A family that gave more than once: its heading with the total, then a row for each blessing. */
 .entries tr.family td { background: rgba(176, 138, 62, .09); }

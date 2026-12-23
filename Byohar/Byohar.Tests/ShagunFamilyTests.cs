@@ -53,8 +53,9 @@ public class ShagunFamilyTests
     {
         Assert.Equal("by Ramesh (son)", Book(CardLanguage.English, Gave(Madan, "Madan", 500, 0, "Ramesh")).LedgerPages[0].Rows.Single().Detail);
         var hindi = Book(CardLanguage.Hindi, Gave(Madan, "Madan", 500, 0, "Ramesh")).LedgerPages[0].Rows.Single();
-        Assert.Equal("मदन", hindi.Name);
-        Assert.Equal("रमेश (बेटा) द्वारा", hindi.Detail);
+        // Names stay as typed until the owner has accepted their Hindi.
+        Assert.Equal("Madan", hindi.Name);
+        Assert.Equal("Ramesh (बेटा) द्वारा", hindi.Detail);
         Assert.Equal("हल्दी", hindi.Ceremony);
     }
 
@@ -100,10 +101,8 @@ public class ShagunFamilyTests
         }
         var hindi = Placeholders.Render(html, ShagunBookBuilder.Sample(language: CardLanguage.Hindi).ToJson(), htmlEncode: true);
         var seen = System.Text.RegularExpressions.Regex.Replace(hindi, "<!--.*?-->|<[^>]+>", " ", System.Text.RegularExpressions.RegexOptions.Singleline);
-        // Only the venues keep the owner's English (they are proper names).
-        seen = seen.Replace("Shubh Vatika, Jaipur", "").Replace("The Leela Palace, Jaipur", "").Replace("Rambagh Palace, Jaipur", "")
-            .Replace("&amp;", "").Replace("&#39;", "").Replace(" II", "").Replace(" I ", "");
-        Assert.DoesNotMatch("[A-Za-z]{2,}", seen);
+        seen = seen.Replace("&amp;", "").Replace("&#39;", "");
+        Assert.DoesNotMatch("[A-Za-z]", seen);
     }
 
     [Fact]

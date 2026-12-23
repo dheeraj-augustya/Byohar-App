@@ -39,7 +39,16 @@ public static partial class FunctionNames
     public static List<string> Keys(string? title, CardTexts texts) =>
         Joiner().Split(title ?? "").Select(p => Key(TextTidy.Line(p), texts)).OfType<string>().ToList();
 
-    private static string? One(string name, CardTexts texts) => Key(name, texts) is { } key ? texts.Hindi(key) : null;
+    /// <summary>The spellings each function is known by, for the admin's word list.</summary>
+    public static IEnumerable<string> AllSpellings => Spellings.Values.SelectMany(s => s);
+
+    /// <summary>The Hindi of a function from the card texts alone, without the word list.</summary>
+    public static string? CardText(string name, CardTexts texts) => Key(name, texts) is { } key ? texts.Hindi(key) : null;
+
+    // A word the admin wrote in the word list wins.
+    private static string? One(string name, CardTexts texts) => Key(name, texts) is { } key
+        ? Hinglish.Own(name) ?? Hinglish.Own(Suffix().Replace(name, "")) ?? texts.Hindi(key)
+        : null;
 
     private static string? Key(string name, CardTexts texts)
     {

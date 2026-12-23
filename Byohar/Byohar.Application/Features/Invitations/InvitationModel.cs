@@ -137,7 +137,9 @@ public static partial class InvitationModels
     {
         var time = startTime is { } start ? CardDates.Time(start, language) : null;
         var day = date.Date;
-        var place = TextTidy.LineOrNull(location);
+        var place = TextTidy.Place(location);
+        var line = (texts ?? CardTexts.Default).TimeLine(language, time);
+        var about = ClockTimes.Tidy(description, language, texts ?? CardTexts.Default);
         return new InvitationCeremony
         {
             Title = TextTidy.Line(title),
@@ -149,12 +151,12 @@ public static partial class InvitationModels
             MonthShort = CardDates.MonthShort(day, language),
             Year = day.Year.ToString(CultureInfo.InvariantCulture),
             Time = time,
-            TimeText = (texts ?? CardTexts.Default).TimeLine(language, time),
+            TimeText = line,
             StartTime = startTime?.ToString("HH:mm", CultureInfo.InvariantCulture),
             IsWedding = isWedding ?? IsWedding(title),
             Location = place,
             MapUrl = mapUrl ?? MapSearch(place),
-            Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
+            Description = about == line ? null : about,
         };
     }
 

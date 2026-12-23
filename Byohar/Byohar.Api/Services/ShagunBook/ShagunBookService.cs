@@ -1,8 +1,10 @@
+using Byohar.Application.Extensions;
 using Byohar.Application.Features.Invitations;
 using Byohar.Application.Features.Notifications;
 using Byohar.Application.Features.Shagun;
 using Byohar.Application.Features.ShagunBook;
 using Byohar.Application.Interfaces.Billing;
+using Byohar.Application.Interfaces.Printing;
 using Byohar.Domain.Entities.Events;
 using Byohar.Domain.Entities.Invitations;
 using Byohar.Domain.Entities.Shagun;
@@ -37,9 +39,11 @@ public class ShagunBookService
     private readonly ApplicationDbContext _db;
     private readonly IWeddingFeatures _features;
     private readonly ITimeLimitedDataProtector _links;
+    private readonly IPrintPdfRenderer _pdf;
 
-    public ShagunBookService(ApplicationDbContext db, IWeddingFeatures features, IDataProtectionProvider protection)
+    public ShagunBookService(ApplicationDbContext db, IWeddingFeatures features, IDataProtectionProvider protection, IPrintPdfRenderer pdf)
     {
+        _pdf = pdf;
         _db = db;
         _features = features;
         _links = protection.CreateProtector("Shagun.Book.Link").ToTimeLimitedDataProtector();
@@ -89,7 +93,22 @@ public class ShagunBookService
 
     /// <summary>The book page behind a link; null when the link is wrong, expired or switched off.</summary>
     /// <param name="switchTo">The language button in the book: only for this view.</param>
-    public async Task<string?> PageAsync(string token, CardLanguage? switchTo, CancellationToken ct)
+    public async Task<string?> PageAsync(string token, CardLanguage? switchTo, CancellationToken ct) =>
+        await OpenAsync(token, switchTo, ct) is { } book ? ShagunBookDocument.Page(book.Design.ToDesign(), book.Model) : null;
+
+    /// <summary>The same book as a PDF. Null when the link is wrong, expired or switched off.</summary>
+    public async Task<Result<(byte[] File, string Name)>?> PdfAsync(string token, CardLanguage? switchTo, CancellationToken ct)
+    {
+        if (await OpenAsync(token, switchTo, ct) is not { } book) return null;
+        var made = await _pdf.RenderBookAsync(ShagunBookDocument.PdfPage(book.Design.ToDesign(), book.Model), ct);
+        if (!made.Succeeded) return Result<(byte[], string)>.Fail(made.Messages);
+        return Result<(byte[], string)>.Success((made.Data!, $"{FileName(book.Model)}{(book.Model.IsHindi ? " (Hindi)" : "")}.pdf"));
+    }
+
+    private static string FileName(ShagunBookModel model) =>
+        "Shagun Book - " + string.Concat(model.Wedding.Name.Split(Path.GetInvalidFileNameChars())).Trim();
+
+    private async Task<(InvitationTemplate Design, ShagunBookModel Model)?> OpenAsync(string token, CardLanguage? switchTo, CancellationToken ct)
     {
         Guid tenantId, designId;
         var language = CardLanguage.English;
@@ -107,7 +126,7 @@ public class ShagunBookService
         if (await _features.BlockedAsync(tenantId, WeddingFeatures.ShagunBook, ct) != null) return null;
         var design = await BookDesigns.FirstOrDefaultAsync(t => t.Id == designId, ct) ?? await DesignForAsync(null, ct);
         var model = await ModelAsync(tenantId, switchTo ?? language, ct);
-        return design == null || model == null ? null : ShagunBookDocument.Page(design.ToDesign(), model);
+        return design == null || model == null ? null : (design, model);
     }
 
     /// <summary>The book with the wedding's chosen design, for the Google Drive backup (no buttons).</summary>
@@ -119,8 +138,7 @@ public class ShagunBookService
         var design = await DesignForAsync(wedding.ShagunBookTemplateId, ct);
         var model = await ModelAsync(tenantId, wedding.Language, ct);
         if (design == null || model == null || !model.HasEntries) return null;
-        var safe = string.Concat(model.Wedding.Name.Split(Path.GetInvalidFileNameChars())).Trim();
-        return (ShagunBookDocument.Page(design.ToDesign(), model, withTools: false), $"Shagun Book - {safe}.html");
+        return (ShagunBookDocument.Page(design.ToDesign(), model, withTools: false), $"{FileName(model)}.html");
     }
 
     private async Task<InvitationTemplate?> DesignForAsync(Guid? chosenId, CancellationToken ct)
@@ -134,6 +152,8 @@ public class ShagunBookService
     {
         var wedding = await _db.Tenants.Where(t => t.Id == tenantId).Select(t => new { t.Name, t.NameHi }).FirstOrDefaultAsync(ct);
         if (wedding == null) return null;
+        await WordListHandler.RefreshAsync(_db.HindiWords, ct);
+        var places = await new BookNames(_db).PlacesAsync(tenantId, ct);
         var texts = new CardTexts(await _db.CardTexts.AsNoTracking().ToListAsync(ct));
         var events = await _db.Set<Event>().AsNoTracking()
             .Where(e => EF.Property<Guid>(e, "TenantId") == tenantId)
@@ -164,11 +184,11 @@ public class ShagunBookService
                 r.Entry.Notes, r.Entry.CreatedOn)
             {
                 Family = r.Entry.GuestId, NameHi = r.NameHi, Giver = r.Giver, GiverHi = r.GiverHi, GiverRelation = r.GiverRelation,
+                CityHi = TextTidy.Place(r.City) is { } city ? places.GetValueOrDefault(city) : null,
                 CeremonyHi = ceremony?.TitleHi, GiftsHi = r.Entry.GiftsHi, NotesHi = r.Entry.NotesHi,
             };
         }).ToList();
-        // In English the wedding keeps the name the owner typed.
-        var name = language == CardLanguage.Hindi ? ShagunRules.NameIn(wedding.Name, wedding.NameHi, true) : wedding.Name;
+        var name = ShagunRules.NameIn(wedding.Name, wedding.NameHi, language == CardLanguage.Hindi);
         return ShagunBookBuilder.Build(name, sources, ceremonies.Values.ToList(), WeddingClock.Now, language: language);
     }
 }

@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Byohar.Application.Features.Invitations;
 
 namespace Byohar.Application.Features.ShagunBook;
@@ -9,10 +10,10 @@ public static class ShagunBookDocument
 {
     /// <summary>
     /// Same isolation as invitation cards (opaque origin: a design's script can't reach the API),
-    /// plus <c>allow-modals</c> so "Save as PDF" can open the browser's print window.
+    /// plus <c>allow-downloads</c> for "Save as PDF".
     /// </summary>
     public const string ContentSecurityPolicy =
-        "sandbox allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads; " +
+        "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads; " +
         "default-src 'none'; " +
         "img-src https: http: data: blob:; media-src https: data: blob:; font-src https: data:; " +
         "style-src 'unsafe-inline' https:; script-src 'unsafe-inline' https:; " +
@@ -35,22 +36,39 @@ public static class ShagunBookDocument
         .Append("<style>\n").Append(InvitationDocument.Asset("book-tools.css")).Append("</style>\n")
         .Append("<div id=\"book-tools\" role=\"toolbar\" aria-label=\"Book\">")
         .Append("<a href=\"?lang=@other\" lang=\"@other\">@otherName</a>")
-        .Append("<button type=\"button\" data-action=\"pdf\">")
+        .Append("<a href=\"?lang=@lang&amp;file=pdf\" data-action=\"pdf\">")
         .Append("<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" ")
         .Append("stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v12m0 0-5-5m5 5 5-5M5 21h14\"/></svg>")
-        .Append("<span>@save</span></button></div>\n")
-        .Append("<div id=\"book-hint\" role=\"status\" data-print=\"@hint\" data-help=\"@help\" hidden></div>\n")
+        .Append("<span>@save</span></a></div>\n")
+        .Append("<div id=\"book-hint\" role=\"status\" data-making=\"@making\" hidden></div>\n")
         .Append("<script>\n").Append(InvitationDocument.Asset("book-tools.js")).Append("</script>\n")
         .ToString());
 
     /// <summary>"Save as PDF", and a link that opens the same book in the other language.</summary>
-    private static string ToolsIn(ShagunBookModel model) => Tools.Value
+    // A sample has no PDF of its own: the server makes one only through a wedding's private link.
+    private static string ToolsIn(ShagunBookModel model) => (model.IsSample
+            ? Regex.Replace(Tools.Value, "<a [^>]*data-action=\"pdf\".*?</a>", "", RegexOptions.Singleline)
+            : Tools.Value)
         .Replace("@otherName", model.IsHindi ? "English" : "हिन्दी").Replace("@other", model.IsHindi ? "en" : "hi")
-        .Replace("@save", InvitationDocument.Encode(model.T["savePdf"]))
-        .Replace("@hint", InvitationDocument.Encode(model.T["printHint"])).Replace("@help", InvitationDocument.Encode(model.T["printHelp"]));
+        .Replace("@lang", model.Language)
+        .Replace("@save", InvitationDocument.Encode(model.T["savePdf"])).Replace("@making", InvitationDocument.Encode(model.T["makingPdf"]));
+
+    /// <summary>One sheet is exactly one A4 page: no white strip at its foot and no empty page after it.</summary>
+    private const string PdfStyle = """
+        <style>@page { size: 210mm 297mm; margin: 0; }
+        @media print {
+          html, body { margin: 0 !important; padding: 0 !important; }
+          .sheet, .sheet.flow { width: 210mm !important; height: 297mm !important; min-height: 0 !important; margin: 0 !important; overflow: hidden !important; }
+        }
+        *, *::before, *::after { animation: none !important; transition: none !important; }</style>
+
+        """;
+
+    /// <summary>The page the server turns into the PDF: no buttons, no animation.</summary>
+    public static string PdfPage(InvitationDesign design, ShagunBookModel model) => Page(design, model, withTools: false, forPdf: true);
 
     /// <param name="withTools">False for files saved to Google Drive, which are opened and printed from Drive.</param>
-    public static string Page(InvitationDesign design, ShagunBookModel model, bool withTools = true)
+    public static string Page(InvitationDesign design, ShagunBookModel model, bool withTools = true, bool forPdf = false)
     {
         var data = model.ToJson();
         var body = Placeholders.Render(design.Html, data, htmlEncode: true);
@@ -82,11 +100,13 @@ public static class ShagunBookDocument
             .Append("<style>\n").Append(InvitationDocument.Guard(design.Css, "</style")).Append("\n</style>\n")
             .Append(design.Html.Contains("id=\"rb-gold\"", StringComparison.Ordinal) ? royalPrint : string.Empty)
             .Append(model.IsHindi ? HindiStyle : string.Empty)
+            .Append(forPdf ? PdfStyle : string.Empty)
             .Append("</head>\n<body>\n")
             .Append(body)
             .Append("\n<script>window.SHAGUN_BOOK = ").Append(json).Append(";</script>\n");
         if (!string.IsNullOrWhiteSpace(design.CompiledScript))
             page.Append("<script>\n").Append(InvitationDocument.Guard(design.CompiledScript, "</script")).Append("\n</script>\n");
+        page.Append("<script>\n").Append(InvitationDocument.Asset("book-pages.js")).Append("</script>\n");
         if (withTools) page.Append(ToolsIn(model));
         page.Append("</body>\n</html>\n");
         return page.ToString();

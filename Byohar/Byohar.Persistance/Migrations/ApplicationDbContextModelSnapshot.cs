@@ -1001,6 +1001,29 @@ namespace Byohar.Persistance.Migrations
                     b.ToTable("CardTexts", (string)null);
                 });
 
+            modelBuilder.Entity("Byohar.Domain.Entities.Invitations.HindiWord", b =>
+                {
+                    b.Property<string>("English")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Hindi")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("English");
+
+                    b.ToTable("HindiWords", (string)null);
+                });
+
             modelBuilder.Entity("Byohar.Domain.Entities.Invitations.InvitationTemplate", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1648,6 +1671,25 @@ namespace Byohar.Persistance.Migrations
                     b.HasIndex("TenantId");
 
                     b.ToTable("GuestMembers", (string)null);
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.Shagun.PlaceName", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("NameHi")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("TenantId", "Name");
+
+                    b.ToTable("PlaceNames", (string)null);
                 });
 
             modelBuilder.Entity("Byohar.Domain.Entities.Shagun.ShagunEntry", b =>

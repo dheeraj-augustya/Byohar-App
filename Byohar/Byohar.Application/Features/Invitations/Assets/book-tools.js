@@ -1,27 +1,14 @@
-/* Shagun book: "Save as PDF" opens the browser's print window. Designs may listen for
-   "shagunbook:print" to get ready (open every section, stop animations). */
+/* Shagun book: the PDF is made on the server, so it is the same file on every phone and computer. */
 (function () {
-  var tools = document.getElementById('book-tools');
   var hint = document.getElementById('book-hint');
-  if (!tools) return;
+  var button = document.querySelector('#book-tools [data-action="pdf"]');
+  if (!button || !hint) return;
   var timer;
-  function say(text) {
-    hint.textContent = text;
+  button.addEventListener('click', function (e) {
+    if (!hint.hidden) { e.preventDefault(); return; } /* already being made */
+    hint.textContent = hint.dataset.making;
     hint.hidden = false;
     clearTimeout(timer);
-    timer = setTimeout(function () { hint.hidden = true; }, 7000);
-  }
-  tools.addEventListener('click', function (e) {
-    var button = e.target.closest('button[data-action="pdf"]');
-    if (!button) return;
-    document.dispatchEvent(new CustomEvent('shagunbook:print'));
-    document.documentElement.classList.add('book-printing');
-    say(hint.dataset.print);
-    setTimeout(function () {
-      try { window.print(); } catch (err) { say(hint.dataset.help); }
-    }, 60);
-  });
-  window.addEventListener('afterprint', function () {
-    document.documentElement.classList.remove('book-printing');
+    timer = setTimeout(function () { hint.hidden = true; }, 12000);
   });
 })();

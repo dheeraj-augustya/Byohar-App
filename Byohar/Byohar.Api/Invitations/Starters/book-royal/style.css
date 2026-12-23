@@ -92,12 +92,12 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1.2mm;
+  gap: .8mm;
   font-family: 'Cinzel Decorative', serif;
-  font-size: 17pt;
+  font-size: 14pt;
   color: var(--gold-light);
 }
-.monogram i { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 13pt; opacity: .8; }
+.monogram i { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 11pt; opacity: .8; }
 
 .title { margin: 2mm 0 0; font-family: 'Cinzel Decorative', serif; font-size: 40pt; line-height: 1.05; letter-spacing: .02em; }
 .subtitle { margin: 2mm 0 0; font-family: 'Cinzel', serif; font-size: 10.5pt; letter-spacing: .42em; text-transform: uppercase; color: #ecd59a; }
@@ -110,13 +110,13 @@ body {
 .cover-foot { position: absolute; bottom: 14mm; left: 0; right: 0; margin: 0; font-family: 'Cinzel', serif; font-size: 8pt; letter-spacing: .3em; text-transform: uppercase; color: rgba(243, 217, 138, .7); }
 .sample-ribbon {
   position: absolute; top: 18mm; right: -22mm; transform: rotate(35deg); width: 90mm; margin: 0; padding: 1.6mm 0;
-  background: var(--foil); color: var(--maroon-deep); font-family: 'Cinzel', serif; font-weight: 700; font-size: 7.5pt; letter-spacing: .12em; text-transform: uppercase;
+  background: var(--foil); color: var(--maroon-deep); font-family: 'Cinzel', serif; font-weight: 700; font-size: 8pt; letter-spacing: .12em; text-transform: uppercase;
 }
 
 /* Back cover */
 .back .thanks { margin: 0; font-family: 'Cinzel Decorative', serif; font-size: 38pt; }
 .letter { max-width: 135mm; margin: 0; font-size: 15pt; line-height: 1.6; font-style: italic; color: #f6e6bf; }
-.letter strong { font-style: normal; font-family: 'Cinzel', serif; font-size: 13pt; color: var(--gold-light); }
+.letter strong { display: inline-block; font-style: normal; font-family: 'Cinzel', serif; font-size: 13pt; color: var(--gold-light); }
 .signs { display: flex; gap: 22mm; margin-top: 22mm; }
 .signs span { width: 58mm; padding-top: 3mm; border-top: .3mm solid rgba(232, 197, 106, .6); font-family: 'Cinzel', serif; font-size: 8pt; letter-spacing: .18em; text-transform: uppercase; color: #e6cc8a; }
 
@@ -152,7 +152,7 @@ body {
 .grand .amount { margin: 1mm 0; font-family: 'Cinzel', serif; font-weight: 700; font-size: 38pt; color: var(--maroon); letter-spacing: .01em; }
 .grand .words { display: inline-block; margin: 0; padding: 1.6mm 6mm; font-size: 12.5pt; font-style: italic; color: var(--ink); border-top: .25mm solid var(--line); border-bottom: .25mm solid var(--line); }
 
-.stats { display: grid; grid-template-columns: repeat(5, 1fr); margin: 7mm 6mm 0; border: .3mm solid var(--line); border-radius: 3mm; overflow: hidden; }
+.stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 7mm 6mm 0; border: .3mm solid var(--line); border-radius: 3mm; overflow: hidden; }
 .stats div { padding: 3.5mm 2mm; text-align: center; border-left: .3mm solid var(--line); background: rgba(255, 255, 255, .35); }
 .stats div:first-child { border-left: 0; }
 .stats b { display: block; font-family: 'Cinzel', serif; font-size: 13pt; color: var(--maroon); }
@@ -176,7 +176,7 @@ body {
 .relations b { font-family: 'Cinzel', serif; font-size: 10.5pt; color: var(--maroon); }
 .relations small { min-width: 6mm; text-align: right; font-size: 9pt; color: var(--ink-soft); }
 
-.folio { position: absolute; left: 14mm; right: 14mm; bottom: 9mm; display: flex; justify-content: space-between; font-family: 'Cinzel', serif; font-size: 7.5pt; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-soft); }
+.folio { position: absolute; left: 14mm; right: 14mm; bottom: 9mm; display: flex; justify-content: space-between; font-family: 'Cinzel', serif; font-size: 8pt; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-soft); }
 
 /* Most generous */
 .quote { text-align: center; margin: 0 0 8mm; font-size: 14pt; color: var(--maroon); }
@@ -203,8 +203,9 @@ body {
 .ledger-sub { margin: 1mm 0 0; font-family: 'Cinzel', serif; font-size: 8pt; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-soft); }
 
 .cols, .line { display: grid; grid-template-columns: 13mm 70mm 33mm 36mm 30mm; }
-.cols { height: 8mm; align-items: center; border-top: .5mm solid var(--rule); border-bottom: .5mm solid var(--rule); font-family: 'Cinzel', serif; font-size: 7.5pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--rule); }
+.cols { height: 10mm; align-items: center; border-top: .5mm solid var(--rule); border-bottom: .5mm solid var(--rule); font-family: 'Cinzel', serif; font-size: 8pt; line-height: 1.15; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--rule); }
 .cols span { padding: 0 2mm; }
+.cols small { display: block; font-family: 'Cormorant Garamond', serif; font-size: 8.5pt; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink-soft); }
 .cols .r, .amt { text-align: right; }
 
 .lines {
@@ -241,6 +242,7 @@ html[lang="hi"] .line .who strong { font-size: 11.5pt; font-weight: 400; }
 html[lang="hi"] .line .who em, html[lang="hi"] .line .cer em { font-size: 8.5pt; line-height: 1.3; }
 html[lang="hi"] .line .gift { font-size: 9pt; line-height: 1.3; }
 html[lang="hi"] .cols, html[lang="hi"] .carry.strong { font-size: 9.5pt; }
+html[lang="hi"] .cols small { font-size: 8pt; }
 
 .carry { display: flex; justify-content: space-between; align-items: center; height: 8.6mm; padding: 0 2mm 0 15mm; border-bottom: .3mm solid var(--line); font-size: 11pt; font-style: italic; color: var(--ink-soft); }
 .carry.top { border-bottom: .3mm solid var(--rule); background: rgba(179, 38, 46, .05); }
@@ -256,7 +258,8 @@ html[lang="hi"] .cols, html[lang="hi"] .carry.strong { font-size: 9.5pt; }
 .gift-list .no { font-family: 'Cinzel', serif; font-size: 9pt; color: var(--rule); text-align: center; }
 .gift-list strong { display: block; font-size: 13.5pt; color: var(--maroon); }
 .gift-list em { font-size: 11pt; color: var(--ink-soft); }
-.gift-list time { font-size: 10pt; color: var(--ink-soft); }
+.gift-list time { font-size: 10pt; color: var(--ink-soft); text-align: right; }
+.gift-list time small { display: block; font-size: 8pt; }
 
 /* ───────── Screen niceties ───────── */
 @media screen {

@@ -15,6 +15,17 @@ public static partial class TextTidy
     public static string Line(string? text) =>
         text == null ? string.Empty : SpaceBeforeComma().Replace(Spaces().Replace(text, " ").Trim(), "$1");
 
+    [GeneratedRegex(@",(?=\p{L})")]
+    private static partial Regex NoSpaceAfterComma();
+
+    [GeneratedRegex(@"(^|, )(\p{Ll})")]
+    private static partial Regex PartStart();
+
+    /// <summary>A place as printed: "wajidpur , noida sector 63" becomes "Wajidpur, Noida sector 63". Null when empty.</summary>
+    public static string? Place(string? text) => LineOrNull(text) is { } line
+        ? PartStart().Replace(NoSpaceAfterComma().Replace(line, ", "), m => m.Groups[1].Value + m.Groups[2].Value.ToUpperInvariant())
+        : null;
+
     /// <summary>Like <see cref="Line"/>, but null when nothing is left.</summary>
     public static string? LineOrNull(string? text) => Line(text) is { Length: > 0 } line ? line : null;
 }

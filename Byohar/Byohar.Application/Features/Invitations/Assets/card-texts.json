@@ -7,7 +7,7 @@
   {"key":"letter","group":"Every card","english":"With the blessings of our elders and the grace of the Almighty, we joyfully invite {you} to grace the auspicious celebrations of our family.","hindi":"बड़ों के आशीर्वाद और ईश्वर की कृपा से हमारे परिवार में मंगल कार्य संपन्न होने जा रहा है। {you} पधारकर हमें अनुगृहीत करें।"},
   {"key":"invitedTo","group":"Every card","english":"You are invited to","hindi":"शुभ अवसर"},
   {"key":"celebrations","group":"Every card","english":"The Celebrations","hindi":"मांगलिक कार्यक्रम"},
-  {"key":"startsAt","group":"Every card","english":"{time}","hindi":"समय: {time}"},
+  {"key":"startsAt","group":"Every card","english":"Starts at {time}","hindi":"समय: {time}"},
   {"key":"closing","group":"Every card","english":"Your presence and blessings will make our celebration complete.","hindi":"आपकी उपस्थिति और आशीर्वाद से हमारी खुशियाँ पूरी होंगी।"},
   {"key":"regards","group":"Every card","english":"With love and warm regards,","hindi":"स्नेह सहित,"},
   {"key":"theFamily","group":"Every card","english":"The Family","hindi":"समस्त परिवार"},

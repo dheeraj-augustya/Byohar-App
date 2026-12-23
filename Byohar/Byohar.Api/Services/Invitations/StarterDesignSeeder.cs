@@ -152,7 +152,7 @@ public static class StarterDesignSeeder
         ("midnight", "4d5346e42e723d36", "6a46502e430aefc5", "f0b6533d4e2fc20a"),
     ];
 
-    private static readonly string[] OldPrintHtml = ["1e5f0e75c8106c21", "7651b65c3a7e0141", "8f71074b25e8dec3"];
+    private static readonly string[] OldPrintHtml = ["1e5f0e75c8106c21", "7651b65c3a7e0141", "8f71074b25e8dec3", "1a0e61102c2dc96c"];
 
     private static readonly Dictionary<string, string> OldPrintCss = new()
     {
@@ -199,11 +199,13 @@ public static class StarterDesignSeeder
         log.LogInformation("Updated {Count} starter invitation designs to the newest version", upgraded);
     }
 
-    /// <summary>Earlier versions of the starter books (before Hindi and families).</summary>
+    /// <summary>Earlier versions of the starter books (before Hindi and families, then before labels and the server PDF).</summary>
     private static readonly (string Key, string Html, string Css, string Script)[] OldBooks =
     [
         ("book-royal", "7f6903fd0aa6a6e5", "be0d0180c2b33e87", "0e2b0d57a96af27c"),
         ("book-ivory", "dd5ef14d1761ea9a", "9f5c1fd07c41277a", "c11c88f11f9106bb"),
+        ("book-royal", "cf4689fe70b2cbdd", "b39c789f38829cf9", "d01804268e4729a3"),
+        ("book-ivory", "ec2b4727eebcfb58", "b50fc2cebfef0ad8", "a8e0dd79e2d831cb"),
     ];
 
     /// <summary>Brings starter books nobody edited up to date. A book the admin changed keeps its own code.</summary>

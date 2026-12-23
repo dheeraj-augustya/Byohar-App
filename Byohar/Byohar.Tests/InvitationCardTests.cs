@@ -167,7 +167,7 @@ public class InvitationCardTests
         var html = Page("royal", [Function("Haldi", new TimeOnly(19, 0))]);
         Assert.Contains("<html lang=\"en\">", html);
         Assert.Contains("we joyfully invite you and your family to grace", html);
-        Assert.Contains("<p class=\"time\">7:00 PM</p>", html);
+        Assert.Contains("<p class=\"time\">Starts at 7:00 PM</p>", html);
         Assert.Contains("Dear Ravi Kumar, you are warmly invited on Wednesday, 10 February 2027.", html);
         Assert.Contains("<span>Download card</span>", html);
     }
@@ -237,10 +237,10 @@ public class InvitationCardTests
             (hindi.Ceremony.Title, hindi.Ceremony.Location, hindi.Ceremony.Description));
         // The map is searched for the place as typed, and an unknown name isn't translated.
         Assert.EndsWith(Uri.EscapeDataString("wajidpur, Noida"), hindi.Ceremony.MapUrl);
-        Assert.Contains(hindi.Events, e => e is { Title: "Pool Party", Location: "wajidpur, Noida" });
+        Assert.Contains(hindi.Events, e => e is { Title: "Pool Party", Location: "Wajidpur, Noida" });
 
         var english = InvitationModels.ForGuest(guest, "W", [haldi, other], new InvitationLinks());
-        Assert.Equal(("Ravi Kumar", "Haldi", "wajidpur, Noida", "Wear yellow"),
+        Assert.Equal(("Ravi Kumar", "Haldi", "Wajidpur, Noida", "Wear yellow"),
             (english.Guest.Name, english.Ceremony.Title, english.Ceremony.Location, english.Ceremony.Description));
     }
 

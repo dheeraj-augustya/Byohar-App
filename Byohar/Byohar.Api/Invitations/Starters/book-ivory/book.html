@@ -31,14 +31,14 @@
       <div class="hair"><span></span><i>◆</i><span></span></div>
       <p class="tag">{{t.keepsake}}</p>
       {{#wedding.dateText}}<p class="when">{{wedding.dateText}}</p>{{/wedding.dateText}}
-      <p class="foot">{{totals.entries}} {{t.blessings}} · {{totals.families}} {{t.families}} · {{wedding.year}}</p>
+      <p class="foot">{{totals.entriesText}} · {{totals.familiesText}} · {{wedding.year}}</p>
       {{#isSample}}<p class="sample">{{t.sampleRibbon}}</p>{{/isSample}}
     </div>
   </section>
 
   <!-- Overview -->
   <section class="sheet paper overview flow" aria-label="Overview">
-    <header class="head"><p class="eyebrow">I</p><h2>{{t.inGratitude}}</h2></header>
+    <header class="head"><p class="eyebrow">{{#isEnglish}}I{{/isEnglish}}{{#isHindi}}1{{/isHindi}}</p><h2>{{t.inGratitude}}</h2></header>
     <p class="lede">{{t.lede}} <em>{{wedding.name}}</em>
       {{#wedding.ceremoniesText}}<br>{{wedding.ceremoniesText}}{{/wedding.ceremoniesText}}</p>
 
@@ -49,10 +49,10 @@
     </div>
 
     <dl class="facts">
-      <div><dt>{{t.blessings}}</dt><dd>{{totals.entries}}</dd></div>
-      <div><dt>{{t.families}}</dt><dd>{{totals.families}}</dd></div>
-      <div><dt>{{t.gifts}}</dt><dd>{{totals.gifts}}</dd></div>
-      <div><dt>{{t.highest}}</dt><dd>{{totals.highestText}}</dd></div>
+      <div><dt>{{totals.entriesLabel}}</dt><dd>{{totals.entries}}</dd></div>
+      <div><dt>{{totals.familiesLabel}}</dt><dd>{{totals.families}}</dd></div>
+      <div><dt>{{totals.giftsLabel}}</dt><dd>{{totals.gifts}}</dd></div>
+      {{#hasFigures}}<div><dt>{{t.highest}}</dt><dd>{{totals.highestText}}</dd></div>{{/hasFigures}}
     </dl>
 
     {{#hasCeremonies}}
@@ -62,7 +62,7 @@
         {{#ceremonies}}
         <tr>
           <th scope="row">{{title}}<small>{{dateText}}{{#location}} · {{location}}{{/location}}</small></th>
-          <td class="meter"><span style="--w:{{share}}%"></span></td>
+          <td class="meter">{{#hasFigures}}<span style="--w:{{share}}%"></span>{{/hasFigures}}</td>
           <td class="num">{{entries}}</td>
           <td class="num strong">{{cashText}}</td>
         </tr>
@@ -83,10 +83,10 @@
   <!-- Register -->
   {{#ledgerPages}}
   <section class="sheet paper register" aria-label="Register page {{page}}">
-    <header class="head small"><p class="eyebrow">II · {{t.register}}</p><h2>{{t.received}}</h2></header>
+    <header class="head small"><p class="eyebrow">{{#isEnglish}}II{{/isEnglish}}{{#isHindi}}2{{/isHindi}} · {{t.register}}</p><h2>{{t.received}}</h2></header>
     <table class="entries">
       <thead>
-        <tr><th class="c-no">{{t.no}}</th><th>{{t.name}}</th><th>{{t.ceremony}}</th><th>{{t.gift}}</th><th class="num">{{t.shagunRs}}</th></tr>
+        <tr><th class="c-no">{{t.no}}</th><th>{{t.name}}</th><th>{{t.ceremony}}<small>{{t.entryDate}}</small></th><th>{{t.gift}}</th><th class="num">{{t.shagunRs}}</th></tr>
       </thead>
       <tbody>
         {{#broughtForwardText}}<tr class="carry"><td></td><td colspan="3">{{t.broughtForward}}</td><td class="num">{{broughtForwardText}}</td></tr>{{/broughtForwardText}}
@@ -95,8 +95,8 @@
           <td class="c-no">{{no}}</td>
           <td><b>{{name}}</b><small>{{detail}}</small></td>
           {{#isFamily}}<td colspan="2" class="fam">{{t.familyTotal}} <b>{{familyTotalText}}</b></td>{{/isFamily}}
-          {{^isFamily}}<td>{{ceremony}}<small>{{dateText}}</small></td>
-          <td class="gift">{{gifts}}</td>{{/isFamily}}
+          {{^isFamily}}<td><span class="cer">{{ceremony}}</span><small>{{dateText}}</small></td>
+          <td class="gift"><span>{{gifts}}</span></td>{{/isFamily}}
           <td class="num">{{cashText}}</td>
         </tr>
         {{/rows}}
@@ -112,7 +112,7 @@
 
   {{^hasEntries}}
   <section class="sheet paper register" aria-label="Register">
-    <header class="head small"><p class="eyebrow">II · {{t.register}}</p><h2>{{t.received}}</h2></header>
+    <header class="head small"><p class="eyebrow">{{#isEnglish}}II{{/isEnglish}}{{#isHindi}}2{{/isHindi}} · {{t.register}}</p><h2>{{t.received}}</h2></header>
     <p class="empty">{{t.emptyNote}}</p>
   </section>
   {{/hasEntries}}
@@ -120,7 +120,7 @@
   <!-- Gifts -->
   {{#hasGifts}}
   <section class="sheet paper gifts flow" aria-label="Gifts">
-    <header class="head"><p class="eyebrow">III</p><h2>{{t.treasured}}</h2></header>
+    <header class="head"><p class="eyebrow">{{#isEnglish}}III{{/isEnglish}}{{#isHindi}}3{{/isHindi}}</p><h2>{{t.treasured}}</h2></header>
     <ul class="gift-grid">
       {{#giftEntries}}<li><p class="g">{{gifts}}</p><p class="from">{{name}}{{#by}} · {{by}}{{/by}}{{#relation}} · {{relation}}{{/relation}}</p></li>{{/giftEntries}}
     </ul>

@@ -83,7 +83,7 @@ public sealed partial class PrintCardDetails
         foreach (var f in Functions)
         {
             f.Title = TextTidy.LineOrNull(f.Title);
-            f.Place = TextTidy.LineOrNull(f.Place);
+            f.Place = TextTidy.Place(f.Place);
         }
         return this;
     }

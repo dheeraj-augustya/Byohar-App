@@ -276,6 +276,15 @@ namespace Byohar.Persistence.Extensions
                 b.Property(x => x.UpdatedBy).HasMaxLength(256);
             });
 
+            builder.Entity<Byohar.Domain.Entities.Invitations.HindiWord>(b =>
+            {
+                b.ToTable("HindiWords");
+                b.HasKey(x => x.English);
+                b.Property(x => x.English).HasMaxLength(60);
+                b.Property(x => x.Hindi).HasMaxLength(100).IsRequired();
+                b.Property(x => x.UpdatedBy).HasMaxLength(256);
+            });
+
             builder.Entity<Byohar.Domain.Entities.Invitations.CardSymbol>(b =>
             {
                 b.ToTable("CardSymbols");
@@ -514,6 +523,14 @@ namespace Byohar.Persistence.Extensions
                 b.Property(x => x.NameHi).HasMaxLength(80);
                 b.Property(x => x.Ceremonies).HasMaxLength(200);
                 b.HasIndex(x => x.TenantId);
+            });
+
+            builder.Entity<PlaceName>(b =>
+            {
+                b.ToTable("PlaceNames");
+                b.HasKey(x => new { x.TenantId, x.Name });
+                b.Property(x => x.Name).HasMaxLength(200);
+                b.Property(x => x.NameHi).HasMaxLength(200).IsRequired();
             });
 
             builder.Entity<ShagunGift>(b =>

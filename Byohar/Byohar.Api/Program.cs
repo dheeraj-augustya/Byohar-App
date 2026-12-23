@@ -73,6 +73,7 @@ builder.Services.AddScoped<Byohar.Application.Interfaces.Billing.IWeddingFeature
 builder.Services.AddScoped<Byohar.Api.Services.Guests.GuestImportService>();
 builder.Services.AddScoped<Byohar.Api.Services.Backup.WeddingBackupWorkbook>();
 builder.Services.AddScoped<Byohar.Api.Services.ShagunBook.ShagunBookService>();
+builder.Services.AddScoped<Byohar.Api.Services.ShagunBook.BookNames>();
 builder.Services.AddHttpClient<Byohar.Api.Services.Backup.GoogleDriveClient>(c => c.Timeout = TimeSpan.FromMinutes(2));
 builder.Services.AddScoped<Byohar.Api.Services.Backup.DriveBackupService>();
 builder.Services.AddHostedService<Byohar.Api.Services.Backup.DriveBackupJob>();
@@ -190,6 +191,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+await Byohar.Api.Services.Invitations.StarterWords.LoadAsync(app.Services, app.Logger);
 await Byohar.Api.Services.Symbols.StarterSymbolSeeder.SeedAsync(app.Services, app.Logger);
 await Byohar.Api.Services.Invitations.StarterDesignSeeder.SeedAsync(app.Services, app.Logger);
 

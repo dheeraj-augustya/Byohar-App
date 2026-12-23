@@ -83,10 +83,17 @@ public static class ShagunRules
 
     /// <summary>"Saree, Silver glass × 2".</summary>
     public static string Line(IEnumerable<ShagunGiftLine> gifts, bool hindi) => string.Join(", ", gifts.Select(g =>
-        (hindi ? NameIn(g.Name, g.NameHi, true) : TextTidy.Line(g.Name)) + (g.Quantity > 1 ? $" × {g.Quantity}" : "")));
+        (hindi ? WordsIn(g.Name, g.NameHi, true) : TextTidy.Line(g.Name)) + (g.Quantity > 1 ? $" × {g.Quantity}" : "")));
 
-    /// <summary>A name for a Hindi or an English reader: the saved one, else written by sound.</summary>
-    public static string NameIn(string? name, string? nameHi, bool hindi) => hindi
+    /// <summary>
+    /// A person or a place. Never converted here: until the owner has said how it is written in Hindi,
+    /// it is printed as typed.
+    /// </summary>
+    public static string NameIn(string? name, string? nameHi, bool hindi) =>
+        (hindi ? TextTidy.LineOrNull(nameHi) : null) ?? TextTidy.LineOrNull(name) ?? TextTidy.Line(nameHi);
+
+    /// <summary>Ordinary words (a gift, a relation, a note): the saved text, else converted with the word list.</summary>
+    public static string WordsIn(string? name, string? nameHi, bool hindi) => hindi
         ? TextTidy.LineOrNull(nameHi) ?? Hinglish.ToHindi(TextTidy.Line(name))
         : Hinglish.ToLatin(TextTidy.LineOrNull(name) ?? TextTidy.Line(nameHi));
 

@@ -82,11 +82,11 @@
     </div>
 
     <div class="stats">
-      <div><b>{{totals.entries}}</b><span>{{t.blessings}}</span></div>
-      <div><b>{{totals.families}}</b><span>{{t.families}}</span></div>
-      <div><b>{{totals.gifts}}</b><span>{{t.gifts}}</span></div>
-      <div><b>{{totals.highestText}}</b><span>{{t.highest}}</span></div>
-      <div><b>{{totals.averageText}}</b><span>{{t.average}}</span></div>
+      <div><b>{{totals.entries}}</b><span>{{totals.entriesLabel}}</span></div>
+      <div><b>{{totals.families}}</b><span>{{totals.familiesLabel}}</span></div>
+      <div><b>{{totals.gifts}}</b><span>{{totals.giftsLabel}}</span></div>
+      {{#hasFigures}}<div><b>{{totals.highestText}}</b><span>{{t.highest}}</span></div>
+      <div><b>{{totals.averageText}}</b><span>{{t.average}}</span></div>{{/hasFigures}}
     </div>
 
     {{#hasCeremonies}}
@@ -95,8 +95,8 @@
       {{#ceremonies}}
       <li>
         <div class="bar-head"><strong>{{title}}</strong><em>{{dateText}}{{#location}} · {{location}}{{/location}}</em><b>{{cashText}}</b></div>
-        <div class="bar"><span style="--w:{{share}}%"></span></div>
-        <small>{{entries}} {{t.blessings}} · {{share}}% {{t.ofAll}}</small>
+        {{#hasFigures}}<div class="bar"><span style="--w:{{share}}%"></span></div>{{/hasFigures}}
+        <small>{{entriesText}}{{#hasFigures}} · {{share}}% {{t.ofAll}}{{/hasFigures}}</small>
       </li>
       {{/ceremonies}}
     </ol>
@@ -118,7 +118,7 @@
     <header class="page-head">
       <span lang="hi">शुभ</span>
       <div>
-        {{#isEnglish}}<p class="kicker" lang="hi">प्रथम आशीर्वाद</p>{{/isEnglish}}
+        {{#isEnglish}}<p class="kicker" lang="hi">विशेष आशीर्वाद</p>{{/isEnglish}}
         <h2>{{t.mostGenerous}}</h2>
       </div>
       <span lang="hi">लाभ</span>
@@ -129,7 +129,7 @@
       {{#top}}
       <li>
         <span class="medal">{{rank}}</span>
-        <div class="who"><strong>{{name}}</strong><em>{{#relation}}{{relation}}{{/relation}}{{#city}} · {{city}}{{/city}}</em>{{#gifts}}<small>{{t.withGift}} {{gifts}}</small>{{/gifts}}</div>
+        <div class="who"><strong>{{name}}</strong><em>{{relation}}{{#city}}{{#relation}} · {{/relation}}{{city}}{{/city}}</em>{{#gifts}}<small>{{t.withGift}} {{gifts}}</small>{{/gifts}}</div>
         <b class="sum">{{cashText}}</b>
       </li>
       {{/top}}
@@ -153,7 +153,7 @@
       <p class="ledger-sub">{{wedding.name}} · {{t.page}} {{page}} {{t.of}} {{totals.pages}}</p>
     </header>
 
-    <div class="cols"><span>{{t.no}}</span><span>{{t.nameRelation}}</span><span>{{t.ceremony}}</span><span>{{t.gift}}</span><span class="r">{{t.shagunRs}}</span></div>
+    <div class="cols"><span>{{t.no}}</span><span>{{t.nameRelation}}</span><span>{{t.ceremony}}<small>{{t.entryDate}}</small></span><span>{{t.gift}}</span><span class="r">{{t.shagunRs}}</span></div>
     {{#broughtForwardText}}<div class="carry top"><span>{{t.broughtForward}}</span><b>{{broughtForwardText}}</b></div>{{/broughtForwardText}}
 
     <div class="lines">
@@ -201,7 +201,7 @@
     </header>
     <ol class="gift-list">
       {{#giftEntries}}
-      <li><span class="no">{{ref}}</span><div><strong>{{gifts}}</strong><em>{{t.from}} {{name}}{{#by}} · {{by}}{{/by}}{{#relation}} · {{relation}}{{/relation}}</em></div><time>{{dateText}}</time></li>
+      <li><span class="no">{{ref}}</span><div><strong>{{gifts}}</strong><em>{{t.from}} {{name}}{{#by}} · {{by}}{{/by}}{{#relation}} · {{relation}}{{/relation}}</em></div><time><small>{{t.entryDate}}</small>{{dateText}}</time></li>
       {{/giftEntries}}
     </ol>
   </section>
@@ -219,7 +219,7 @@
       <div class="rule"><span></span><i>✦</i><span></span></div>
       <p class="letter">
         {{t.letterStart}} <strong>{{wedding.name}}</strong><br>
-        {{totals.families}} {{t.families}} · {{totals.entries}} {{t.blessings}}<br>
+        {{totals.familiesText}} · {{totals.entriesText}}<br>
         {{t.letterEnd}}
       </p>
       <div class="signs"><span>{{t.onBehalf}}</span><span>{{t.withLove}}</span></div>

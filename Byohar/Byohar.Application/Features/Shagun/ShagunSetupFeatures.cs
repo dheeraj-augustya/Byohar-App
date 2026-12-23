@@ -4,6 +4,7 @@ using Byohar.Application.Features.Invitations;
 using Byohar.Application.Interfaces.Persistance;
 using Byohar.Application.Interfaces.User;
 using Byohar.Domain.Entities.Events;
+using Byohar.Domain.Entities.Invitations;
 using Byohar.Domain.Entities.Shagun;
 using Byohar.Shared.Wrapper;
 using MediatR;
@@ -17,6 +18,9 @@ public class ShagunSetupResponse
     public List<GiftChoice> Gifts { get; set; } = [];
     public List<FamilyMemberResponse> Members { get; set; } = [];
     public List<CeremonyChoice> Ceremonies { get; set; } = [];
+
+    /// <summary>The admin's own words (English → Hindi), so the app converts exactly like the book.</summary>
+    public Dictionary<string, string> Words { get; set; } = [];
 }
 
 public class GiftChoice
@@ -92,6 +96,7 @@ public class GetShagunSetupQueryHandler(IUnitOfWork uow, ITenantContext tenant)
 
         return Result<ShagunSetupResponse>.Success(new ShagunSetupResponse
         {
+            Words = await uow.Repository<HindiWord>().Entities().AsNoTracking().ToDictionaryAsync(w => w.English, w => w.Hindi, ct),
             Gifts = gifts.Select(g => new GiftChoice
             {
                 Id = g.Id, Name = g.Name, NameHi = g.NameHi,

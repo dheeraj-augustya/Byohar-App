@@ -16,7 +16,7 @@
  },
  {
   "key": "samvat",
-  "english": "Samvat of joy",
+  "english": "Year of joy",
   "hindi": "आनंद का वर्ष"
  },
  {
@@ -40,13 +40,28 @@
   "hindi": "आशीर्वाद"
  },
  {
+  "key": "blessingOne",
+  "english": "Blessing",
+  "hindi": "आशीर्वाद"
+ },
+ {
   "key": "families",
   "english": "Families",
   "hindi": "परिवार"
  },
  {
+  "key": "familyOne",
+  "english": "Family",
+  "hindi": "परिवार"
+ },
+ {
   "key": "gifts",
   "english": "Gifts",
+  "hindi": "उपहार"
+ },
+ {
+  "key": "giftOne",
+  "english": "Gift",
   "hindi": "उपहार"
  },
  {
@@ -82,7 +97,7 @@
  {
   "key": "mostGenerous",
   "english": "Most Generous Blessings",
-  "hindi": "प्रथम आशीर्वाद"
+  "hindi": "विशेष आशीर्वाद"
  },
  {
   "key": "quote",
@@ -128,6 +143,11 @@
   "key": "ceremony",
   "english": "Ceremony",
   "hindi": "समारोह"
+ },
+ {
+  "key": "entryDate",
+  "english": "Entry date",
+  "hindi": "एंट्री की तारीख"
  },
  {
   "key": "gift",
@@ -275,6 +295,11 @@
   "hindi": "PDF सेव करें"
  },
  {
+  "key": "makingPdf",
+  "english": "Making your PDF. This can take a minute…",
+  "hindi": "आपकी PDF बन रही है। एक मिनट लग सकता है…"
+ },
+ {
   "key": "otherBlessings",
   "english": "Other blessings",
   "hindi": "अन्य आशीर्वाद"
@@ -343,15 +368,5 @@
   "key": "other",
   "english": "family",
   "hindi": "परिवार से"
- },
- {
-  "key": "printHint",
-  "english": "In the print window, choose “Save as PDF” as the printer, paper size A4.",
-  "hindi": "प्रिंट विंडो में प्रिंटर की जगह “Save as PDF” चुनें, काग़ज़ A4 रखें।"
- },
- {
-  "key": "printHelp",
-  "english": "Use your browser menu → Print → Save as PDF.",
-  "hindi": "ब्राउज़र मेन्यू → प्रिंट → “Save as PDF” चुनें।"
  }
 ]

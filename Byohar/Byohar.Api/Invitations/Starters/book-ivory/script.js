@@ -11,7 +11,7 @@ fit();
 window.addEventListener('resize', fit);
 function monogram(name) {
     return name
-        .split(/\s*(?:&|\+|\band\b|\bweds\b|और|,|\/)\s*/i)
+        .split(/\s*(?:&|\+|\band\b|\bweds\b|और|संग|,|\/)\s*/i)
         .map((part) => part.trim())
         .filter((part) => part.length > 0)
         .slice(0, 2)

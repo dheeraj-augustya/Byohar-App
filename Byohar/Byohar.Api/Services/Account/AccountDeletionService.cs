@@ -75,6 +75,7 @@ public class AccountDeletionService
             await _db.ShagunEntries.Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
             await _db.GuestMembers.Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
             await _db.GiftItems.Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+            await _db.PlaceNames.Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
             await _db.GalleryPhotos.Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
             await _db.Guests.Where(x => x.TenantId == tenantId && x.InvitedByGuestId != null)
                 .ExecuteUpdateAsync(s => s.SetProperty(g => g.InvitedByGuestId, (Guid?)null), ct);

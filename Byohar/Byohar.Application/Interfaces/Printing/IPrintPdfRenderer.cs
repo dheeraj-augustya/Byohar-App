@@ -2,7 +2,7 @@ using Byohar.Shared.Wrapper;
 
 namespace Byohar.Application.Interfaces.Printing;
 
-/// <summary>Turns a printed-card page into a PDF for the printer.</summary>
+/// <summary>Turns printed cards and Shagun books into PDFs.</summary>
 public interface IPrintPdfRenderer
 {
     /// <summary>Address the page must read its fonts from. It exists only inside the renderer.</summary>
@@ -19,4 +19,10 @@ public interface IPrintPdfRenderer
     /// customer to check. Fails like <see cref="RenderAsync"/> when the text doesn't fit.
     /// </summary>
     Task<Result<List<byte[]>>> PicturesAsync(string html, CancellationToken ct = default);
+
+    /// <summary>
+    /// A Shagun book from <c>ShagunBookDocument.PdfPage</c>: portrait A4, one page per sheet, fonts embedded.
+    /// Fails rather than give a file with a wrong font, a wrong size or an empty page.
+    /// </summary>
+    Task<Result<byte[]>> RenderBookAsync(string html, CancellationToken ct = default);
 }

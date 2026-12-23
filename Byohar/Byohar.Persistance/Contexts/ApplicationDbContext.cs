@@ -87,6 +87,8 @@ namespace Byohar.Persistance.Contexts
         public DbSet<ShagunEntry> ShagunEntries { get; set; }
         public DbSet<ShagunGift> ShagunGifts { get; set; }
         public DbSet<GiftItem> GiftItems { get; set; }
+        public DbSet<PlaceName> PlaceNames { get; set; }
+        public DbSet<Byohar.Domain.Entities.Invitations.HindiWord> HindiWords { get; set; }
         public DbSet<GuestMember> GuestMembers { get; set; }
         public DbSet<Byohar.Domain.Entities.Gallery.GalleryPhoto> GalleryPhotos { get; set; }
         public DbSet<Byohar.Domain.Entities.Notifications.GuestNotification> GuestNotifications { get; set; }
