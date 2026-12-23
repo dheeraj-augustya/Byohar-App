@@ -27,11 +27,13 @@ public class AccountDeletionService
     private readonly IPhotoStorage _photos;
     private readonly ILogger<AccountDeletionService> _log;
     private readonly Byohar.Application.Interfaces.Common.ITenantCache _cache;
+    private readonly Byohar.Api.Services.Backup.DriveBackupService _drive;
 
     public AccountDeletionService(ApplicationDbContext db, UserManager<ApplicationUser> users,
         IPhotoStorage photos, ILogger<AccountDeletionService> log,
-        Byohar.Application.Interfaces.Common.ITenantCache cache)
+        Byohar.Application.Interfaces.Common.ITenantCache cache, Byohar.Api.Services.Backup.DriveBackupService drive)
     {
+        _drive = drive;
         _db = db;
         _users = users;
         _photos = photos;
@@ -62,11 +64,17 @@ public class AccountDeletionService
         var photoFiles = await _db.GalleryPhotos.Where(p => p.TenantId == tenantId)
             .Select(p => new { p.FileName, p.ThumbFileName }).ToListAsync(ct);
 
+        // Read before the row goes; cancelled at Google only once the deletion is certain.
+        var googlePermission = await _drive.SavedPermissionAsync(tenantId, ct);
+
         await using (var tx = await _db.Database.BeginTransactionAsync(ct))
         {
             // Children before parents: these foreign keys are Restrict / NoAction.
             await _db.GuestNotifications.Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+            await _db.ShagunGifts.Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
             await _db.ShagunEntries.Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+            await _db.GuestMembers.Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+            await _db.GiftItems.Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
             await _db.GalleryPhotos.Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
             await _db.Guests.Where(x => x.TenantId == tenantId && x.InvitedByGuestId != null)
                 .ExecuteUpdateAsync(s => s.SetProperty(g => g.InvitedByGuestId, (Guid?)null), ct);
@@ -85,6 +93,10 @@ public class AccountDeletionService
             await _db.PrintOrders.Where(x => x.TenantId == tenantId).ExecuteUpdateAsync(s => s
                 .SetProperty(o => o.WeddingName, "Deleted wedding").SetProperty(o => o.DeliveryName, "").SetProperty(o => o.DeliveryMobile, "")
                 .SetProperty(o => o.DeliveryAddress, "").SetProperty(o => o.DeliveryPin, ""), ct);
+
+            // These have no foreign key to the wedding, so they would stay behind.
+            await _db.DrivePhotoCopies.Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+            await _db.TenantFeatureSettings.Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
 
             var owners = await _db.Users.Where(u => u.TenantId == tenantId).ToListAsync(ct);
             foreach (var owner in owners)
@@ -113,6 +125,7 @@ public class AccountDeletionService
             catch (Exception e) { _log.LogWarning(e, "Could not delete photo {File} of deleted wedding {Tenant}", f.FileName, tenantId); }
         }
         _photos.DeleteWedding(tenantId);
+        if (googlePermission != null) await _drive.CancelPermissionAsync(googlePermission);
 
         _log.LogInformation("Wedding {Tenant} and its owner account were deleted at the owner's request", tenantId);
         return await Result.SuccessAsync("Your account and wedding data have been deleted.");

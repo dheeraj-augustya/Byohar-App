@@ -225,6 +225,23 @@ body {
 .line .gift { font-size: 10pt; font-style: italic; color: var(--ruby); line-height: 1.1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .line .amt { font-family: 'Cinzel', serif; font-weight: 700; font-size: 11.5pt; color: var(--maroon); padding-left: 3mm; }
 
+/* A family that gave more than once: its heading with the total, then a row for each blessing. */
+.line.family { background: rgba(201, 154, 46, .13); }
+.line .fam { grid-column: 3 / 5; text-align: right; font-size: 10.5pt; color: var(--ink-soft); white-space: nowrap; }
+.line .fam b { font-family: 'Cinzel', serif; font-size: 11.5pt; color: var(--maroon); }
+.line.child .no { font-size: 8pt; color: var(--ink-soft); }
+.line.child .who { padding-left: 7mm; }
+.line.child .who strong { font-size: 11.5pt; font-weight: 600; }
+
+/* Hindi letters have signs above and below the line. */
+html[lang="hi"] .foil { line-height: 1.5; }
+html[lang="hi"] .title { font-size: 44pt; }
+html[lang="hi"] .line strong { line-height: 1.35; }
+html[lang="hi"] .line .who strong { font-size: 11.5pt; font-weight: 400; }
+html[lang="hi"] .line .who em, html[lang="hi"] .line .cer em { font-size: 8.5pt; line-height: 1.3; }
+html[lang="hi"] .line .gift { font-size: 9pt; line-height: 1.3; }
+html[lang="hi"] .cols, html[lang="hi"] .carry.strong { font-size: 9.5pt; }
+
 .carry { display: flex; justify-content: space-between; align-items: center; height: 8.6mm; padding: 0 2mm 0 15mm; border-bottom: .3mm solid var(--line); font-size: 11pt; font-style: italic; color: var(--ink-soft); }
 .carry.top { border-bottom: .3mm solid var(--rule); background: rgba(179, 38, 46, .05); }
 .carry b { font-family: 'Cinzel', serif; font-style: normal; font-size: 11.5pt; color: var(--maroon); }

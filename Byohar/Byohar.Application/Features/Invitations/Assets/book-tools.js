@@ -16,9 +16,9 @@
     if (!button) return;
     document.dispatchEvent(new CustomEvent('shagunbook:print'));
     document.documentElement.classList.add('book-printing');
-    say('In the print window, choose \u201cSave as PDF\u201d as the printer, paper size A4.');
+    say(hint.dataset.print);
     setTimeout(function () {
-      try { window.print(); } catch (err) { say('Use your browser menu \u2192 Print \u2192 Save as PDF.'); }
+      try { window.print(); } catch (err) { say(hint.dataset.help); }
     }, 60);
   });
   window.addEventListener('afterprint', function () {

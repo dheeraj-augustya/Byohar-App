@@ -1,9 +1,11 @@
 using Byohar.Application.Features.Invitations;
 using Byohar.Application.Features.Notifications;
+using Byohar.Application.Features.Shagun;
 using Byohar.Application.Features.ShagunBook;
 using Byohar.Application.Interfaces.Billing;
 using Byohar.Domain.Entities.Events;
 using Byohar.Domain.Entities.Invitations;
+using Byohar.Domain.Entities.Shagun;
 using Byohar.Domain.Entities.Tenant;
 using Byohar.Persistance.Contexts;
 using Byohar.Shared.Wrapper;
@@ -17,9 +19,10 @@ public record BookDesignOption(Guid Id, string Name, string? Description, string
     bool IsDefault);
 
 public record BookOverview(List<BookDesignOption> Designs, Guid? SelectedId, bool Allowed, int Entries,
-    string CashText);
+    string CashText, CardLanguage? Language);
 
-public record BookLinkRequest(Guid? TemplateId);
+/// <summary>Language 0 = English, 1 = Hindi; null (older apps) = the last choice.</summary>
+public record BookLinkRequest(Guid? TemplateId, CardLanguage? Language = null);
 
 /// <summary>
 /// The owner's Shagun book: every blessing received, drawn with a design made in the admin panel.
@@ -47,7 +50,9 @@ public class ShagunBookService
 
     public async Task<BookOverview> OverviewAsync(Guid tenantId, CancellationToken ct)
     {
-        var chosen = await _db.Tenants.Where(t => t.Id == tenantId).Select(t => t.ShagunBookTemplateId).FirstOrDefaultAsync(ct);
+        var wedding = await _db.Tenants.Where(t => t.Id == tenantId)
+            .Select(t => new { t.ShagunBookTemplateId, Language = t.ShagunBookLanguage }).FirstOrDefaultAsync(ct);
+        var chosen = wedding?.ShagunBookTemplateId;
         var designs = await BookDesigns.Where(t => t.IsActive || t.Id == chosen)
             .OrderByDescending(t => t.IsDefault).ThenBy(t => t.SortOrder).ThenBy(t => t.Name)
             .Select(t => new BookDesignOption(t.Id, t.Name, t.Description, t.Category, t.AccentColor, t.IsDefault))
@@ -58,11 +63,11 @@ public class ShagunBookService
             ?? designs.FirstOrDefault()?.Id;
         return new BookOverview(designs, selected,
             await _features.BlockedAsync(tenantId, WeddingFeatures.ShagunBook, ct) == null,
-            await entries.CountAsync(ct), ShagunBookBuilder.Rupees(cash));
+            await entries.CountAsync(ct), ShagunBookBuilder.Rupees(cash), wedding?.Language);
     }
 
-    /// <summary>Remembers the design and returns a private link that opens the book.</summary>
-    public async Task<Result<string>> LinkAsync(Guid tenantId, Guid? templateId, string apiBase, CancellationToken ct)
+    /// <summary>Remembers the design and language, and returns a private link that opens the book.</summary>
+    public async Task<Result<string>> LinkAsync(Guid tenantId, Guid? templateId, CardLanguage? language, string apiBase, CancellationToken ct)
     {
         if (await _features.BlockedAsync(tenantId, WeddingFeatures.ShagunBook, ct) is { } off) return Result<string>.Fail(off);
 
@@ -73,24 +78,27 @@ public class ShagunBookService
             : await DesignForAsync(wedding.ShagunBookTemplateId, ct);
         if (design == null) return Result<string>.Fail("No Shagun book design is set up yet. Please contact Shagun support.");
 
-        if (templateId != null && wedding.ShagunBookTemplateId != design.Id)
-        {
-            wedding.ShagunBookTemplateId = design.Id;
-            await _db.SaveChangesAsync(ct);
-        }
-        var token = _links.Protect($"{tenantId:N}|{design.Id:N}", LinkLife);
+        if (language is { } asked && !Enum.IsDefined(asked)) language = null;
+        if (templateId != null) wedding.ShagunBookTemplateId = design.Id;
+        if (language != null) wedding.ShagunBookLanguage = language;
+        if (_db.ChangeTracker.HasChanges()) await _db.SaveChangesAsync(ct);
+        var opened = wedding.ShagunBookLanguage ?? wedding.CardLanguage;
+        var token = _links.Protect($"{tenantId:N}|{design.Id:N}|{(int)opened}", LinkLife);
         return new Result<string> { Succeeded = true, Data = $"{apiBase}/book/{Uri.EscapeDataString(token)}" };
     }
 
     /// <summary>The book page behind a link; null when the link is wrong, expired or switched off.</summary>
-    public async Task<string?> PageAsync(string token, CancellationToken ct)
+    /// <param name="switchTo">The language button in the book: only for this view.</param>
+    public async Task<string?> PageAsync(string token, CardLanguage? switchTo, CancellationToken ct)
     {
         Guid tenantId, designId;
+        var language = CardLanguage.English;
         try
         {
             var parts = _links.Unprotect(token).Split('|');
             tenantId = Guid.ParseExact(parts[0], "N");
             designId = Guid.ParseExact(parts[1], "N");
+            if (parts.Length > 2) language = (CardLanguage)int.Parse(parts[2]);
         }
         catch (Exception)
         {
@@ -98,16 +106,18 @@ public class ShagunBookService
         }
         if (await _features.BlockedAsync(tenantId, WeddingFeatures.ShagunBook, ct) != null) return null;
         var design = await BookDesigns.FirstOrDefaultAsync(t => t.Id == designId, ct) ?? await DesignForAsync(null, ct);
-        var model = await ModelAsync(tenantId, ct);
+        var model = await ModelAsync(tenantId, switchTo ?? language, ct);
         return design == null || model == null ? null : ShagunBookDocument.Page(design.ToDesign(), model);
     }
 
     /// <summary>The book with the wedding's chosen design, for the Google Drive backup (no buttons).</summary>
     public async Task<(string Html, string FileName)?> ForBackupAsync(Guid tenantId, CancellationToken ct)
     {
-        var chosen = await _db.Tenants.Where(t => t.Id == tenantId).Select(t => t.ShagunBookTemplateId).FirstOrDefaultAsync(ct);
-        var design = await DesignForAsync(chosen, ct);
-        var model = await ModelAsync(tenantId, ct);
+        var wedding = await _db.Tenants.Where(t => t.Id == tenantId)
+            .Select(t => new { t.ShagunBookTemplateId, Language = t.ShagunBookLanguage ?? t.CardLanguage }).FirstOrDefaultAsync(ct);
+        if (wedding == null) return null;
+        var design = await DesignForAsync(wedding.ShagunBookTemplateId, ct);
+        var model = await ModelAsync(tenantId, wedding.Language, ct);
         if (design == null || model == null || !model.HasEntries) return null;
         var safe = string.Concat(model.Wedding.Name.Split(Path.GetInvalidFileNameChars())).Trim();
         return (ShagunBookDocument.Page(design.ToDesign(), model, withTools: false), $"Shagun Book - {safe}.html");
@@ -120,25 +130,45 @@ public class ShagunBookService
             .ThenBy(t => t.SortOrder).FirstOrDefaultAsync(ct);
     }
 
-    public async Task<ShagunBookModel?> ModelAsync(Guid tenantId, CancellationToken ct)
+    public async Task<ShagunBookModel?> ModelAsync(Guid tenantId, CardLanguage language, CancellationToken ct)
     {
-        var name = await _db.Tenants.Where(t => t.Id == tenantId).Select(t => t.Name).FirstOrDefaultAsync(ct);
-        if (name == null) return null;
-
-        var sources = await _db.ShagunEntries.AsNoTracking()
-            .Where(s => s.TenantId == tenantId && !s.IsDeleted)
-            .Select(s => new BookSource(
-                s.Guest == null ? "Guest" : (s.Guest.FirstName + " " + s.Guest.LastName).Trim(),
-                s.Guest == null ? null : s.Guest.Relation,
-                s.Guest == null || s.Guest.Address == null ? null : s.Guest.Address.City,
-                s.Guest == null ? null : s.Guest.MobileNumber,
-                _db.Set<Event>().Where(e => e.Id == s.ReceiptEventId).Select(e => e.Title).FirstOrDefault(),
-                s.CashAmount, s.Gifts, s.Notes, s.CreatedOn))
-            .ToListAsync(ct);
-        var ceremonies = await _db.Set<Event>().AsNoTracking()
+        var wedding = await _db.Tenants.Where(t => t.Id == tenantId).Select(t => new { t.Name, t.NameHi }).FirstOrDefaultAsync(ct);
+        if (wedding == null) return null;
+        var texts = new CardTexts(await _db.CardTexts.AsNoTracking().ToListAsync(ct));
+        var events = await _db.Set<Event>().AsNoTracking()
             .Where(e => EF.Property<Guid>(e, "TenantId") == tenantId)
-            .Select(e => new BookCeremonySource(e.Title, e.Date, e.Location))
+            .Select(e => new { e.Id, e.Title, e.TitleHi, e.Date, e.Location, e.LocationHi })
             .ToListAsync(ct);
-        return ShagunBookBuilder.Build(name, sources, ceremonies, WeddingClock.Now);
+        var ceremonies = events.ToDictionary(e => e.Id, e =>
+            new BookCeremonySource(e.Title, e.Date, e.Location, e.TitleHi ?? FunctionNames.Hindi(e.Title, texts), e.LocationHi));
+
+        var rows = await _db.ShagunEntries.AsNoTracking()
+            .Where(s => s.TenantId == tenantId && !s.IsDeleted)
+            .Select(s => new
+            {
+                Entry = s,
+                Name = s.Guest == null ? "" : (s.Guest.FirstName + " " + s.Guest.LastName).Trim(),
+                NameHi = s.Guest == null ? null : s.Guest.NameHi,
+                Relation = s.Guest == null ? null : s.Guest.Relation,
+                City = s.Guest == null || s.Guest.Address == null ? null : s.Guest.Address.City,
+                Mobile = s.Guest == null ? null : s.Guest.MobileNumber,
+                Giver = s.GuestMember == null ? null : s.GuestMember.Name,
+                GiverHi = s.GuestMember == null ? null : s.GuestMember.NameHi,
+                GiverRelation = s.GuestMember == null ? (MemberRelation?)null : s.GuestMember.Relation,
+            })
+            .ToListAsync(ct);
+        var sources = rows.Select(r =>
+        {
+            var ceremony = ceremonies.GetValueOrDefault(r.Entry.ReceiptEventId);
+            return new BookSource(r.Name, r.Relation, r.City, r.Mobile, ceremony?.Title, r.Entry.CashAmount, r.Entry.Gifts,
+                r.Entry.Notes, r.Entry.CreatedOn)
+            {
+                Family = r.Entry.GuestId, NameHi = r.NameHi, Giver = r.Giver, GiverHi = r.GiverHi, GiverRelation = r.GiverRelation,
+                CeremonyHi = ceremony?.TitleHi, GiftsHi = r.Entry.GiftsHi, NotesHi = r.Entry.NotesHi,
+            };
+        }).ToList();
+        // In English the wedding keeps the name the owner typed.
+        var name = language == CardLanguage.Hindi ? ShagunRules.NameIn(wedding.Name, wedding.NameHi, true) : wedding.Name;
+        return ShagunBookBuilder.Build(name, sources, ceremonies.Values.ToList(), WeddingClock.Now, language: language);
     }
 }

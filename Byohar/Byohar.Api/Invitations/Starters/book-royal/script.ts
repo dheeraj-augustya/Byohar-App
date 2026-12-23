@@ -23,7 +23,7 @@ window.addEventListener('resize', fit);
 /** "Aarav & Ananya" → A & A; "Sharma Wedding" → S. */
 function monogram(name: string): string[] {
   return name
-    .split(/\s*(?:&|\+|\band\b|\bweds\b|,|\/)\s*/i)
+    .split(/\s*(?:&|\+|\band\b|\bweds\b|और|,|\/)\s*/i)
     .map((part) => part.trim())
     .filter((part) => part.length > 0)
     .slice(0, 2)

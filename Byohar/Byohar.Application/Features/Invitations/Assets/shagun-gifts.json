@@ -1,0 +1,127 @@
+[
+ {
+  "name": "Saree",
+  "nameHi": "साड़ी",
+  "ceremonies": "fnWedding,fnSagai,fnMehndi"
+ },
+ {
+  "name": "Silver glass",
+  "nameHi": "चाँदी का गिलास",
+  "ceremonies": "fnWedding,fnTilak"
+ },
+ {
+  "name": "Silver coin",
+  "nameHi": "चाँदी का सिक्का",
+  "ceremonies": "fnWedding,fnTilak"
+ },
+ {
+  "name": "Gold ring",
+  "nameHi": "सोने की अंगूठी",
+  "ceremonies": "fnSagai,fnWedding"
+ },
+ {
+  "name": "Gold chain",
+  "nameHi": "सोने की चेन",
+  "ceremonies": "fnWedding,fnTilak"
+ },
+ {
+  "name": "Utensils",
+  "nameHi": "बर्तन",
+  "ceremonies": "fnWedding"
+ },
+ {
+  "name": "Dinner set",
+  "nameHi": "डिनर सेट",
+  "ceremonies": "fnWedding,fnReception"
+ },
+ {
+  "name": "Suit",
+  "nameHi": "सूट",
+  "ceremonies": "fnTilak,fnSagai,fnWedding"
+ },
+ {
+  "name": "Bed sheet",
+  "nameHi": "चादर",
+  "ceremonies": "fnWedding"
+ },
+ {
+  "name": "Watch",
+  "nameHi": "घड़ी",
+  "ceremonies": "fnSagai,fnReception"
+ },
+ {
+  "name": "Mixer grinder",
+  "nameHi": "मिक्सर ग्राइंडर",
+  "ceremonies": "fnWedding,fnReception"
+ },
+ {
+  "name": "Haldi clothes",
+  "nameHi": "हल्दी के कपड़े",
+  "ceremonies": "fnHaldi"
+ },
+ {
+  "name": "Turmeric and ubtan",
+  "nameHi": "हल्दी और उबटन",
+  "ceremonies": "fnHaldi"
+ },
+ {
+  "name": "Bangles",
+  "nameHi": "चूड़ियाँ",
+  "ceremonies": "fnHaldi,fnMehndi"
+ },
+ {
+  "name": "Mehndi thali",
+  "nameHi": "मेहंदी की थाली",
+  "ceremonies": "fnMehndi"
+ },
+ {
+  "name": "Makeup kit",
+  "nameHi": "मेकअप किट",
+  "ceremonies": "fnMehndi,fnSangeet"
+ },
+ {
+  "name": "Suhag pitari",
+  "nameHi": "सुहाग पिटारी",
+  "ceremonies": "fnMehndi,fnWedding"
+ },
+ {
+  "name": "Sweets",
+  "nameHi": "मिठाई",
+  "ceremonies": "fnTilak,fnSagai,fnSangeet,fnHaldi"
+ },
+ {
+  "name": "Dry fruits",
+  "nameHi": "मेवे",
+  "ceremonies": "fnTilak,fnSagai"
+ },
+ {
+  "name": "Fruits",
+  "nameHi": "फल",
+  "ceremonies": "fnTilak,fnSagai"
+ },
+ {
+  "name": "Coconut",
+  "nameHi": "नारियल",
+  "ceremonies": "fnTilak"
+ },
+ {
+  "name": "Bouquet",
+  "nameHi": "गुलदस्ता",
+  "ceremonies": "fnReception,fnSangeet"
+ },
+ {
+  "name": "Photo frame",
+  "nameHi": "फ़ोटो फ़्रेम",
+  "ceremonies": "fnReception"
+ },
+ {
+  "name": "Wall clock",
+  "nameHi": "दीवार घड़ी",
+  "ceremonies": "fnReception"
+ },
+ {
+  "name": "Gift card",
+  "nameHi": "गिफ़्ट कार्ड",
+  "ceremonies": "fnReception"
+ }
+]

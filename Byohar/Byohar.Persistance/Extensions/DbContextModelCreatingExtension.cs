@@ -484,12 +484,46 @@ namespace Byohar.Persistence.Extensions
                 b.Property(x => x.CashAmount).HasPrecision(18, 2);
                 b.Property(x => x.Gifts).HasMaxLength(500);
                 b.Property(x => x.Notes).HasMaxLength(500);
+                b.Property(x => x.GiftsHi).HasMaxLength(500);
+                b.Property(x => x.NotesHi).HasMaxLength(500);
                 b.HasIndex(x => x.GuestId);
                 b.HasIndex(x => x.TenantId);
                 b.HasOne(x => x.Guest)
                     .WithMany()
                     .HasForeignKey(x => x.GuestId)
                     .OnDelete(DeleteBehavior.Restrict);
+                b.HasOne(x => x.GuestMember)
+                    .WithMany()
+                    .HasForeignKey(x => x.GuestMemberId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            builder.Entity<GuestMember>(b =>
+            {
+                b.ToTable("GuestMembers");
+                b.Property(x => x.Name).HasMaxLength(80);
+                b.Property(x => x.NameHi).HasMaxLength(80);
+                b.HasIndex(x => x.TenantId);
+                b.HasOne(x => x.Guest).WithMany().HasForeignKey(x => x.GuestId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            builder.Entity<GiftItem>(b =>
+            {
+                b.ToTable("GiftItems");
+                b.Property(x => x.Name).HasMaxLength(80);
+                b.Property(x => x.NameHi).HasMaxLength(80);
+                b.Property(x => x.Ceremonies).HasMaxLength(200);
+                b.HasIndex(x => x.TenantId);
+            });
+
+            builder.Entity<ShagunGift>(b =>
+            {
+                b.ToTable("ShagunGifts");
+                b.Property(x => x.Name).HasMaxLength(80);
+                b.Property(x => x.NameHi).HasMaxLength(80);
+                b.HasIndex(x => x.TenantId);
+                b.HasIndex(x => x.GiftItemId);
+                b.HasOne(x => x.ShagunEntry).WithMany(x => x.GiftItems).HasForeignKey(x => x.ShagunEntryId).OnDelete(DeleteBehavior.Cascade);
             });
 
             #endregion

@@ -67,6 +67,14 @@ public class PublicController : BaseApiController<PublicController>
     public async Task<IActionResult> DeletePhoto(string cardCode, Guid id) =>
         Ok(await _mediator.Send(new DeletePhotoCommand { CardCode = cardCode, Id = id }));
 
+    /// <summary>Tells Shagun support and the wedding owner about a photo that shouldn't be there.</summary>
+    [HttpPost("card/{cardCode}/photos/{id:guid}/report")]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> ReportPhoto(string cardCode, Guid id,
+        [FromBody] Byohar.Api.Services.Gallery.PhotoReportRequest body,
+        [FromServices] Byohar.Api.Services.Gallery.PhotoReportService reports, CancellationToken ct) =>
+        Ok(await reports.ReportAsync(id, cardCode, body, ct));
+
     /// <summary>Image bytes; the card code in the path is the guest's access.</summary>
     [HttpGet("card/{cardCode}/photos/{id:guid}/file")]
     [EnableRateLimiting("public-files")]

@@ -35,11 +35,16 @@ public static partial class FunctionNames
         return parts.Count == 1 ? parts[0] : string.Join(", ", parts[..^1]) + " और " + parts[^1];
     }
 
-    private static string? One(string name, CardTexts texts)
+    /// <summary>The known functions in a name: "Mehndi & Sangeet" gives fnMehndi and fnSangeet. Unknown names give none.</summary>
+    public static List<string> Keys(string? title, CardTexts texts) =>
+        Joiner().Split(title ?? "").Select(p => Key(TextTidy.Line(p), texts)).OfType<string>().ToList();
+
+    private static string? One(string name, CardTexts texts) => Key(name, texts) is { } key ? texts.Hindi(key) : null;
+
+    private static string? Key(string name, CardTexts texts)
     {
         var plain = Suffix().Replace(name, "");
-        var key = Spellings.FirstOrDefault(s => s.Value.Contains(plain, StringComparer.OrdinalIgnoreCase)
+        return Spellings.FirstOrDefault(s => s.Value.Contains(plain, StringComparer.OrdinalIgnoreCase)
             || string.Equals(texts.English(s.Key), name, StringComparison.OrdinalIgnoreCase)).Key;
-        return key == null ? null : texts.Hindi(key);
     }
 }

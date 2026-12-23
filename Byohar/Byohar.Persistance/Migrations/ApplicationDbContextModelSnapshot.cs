@@ -1544,6 +1544,112 @@ namespace Byohar.Persistance.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Byohar.Domain.Entities.Shagun.GiftItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Ceremonies")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime?>("LastModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("NameHi")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("GiftItems", (string)null);
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.Shagun.GuestMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("GuestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime?>("LastModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("NameHi")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int>("Relation")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GuestId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("GuestMembers", (string)null);
+                });
+
             modelBuilder.Entity("Byohar.Domain.Entities.Shagun.ShagunEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1571,7 +1677,14 @@ namespace Byohar.Persistance.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("GiftsHi")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<Guid>("GuestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("GuestMemberId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<bool>("IsDeleted")
@@ -1588,6 +1701,10 @@ namespace Byohar.Persistance.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("NotesHi")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<Guid>("ReceiptEventId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1598,9 +1715,65 @@ namespace Byohar.Persistance.Migrations
 
                     b.HasIndex("GuestId");
 
+                    b.HasIndex("GuestMemberId");
+
                     b.HasIndex("TenantId");
 
                     b.ToTable("ShagunEntries", (string)null);
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.Shagun.ShagunGift", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("GiftItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime?>("LastModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("NameHi")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ShagunEntryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GiftItemId");
+
+                    b.HasIndex("ShagunEntryId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("ShagunGifts", (string)null);
                 });
 
             modelBuilder.Entity("Byohar.Domain.Entities.Tenant.Tenant", b =>
@@ -1681,6 +1854,9 @@ namespace Byohar.Persistance.Migrations
                     b.Property<string>("SealText")
                         .HasMaxLength(24)
                         .HasColumnType("nvarchar(24)");
+
+                    b.Property<int?>("ShagunBookLanguage")
+                        .HasColumnType("int");
 
                     b.Property<Guid?>("ShagunBookTemplateId")
                         .HasColumnType("uniqueidentifier");
@@ -1957,7 +2133,7 @@ namespace Byohar.Persistance.Migrations
                     b.Navigation("Order");
                 });
 
-            modelBuilder.Entity("Byohar.Domain.Entities.Shagun.ShagunEntry", b =>
+            modelBuilder.Entity("Byohar.Domain.Entities.Shagun.GuestMember", b =>
                 {
                     b.HasOne("Byohar.Domain.Entities.Guests.Guest", "Guest")
                         .WithMany()
@@ -1966,6 +2142,35 @@ namespace Byohar.Persistance.Migrations
                         .IsRequired();
 
                     b.Navigation("Guest");
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.Shagun.ShagunEntry", b =>
+                {
+                    b.HasOne("Byohar.Domain.Entities.Guests.Guest", "Guest")
+                        .WithMany()
+                        .HasForeignKey("GuestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Byohar.Domain.Entities.Shagun.GuestMember", "GuestMember")
+                        .WithMany()
+                        .HasForeignKey("GuestMemberId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Guest");
+
+                    b.Navigation("GuestMember");
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.Shagun.ShagunGift", b =>
+                {
+                    b.HasOne("Byohar.Domain.Entities.Shagun.ShagunEntry", "ShagunEntry")
+                        .WithMany("GiftItems")
+                        .HasForeignKey("ShagunEntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ShagunEntry");
                 });
 
             modelBuilder.Entity("Byohar.Domain.Entities.Tenant.Tenant", b =>
@@ -2035,6 +2240,11 @@ namespace Byohar.Persistance.Migrations
             modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintOrderItem", b =>
                 {
                     b.Navigation("Files");
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.Shagun.ShagunEntry", b =>
+                {
+                    b.Navigation("GiftItems");
                 });
 #pragma warning restore 612, 618
         }

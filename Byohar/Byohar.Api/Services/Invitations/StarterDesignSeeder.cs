@@ -52,6 +52,7 @@ public static class StarterDesignSeeder
                 return; // run "dotnet ef database update" first; seeding waits for the next start
             var now = DateTime.UtcNow;
             await SeedBooksAsync(db, now, log, ct);
+            await UpgradeBooksAsync(db, log, ct);
             if (await db.InvitationTemplates.AnyAsync(t => t.Kind == DesignKind.Invitation, ct))
             {
                 await AddPrintCodeAsync(db, log, ct);
@@ -196,6 +197,37 @@ public static class StarterDesignSeeder
         if (upgraded == 0) return;
         await db.SaveChangesAsync(ct);
         log.LogInformation("Updated {Count} starter invitation designs to the newest version", upgraded);
+    }
+
+    /// <summary>Earlier versions of the starter books (before Hindi and families).</summary>
+    private static readonly (string Key, string Html, string Css, string Script)[] OldBooks =
+    [
+        ("book-royal", "7f6903fd0aa6a6e5", "be0d0180c2b33e87", "0e2b0d57a96af27c"),
+        ("book-ivory", "dd5ef14d1761ea9a", "9f5c1fd07c41277a", "c11c88f11f9106bb"),
+    ];
+
+    /// <summary>Brings starter books nobody edited up to date. A book the admin changed keeps its own code.</summary>
+    private static async Task UpgradeBooksAsync(ApplicationDbContext db, ILogger log, CancellationToken ct)
+    {
+        var upgraded = 0;
+        foreach (var design in await db.InvitationTemplates.Where(t => t.Kind == DesignKind.ShagunBook).ToListAsync(ct))
+        {
+            var code = (Fingerprint(design.Html), Fingerprint(design.Css), Fingerprint(design.Script));
+            if (OldBooks.FirstOrDefault(o => (o.Html, o.Css, o.Script) == code).Key is { } key)
+            {
+                design.Html = Read(key, "book.html");
+                design.Css = Read(key, "style.css");
+                design.Script = Read(key, "script.ts");
+                design.CompiledScript = Read(key, "script.js");
+                upgraded++;
+            }
+            else if (Books.FirstOrDefault(s => s.Name == design.Name) is { } starter
+                     && Fingerprint(design.Html) != Fingerprint(Read(starter.Key, "book.html")))
+                log.LogInformation("{Design} was edited in the admin panel, so it keeps its own code. Use {{{{t.…}}}} texts and rows for Hindi and families", design.Name);
+        }
+        if (upgraded == 0) return;
+        await db.SaveChangesAsync(ct);
+        log.LogInformation("Updated {Count} starter Shagun books to the newest version", upgraded);
     }
 
     private static string Fingerprint(string code) =>

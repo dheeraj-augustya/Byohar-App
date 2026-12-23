@@ -85,6 +85,9 @@ namespace Byohar.Persistance.Contexts
         public DbSet<Guest> Guests { get; set; }
         public DbSet<Address> Addresses { get; set; }
         public DbSet<ShagunEntry> ShagunEntries { get; set; }
+        public DbSet<ShagunGift> ShagunGifts { get; set; }
+        public DbSet<GiftItem> GiftItems { get; set; }
+        public DbSet<GuestMember> GuestMembers { get; set; }
         public DbSet<Byohar.Domain.Entities.Gallery.GalleryPhoto> GalleryPhotos { get; set; }
         public DbSet<Byohar.Domain.Entities.Notifications.GuestNotification> GuestNotifications { get; set; }
         public DbSet<Byohar.Domain.Entities.Billing.Plan> Plans { get; set; }
@@ -107,7 +110,7 @@ namespace Byohar.Persistance.Contexts
         public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             foreach (var entry in ChangeTracker.Entries().Where(e =>
-                (e.Entity is Event or Guest or Address or ShagunEntry or Byohar.Domain.Entities.Gallery.GalleryPhoto or Byohar.Domain.Entities.Notifications.GuestNotification) &&
+                (e.Entity is Event or Guest or Address or ShagunEntry or ShagunGift or GiftItem or GuestMember or Byohar.Domain.Entities.Gallery.GalleryPhoto or Byohar.Domain.Entities.Notifications.GuestNotification) &&
                 (e.State == EntityState.Added || e.State == EntityState.Modified)))
             {
                 var tenantId = GetTenantId()
@@ -148,7 +151,7 @@ namespace Byohar.Persistance.Contexts
                 {
                     changedTenants.Add(tenant.Id);
                 }
-                else if (entry.Entity is Event or Guest or Address or ShagunEntry
+                else if (entry.Entity is Event or Guest or Address or ShagunEntry or ShagunGift or GiftItem or GuestMember
                          or Byohar.Domain.Entities.Gallery.GalleryPhoto
                          or Byohar.Domain.Entities.Notifications.GuestNotification)
                 {

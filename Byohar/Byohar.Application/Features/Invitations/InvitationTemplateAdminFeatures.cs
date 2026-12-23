@@ -108,7 +108,7 @@ public static class InvitationTemplateMapping
 
     /// <summary>The sample data a design of this kind is previewed and checked with.</summary>
     public static JsonElement SampleJson(DesignKind kind, CardTexts texts, CardLanguage language = CardLanguage.English) =>
-        kind == DesignKind.ShagunBook ? ShagunBookBuilder.Sample().ToJson() : InvitationModels.Sample(language: language, texts: texts).ToJson();
+        kind == DesignKind.ShagunBook ? ShagunBookBuilder.Sample(language: language).ToJson() : InvitationModels.Sample(language: language, texts: texts).ToJson();
 }
 
 // ─────────────────────────────── List / get ───────────────────────────────
@@ -213,7 +213,7 @@ public class PreviewInvitationDesignQueryHandler(IInvitationLinks links, IUnitOf
     {
         if (request.Kind == DesignKind.ShagunBook)
         {
-            var book = ShagunBookBuilder.Sample();
+            var book = ShagunBookBuilder.Sample(language: request.Language);
             var bookDesign = new InvitationDesign(request.Html ?? "", request.Css ?? "", request.CompiledScript ?? "", "", null);
             return Result<InvitationPreview>.Success(new InvitationPreview
             {

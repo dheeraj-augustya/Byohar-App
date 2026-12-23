@@ -1,5 +1,10 @@
 using System.Globalization;
 using System.Text.Json;
+using Byohar.Application.Extensions;
+using Byohar.Application.Features.Invitations;
+using Byohar.Application.Features.Shagun;
+using Byohar.Domain.Entities.Invitations;
+using Byohar.Domain.Entities.Shagun;
 
 namespace Byohar.Application.Features.ShagunBook;
 
@@ -16,7 +21,7 @@ public sealed class ShagunBookModel
     /// <summary>Ceremonies that received shagun, in date order.</summary>
     public List<BookCeremony> Ceremonies { get; init; } = new();
 
-    /// <summary>Every blessing, oldest first, numbered from 1.</summary>
+    /// <summary>Every blessing, numbered from 1: families in the order they first gave, each family's together.</summary>
     public List<BookEntry> Entries { get; init; } = new();
 
     /// <summary>
@@ -28,7 +33,7 @@ public sealed class ShagunBookModel
     /// <summary>Entries with a gift, for the gift register.</summary>
     public List<BookEntry> GiftEntries { get; init; } = new();
 
-    /// <summary>The five largest cash blessings.</summary>
+    /// <summary>The five families who gave the most cash, each with its total.</summary>
     public List<BookEntry> Top { get; init; } = new();
 
     /// <summary>Blessings grouped by relation ("Mama ji", "Friends"…), largest first.</summary>
@@ -39,6 +44,14 @@ public sealed class ShagunBookModel
     public bool HasCeremonies => Ceremonies.Count > 0;
     public bool HasRelations => Relations.Count > 0;
     public bool HasEntries => Entries.Count > 0;
+
+    /// <summary>"en" or "hi": the language of every text in this model.</summary>
+    public string Language { get; init; } = "en";
+    public bool IsHindi => Language == "hi";
+    public bool IsEnglish => !IsHindi;
+
+    /// <summary>The book's own words in its language, for <c>{{t.families}}</c> (Assets/book-texts.json).</summary>
+    public Dictionary<string, string> T { get; init; } = new();
 
     /// <summary>True on design previews (sample families, not real blessings).</summary>
     public bool IsSample { get; init; }
@@ -103,7 +116,14 @@ public sealed class BookEntry
     /// <summary>1, 2, 3… in the order received.</summary>
     public int No { get; init; }
 
+    /// <summary>The number in the family-grouped ledger: "1", or "1.2" for the family's second entry.</summary>
+    public string Ref { get; init; } = string.Empty;
+
+    /// <summary>The main guest, under whom the family is recorded.</summary>
     public string Name { get; init; } = string.Empty;
+
+    /// <summary>"by Ramesh (son)" when someone else of the family gave it.</summary>
+    public string? By { get; init; }
     public string Initials { get; init; } = string.Empty;
     public string? Relation { get; init; }
     public string? City { get; init; }
@@ -134,6 +154,12 @@ public sealed class BookLedgerPage
     public bool IsLast { get; init; }
     public List<BookEntry> Entries { get; init; } = new();
 
+    /// <summary>
+    /// The page grouped by family, at most <see cref="ShagunBookBuilder.RowsPerPage"/> rows: a family that gave
+    /// once is one row; one that gave more has a heading row (<c>isFamily</c>) and a row for each blessing (<c>isChild</c>).
+    /// </summary>
+    public List<BookRow> Rows { get; init; } = new();
+
     /// <summary>Cash on this page.</summary>
     public string PageTotalText { get; init; } = "₹0";
 
@@ -142,6 +168,27 @@ public sealed class BookLedgerPage
 
     /// <summary>Running total at the end of this page.</summary>
     public string CarriedForwardText { get; init; } = "₹0";
+}
+
+public sealed class BookRow
+{
+    /// <summary>"1", "1.1", "1.2", "2"…</summary>
+    public string No { get; init; } = string.Empty;
+    public bool IsFamily { get; init; }
+    public bool IsChild { get; init; }
+    public string Name { get; init; } = string.Empty;
+
+    /// <summary>Relation, city and who handed it over, in one line.</summary>
+    public string? Detail { get; init; }
+    public string? Ceremony { get; init; }
+    public string? DateText { get; init; }
+    public string? Gifts { get; init; }
+
+    /// <summary>Empty on a heading row, so the column adds up to the page total.</summary>
+    public string? CashText { get; init; }
+
+    /// <summary>Only on a heading row: everything the family gave.</summary>
+    public string? FamilyTotalText { get; init; }
 }
 
 public sealed class BookGroup
@@ -154,10 +201,35 @@ public sealed class BookGroup
 
 /// <summary>One blessing as stored, before it is shaped for the book.</summary>
 public sealed record BookSource(string Name, string? Relation, string? City, string? Mobile, string? Ceremony,
-    decimal Cash, string? Gifts, string? Notes, DateTime ReceivedOnUtc);
+    decimal Cash, string? Gifts, string? Notes, DateTime ReceivedOnUtc)
+{
+    /// <summary>The main guest's id; entries of the same family are shown together. Null = by name.</summary>
+    public Guid? Family { get; init; }
+    public string? NameHi { get; init; }
+
+    /// <summary>Who of the family gave it; null = the main guest.</summary>
+    public string? Giver { get; init; }
+    public string? GiverHi { get; init; }
+    public MemberRelation? GiverRelation { get; init; }
+    public string? CeremonyHi { get; init; }
+    public string? GiftsHi { get; init; }
+    public string? NotesHi { get; init; }
+}
 
 /// <summary>A ceremony as stored.</summary>
-public sealed record BookCeremonySource(string Title, DateTime Date, string? Location);
+public sealed record BookCeremonySource(string Title, DateTime Date, string? Location, string? TitleHi = null, string? LocationHi = null);
+
+/// <summary>The words printed in the book, in both languages.</summary>
+public static class BookTexts
+{
+    private sealed record Line(string Key, string English, string Hindi);
+
+    private static readonly List<Line> Lines =
+        JsonSerializer.Deserialize<List<Line>>(InvitationDocument.Asset("book-texts.json"), JsonSerializerOptions.Web)!;
+
+    public static Dictionary<string, string> In(CardLanguage language) =>
+        Lines.ToDictionary(l => l.Key, l => language == CardLanguage.Hindi ? l.Hindi : l.English);
+}
 
 public static class ShagunBookBuilder
 {
@@ -172,47 +244,139 @@ public static class ShagunBookBuilder
         return "₹" + amount.ToString(whole ? "#,##,##0" : "#,##,##0.00", India);
     }
 
-    public static ShagunBookModel Build(string weddingName, IReadOnlyList<BookSource> sources,
-        IReadOnlyList<BookCeremonySource> ceremonies, DateTime nowIndia, bool isSample = false)
+    private sealed record Family(int No, List<BookSource> Gave)
     {
-        var ordered = sources.OrderBy(s => s.ReceivedOnUtc).ToList();
-        var entries = ordered.Select((s, i) => Entry(s, i + 1, 0)).ToList();
-        var total = ordered.Sum(s => s.Cash);
+        public decimal Cash => Gave.Sum(s => s.Cash);
+        public string Ref(int i) => Gave.Count == 1 ? $"{No}" : $"{No}.{i + 1}";
+    }
 
-        var top = entries.Where(e => e.HasCash).OrderByDescending(e => e.Cash).ThenBy(e => e.No).Take(5)
-            .Select((e, i) => Entry(ordered[e.No - 1], e.No, i + 1)).ToList();
+    public static ShagunBookModel Build(string weddingName, IReadOnlyList<BookSource> sources,
+        IReadOnlyList<BookCeremonySource> ceremonies, DateTime nowIndia, bool isSample = false,
+        CardLanguage language = CardLanguage.English)
+    {
+        var hindi = language == CardLanguage.Hindi;
+        var t = BookTexts.In(language);
+        string Day(DateTime d) => $"{d.Day} {CardDates.Month(d, language)} {d.Year}";
+        string? Text(string? value, string? valueHi) => Clean(ShagunRules.NameIn(value, valueHi, hindi));
+
+        var families = sources.OrderBy(s => s.ReceivedOnUtc)
+            .GroupBy(s => s.Family?.ToString() ?? s.Name.Trim().ToLowerInvariant())
+            .Select((g, i) => new Family(i + 1, g.ToList())).ToList();
+        var ordered = families.SelectMany(f => f.Gave.Select((s, i) => (Family: f, Source: s, Ref: f.Ref(i)))).ToList();
+        var total = sources.Sum(s => s.Cash);
+
+        string? By(BookSource s)
+        {
+            if (Text(s.Giver, s.GiverHi) is not { } giver) return null;
+            var relation = s.GiverRelation is { } r and not MemberRelation.Other ? $" ({t[Key(r)]})" : "";
+            return string.Format(CultureInfo.InvariantCulture, t["by"], giver + relation);
+        }
+
+        BookEntry Entry(BookSource s, int no, string reference, int rank = 0, decimal? cash = null)
+        {
+            var name = Text(s.Name, s.NameHi) ?? t["guest"];
+            var amount = cash ?? s.Cash;
+            return new BookEntry
+            {
+                No = no,
+                Ref = reference,
+                Name = name,
+                By = By(s),
+                Initials = Initials(name),
+                Relation = Text(s.Relation, null),
+                City = Text(s.City, null),
+                Mobile = Clean(s.Mobile),
+                Ceremony = Text(s.Ceremony, s.CeremonyHi),
+                Cash = amount,
+                CashText = amount > 0 ? Rupees(amount) : "—",
+                Gifts = Text(s.Gifts, s.GiftsHi),
+                Notes = Text(s.Notes, s.NotesHi),
+                DateText = ShortDay(s.ReceivedOnUtc.AddMinutes(330), language),
+                Rank = rank,
+            };
+        }
+
+        var entries = ordered.Select((o, i) => Entry(o.Source, i + 1, o.Ref)).ToList();
+
+        // Rows, then pages: a family's heading never stands alone at the foot of a page.
+        var pageRows = new List<List<(BookRow Row, BookEntry? Entry)>>();
+        void Put(BookRow row, BookEntry? entry, int needs)
+        {
+            if (pageRows.Count == 0 || pageRows[^1].Count + needs > RowsPerPage) pageRows.Add([]);
+            pageRows[^1].Add((row, entry));
+        }
+        var at = 0;
+        foreach (var family in families)
+        {
+            var first = entries[at];
+            var about = Join(first.Relation, first.City);
+            var several = family.Gave.Count > 1;
+            if (several)
+                Put(new BookRow { No = $"{family.No}", IsFamily = true, Name = first.Name, Detail = about, FamilyTotalText = Rupees(family.Cash) }, null, 2);
+            foreach (var source in family.Gave)
+            {
+                var e = entries[at++];
+                var giver = Text(source.Giver, source.GiverHi);
+                Put(new BookRow
+                {
+                    No = e.Ref,
+                    IsChild = several,
+                    Name = several ? giver ?? e.Name : e.Name,
+                    Detail = !several ? Join(e.By, about) : giver == null ? t["mainGuest"] : t[Key(source.GiverRelation ?? MemberRelation.Other)],
+                    Ceremony = e.Ceremony,
+                    DateText = e.DateText,
+                    Gifts = e.Gifts,
+                    CashText = e.CashText,
+                }, e, 1);
+            }
+        }
 
         var pages = new List<BookLedgerPage>();
         decimal running = 0;
-        var chunks = entries.Chunk(RowsPerPage).ToList();
-        for (var p = 0; p < chunks.Count; p++)
+        for (var p = 0; p < pageRows.Count; p++)
         {
             var before = running;
-            var pageTotal = chunks[p].Sum(e => e.Cash);
+            var onPage = pageRows[p].Select(r => r.Entry).OfType<BookEntry>().ToList();
+            var pageTotal = onPage.Sum(e => e.Cash);
             running += pageTotal;
             pages.Add(new BookLedgerPage
             {
                 Page = p + 1,
                 IsFirst = p == 0,
-                IsLast = p == chunks.Count - 1,
-                Entries = chunks[p].ToList(),
+                IsLast = p == pageRows.Count - 1,
+                Entries = onPage,
+                Rows = pageRows[p].Select(r => r.Row).ToList(),
                 PageTotalText = Rupees(pageTotal),
                 BroughtForwardText = p == 0 ? string.Empty : Rupees(before),
                 CarriedForwardText = Rupees(running),
             });
         }
 
+        var top = families.Where(f => f.Cash > 0).OrderByDescending(f => f.Cash).ThenBy(f => f.No).Take(5)
+            .Select((f, i) =>
+            {
+                var gifts = string.Join(", ", f.Gave.Select(s => Text(s.Gifts, s.GiftsHi)).OfType<string>());
+                var one = f.Gave.Count == 1;
+                return Entry(f.Gave[0] with
+                {
+                    Gifts = gifts, GiftsHi = gifts,
+                    Giver = one ? f.Gave[0].Giver : null, GiverHi = one ? f.Gave[0].GiverHi : null,
+                }, f.No, $"{f.No}", i + 1, f.Cash);
+            }).ToList();
+
         var orderedCeremonies = ceremonies.OrderBy(c => c.Date).ToList();
+        string CeremonyName(BookCeremonySource c) => Text(c.Title, c.TitleHi) ?? string.Empty;
         var bookCeremonies = orderedCeremonies
             .Select(c =>
             {
-                var mine = ordered.Where(s => string.Equals(s.Ceremony, c.Title, StringComparison.OrdinalIgnoreCase)).ToList();
+                var mine = sources.Where(s => string.Equals(s.Ceremony, c.Title, StringComparison.OrdinalIgnoreCase)).ToList();
                 var cash = mine.Sum(s => s.Cash);
                 return new BookCeremony
                 {
-                    Title = c.Title,
-                    DateText = c.Date.ToString("d MMMM yyyy", India),
-                    Location = string.IsNullOrWhiteSpace(c.Location) ? null : c.Location.Trim(),
+                    Title = CeremonyName(c),
+                    DateText = Day(c.Date),
+                    // A venue is a proper name, often in English: only the owner's own Hindi is used.
+                    Location = (hindi ? Clean(c.LocationHi) : null) ?? Clean(c.Location),
                     Entries = mine.Count,
                     Cash = cash,
                     CashText = Rupees(cash),
@@ -222,37 +386,39 @@ public static class ShagunBookBuilder
             .Where(c => c.Entries > 0)
             .ToList();
 
-        var relations = ordered
-            .GroupBy(s => string.IsNullOrWhiteSpace(s.Relation) ? "Other blessings" : Title(s.Relation!))
+        var relations = sources
+            .GroupBy(s => Text(s.Relation, null) is { } r ? Title(r) : t["otherBlessings"])
             .Select(g => (Name: g.Key, Count: g.Count(), Cash: g.Sum(s => s.Cash)))
             .OrderByDescending(g => g.Cash).ThenByDescending(g => g.Count)
             .Take(8)
             .Select(g => new BookGroup { Name = g.Name, Entries = g.Count, CashText = Rupees(g.Cash), Share = Share(g.Cash, total) })
             .ToList();
 
-        var withCash = entries.Where(e => e.HasCash).ToList();
+        var withCash = families.Where(f => f.Cash > 0).ToList();
         var mainDay = orderedCeremonies.LastOrDefault();
         return new ShagunBookModel
         {
+            Language = hindi ? "hi" : "en",
+            T = t,
             Wedding = new BookWedding
             {
                 Name = weddingName,
-                DateText = mainDay == null ? string.Empty : mainDay.Date.ToString("d MMMM yyyy", India),
+                DateText = mainDay == null ? string.Empty : Day(mainDay.Date),
                 Year = (mainDay?.Date ?? nowIndia).Year.ToString(CultureInfo.InvariantCulture),
-                CeremoniesText = string.Join(" · ", orderedCeremonies.Select(c => c.Title)),
-                PreparedOn = nowIndia.ToString("d MMMM yyyy", India),
+                CeremoniesText = string.Join(" · ", orderedCeremonies.Select(CeremonyName)),
+                PreparedOn = Day(nowIndia),
             },
             Totals = new BookTotals
             {
                 Cash = total,
                 CashText = Rupees(total),
-                CashWords = RupeesInWords(total),
+                CashWords = RupeesInWords(total, language),
                 Entries = entries.Count,
-                Families = ordered.Select(s => s.Name.Trim().ToLowerInvariant()).Distinct().Count(),
+                Families = families.Count,
                 Gifts = entries.Count(e => e.Gifts != null),
                 Pages = pages.Count,
                 AverageText = Rupees(withCash.Count == 0 ? 0 : Math.Round(total / withCash.Count, 0)),
-                HighestText = Rupees(withCash.Count == 0 ? 0 : withCash.Max(e => e.Cash)),
+                HighestText = Rupees(withCash.Count == 0 ? 0 : withCash.Max(f => f.Cash)),
             },
             Ceremonies = bookCeremonies,
             Entries = entries,
@@ -264,26 +430,11 @@ public static class ShagunBookBuilder
         };
     }
 
-    private static BookEntry Entry(BookSource s, int no, int rank)
-    {
-        var name = s.Name.Trim();
-        return new BookEntry
-        {
-            No = no,
-            Name = name,
-            Initials = Initials(name),
-            Relation = Clean(s.Relation),
-            City = Clean(s.City),
-            Mobile = Clean(s.Mobile),
-            Ceremony = Clean(s.Ceremony),
-            Cash = s.Cash,
-            CashText = s.Cash > 0 ? Rupees(s.Cash) : "—",
-            Gifts = Clean(s.Gifts),
-            Notes = Clean(s.Notes),
-            DateText = s.ReceivedOnUtc.AddMinutes(330).ToString("d MMM yyyy", India),
-            Rank = rank,
-        };
-    }
+    private static string ShortDay(DateTime day, CardLanguage language) => $"{day.Day} {CardDates.MonthShort(day, language)} {day.Year}";
+
+    private static string Key(MemberRelation relation) => relation.ToString().ToLowerInvariant();
+
+    private static string? Join(params string?[] parts) => Clean(string.Join(" · ", parts.Where(p => p != null)));
 
     private static int Share(decimal part, decimal total) =>
         total <= 0 ? 0 : (int)Math.Round(part * 100 / total, MidpointRounding.AwayFromZero);
@@ -316,8 +467,9 @@ public static class ShagunBookBuilder
         ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
 
     /// <summary>"One Lakh Eleven Thousand One Hundred Rupees Only", as written on a cheque.</summary>
-    public static string RupeesInWords(decimal amount)
+    public static string RupeesInWords(decimal amount, CardLanguage language = CardLanguage.English)
     {
+        if (language == CardLanguage.Hindi) return RupeesInHindi(Math.Abs(amount));
         var rupees = (long)decimal.Truncate(Math.Abs(amount));
         var paise = (int)Math.Round((Math.Abs(amount) - rupees) * 100);
         var words = rupees == 0 ? "Zero" : Words(rupees);
@@ -350,10 +502,33 @@ public static class ShagunBookBuilder
     private static string Below100(int n) =>
         n < 20 ? Ones[n] : Tens[n / 10] + (n % 10 > 0 ? "-" + Ones[n % 10] : "");
 
+    private static readonly string[] HindiNumbers = (
+        "शून्य एक दो तीन चार पाँच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस " +
+        "बीस इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस तीस इकतीस बत्तीस तैंतीस चौंतीस पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस " +
+        "चालीस इकतालीस बयालीस तैंतालीस चवालीस पैंतालीस छियालीस सैंतालीस अड़तालीस उनचास पचास इक्यावन बावन तिरपन चौवन पचपन छप्पन सत्तावन अट्ठावन उनसठ " +
+        "साठ इकसठ बासठ तिरसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उन्यासी " +
+        "अस्सी इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी नब्बे इक्यानवे बानवे तिरानवे चौरानवे पंचानवे छियानवे सत्तानवे अट्ठानवे निन्यानवे").Split(' ');
+
+    /// <summary>"एक लाख ग्यारह हज़ार एक सौ रुपये मात्र".</summary>
+    private static string RupeesInHindi(decimal amount)
+    {
+        var rupees = (long)decimal.Truncate(amount);
+        var paise = (int)Math.Round((amount - rupees) * 100);
+        return $"{HindiWords(rupees)} {(rupees == 1 ? "रुपया" : "रुपये")}{(paise > 0 ? $" और {HindiNumbers[paise]} पैसे" : "")} मात्र";
+    }
+
+    private static string HindiWords(long n)
+    {
+        if (n < 100) return HindiNumbers[n];
+        foreach (var (size, unit) in new[] { (10_000_000L, "करोड़"), (100_000L, "लाख"), (1_000L, "हज़ार"), (100L, "सौ") })
+            if (n >= size) return $"{HindiWords(n / size)} {unit}{(n % size > 0 ? " " + HindiWords(n % size) : "")}";
+        return HindiNumbers[0];
+    }
+
     // ───────────── Preview data ─────────────
 
-    /// <summary>A believable book for design previews: 26 blessings over four ceremonies.</summary>
-    public static ShagunBookModel Sample(string? weddingName = null)
+    /// <summary>A believable book for design previews: 28 blessings of 26 families over four ceremonies.</summary>
+    public static ShagunBookModel Sample(string? weddingName = null, CardLanguage language = CardLanguage.English)
     {
         var start = DateTime.UtcNow.Date.AddDays(-20);
         BookCeremonySource[] ceremonies =
@@ -390,12 +565,21 @@ public static class ShagunBookBuilder
             ("Mahesh Purohit", "Pandit ji", "Jaipur", 1100, null, 2),
             ("Lata Singhania", "Mausi", "Kolkata", 21000, "Diamond pendant", 2),
             ("Arjun Reddy", "College friends", "Hyderabad", 5100, null, 3),
-            ("Kishore Lal Sethi", "Dada ji's friend", "Jaipur", 11000, null, 2),
+            ("Kishore Lal Sethi", "Tau ji", "Jaipur", 11000, null, 2),
         ];
         var sources = rows.Select((r, i) => new BookSource(r.name, r.relation, r.city, null,
             ceremonies[r.day].Title, r.cash, r.gifts, null, ceremonies[r.day].Date.AddHours(6 + i % 9).AddMinutes(i * 7)))
             .ToList();
-        return Build(string.IsNullOrWhiteSpace(weddingName) ? "Aarav & Ananya" : weddingName, sources, ceremonies,
-            DateTime.UtcNow.AddMinutes(330), isSample: true);
+        // One family that gave three times: the main guest, his son and his daughter.
+        var family = sources[0];
+        sources.Add(family with { Cash = 2100, Gifts = null, Giver = "Rohan", GiverRelation = MemberRelation.Son });
+        sources.Add(family with
+        {
+            Cash = 1100, Gifts = "Silver glass", Giver = "Neha", GiverRelation = MemberRelation.Daughter,
+            Ceremony = "Reception", ReceivedOnUtc = start.AddDays(3).AddHours(14),
+        });
+        var name = string.IsNullOrWhiteSpace(weddingName) ? "Aarav & Ananya" : weddingName;
+        return Build(ShagunRules.NameIn(name, null, language == CardLanguage.Hindi), sources, ceremonies,
+            DateTime.UtcNow.AddMinutes(330), isSample: true, language);
     }
 }

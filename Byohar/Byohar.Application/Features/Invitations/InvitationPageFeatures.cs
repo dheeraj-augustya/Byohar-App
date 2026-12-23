@@ -70,7 +70,7 @@ public class InvitationPageQueryHandler :
                 && await InviteLookups.ResolveInvite(_uow, _tenant, request.InviteCode, ct) is { } owner)
                 weddingName = owner.Name;
             return Html(Byohar.Application.Features.ShagunBook.ShagunBookDocument.Page(template.ToDesign(),
-                Byohar.Application.Features.ShagunBook.ShagunBookBuilder.Sample(weddingName)));
+                Byohar.Application.Features.ShagunBook.ShagunBookBuilder.Sample(weddingName, request.Language ?? CardLanguage.English)));
         }
         List<Event>? events = null;
         string? hostFamily = null, contact = null, sealText = null;

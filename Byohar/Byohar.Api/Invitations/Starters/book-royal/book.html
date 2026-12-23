@@ -52,15 +52,15 @@
       </div>
       <p class="monogram" aria-hidden="true"><b data-m1></b><i data-amp>&amp;</i><b data-m2></b></p>
 
-      <h1 class="foil title">Shagun Bahi</h1>
-      <p class="subtitle">The Book of Blessings</p>
+      <h1 class="foil title">{{t.bookTitle}}</h1>
+      <p class="subtitle">{{t.bookSubtitle}}</p>
       <div class="rule"><span></span><i>✦</i><span></span></div>
       <p class="couple foil">{{wedding.name}}</p>
       {{#wedding.dateText}}<p class="date">{{wedding.dateText}}</p>{{/wedding.dateText}}
       {{#wedding.ceremoniesText}}<p class="ceremonies">{{wedding.ceremoniesText}}</p>{{/wedding.ceremoniesText}}
 
-      <p class="cover-foot">Samvat of joy · {{wedding.year}}</p>
-      {{#isSample}}<p class="sample-ribbon">Preview with sample blessings</p>{{/isSample}}
+      <p class="cover-foot">{{t.samvat}} · {{wedding.year}}</p>
+      {{#isSample}}<p class="sample-ribbon">{{t.sampleRibbon}}</p>{{/isSample}}
     </div>
   </section>
 
@@ -69,47 +69,47 @@
     <header class="page-head">
       <span lang="hi">शुभ</span>
       <div>
-        <p class="kicker" lang="hi">आशीर्वाद सार</p>
-        <h2>Summary of Blessings</h2>
+        {{#isEnglish}}<p class="kicker" lang="hi">आशीर्वाद सार</p>{{/isEnglish}}
+        <h2>{{t.summary}}</h2>
       </div>
       <span lang="hi">लाभ</span>
     </header>
 
     <div class="grand">
-      <p class="label">Total Shagun Received</p>
+      <p class="label">{{t.totalReceived}}</p>
       <p class="amount" data-count="{{totals.cash}}">{{totals.cashText}}</p>
       <p class="words">{{totals.cashWords}}</p>
     </div>
 
     <div class="stats">
-      <div><b>{{totals.entries}}</b><span>Blessings</span></div>
-      <div><b>{{totals.families}}</b><span>Families</span></div>
-      <div><b>{{totals.gifts}}</b><span>Gifts</span></div>
-      <div><b>{{totals.highestText}}</b><span>Highest</span></div>
-      <div><b>{{totals.averageText}}</b><span>Average</span></div>
+      <div><b>{{totals.entries}}</b><span>{{t.blessings}}</span></div>
+      <div><b>{{totals.families}}</b><span>{{t.families}}</span></div>
+      <div><b>{{totals.gifts}}</b><span>{{t.gifts}}</span></div>
+      <div><b>{{totals.highestText}}</b><span>{{t.highest}}</span></div>
+      <div><b>{{totals.averageText}}</b><span>{{t.average}}</span></div>
     </div>
 
     {{#hasCeremonies}}
-    <h3 class="section-title">By Ceremony</h3>
+    <h3 class="section-title">{{t.byCeremony}}</h3>
     <ol class="bars">
       {{#ceremonies}}
       <li>
         <div class="bar-head"><strong>{{title}}</strong><em>{{dateText}}{{#location}} · {{location}}{{/location}}</em><b>{{cashText}}</b></div>
         <div class="bar"><span style="--w:{{share}}%"></span></div>
-        <small>{{entries}} blessings · {{share}}% of all shagun</small>
+        <small>{{entries}} {{t.blessings}} · {{share}}% {{t.ofAll}}</small>
       </li>
       {{/ceremonies}}
     </ol>
     {{/hasCeremonies}}
 
     {{#hasRelations}}
-    <h3 class="section-title">By Relation</h3>
+    <h3 class="section-title">{{t.byRelation}}</h3>
     <ul class="relations">
       {{#relations}}<li><span>{{name}}</span><i></i><b>{{cashText}}</b><small>{{entries}}</small></li>{{/relations}}
     </ul>
     {{/hasRelations}}
 
-    <footer class="folio"><span>{{wedding.name}}</span><span>Prepared on {{wedding.preparedOn}}</span></footer>
+    <footer class="folio"><span>{{wedding.name}}</span><span>{{t.preparedOn}} {{wedding.preparedOn}}</span></footer>
   </section>
 
   <!-- ═══════════════ Most generous ═══════════════ -->
@@ -118,25 +118,25 @@
     <header class="page-head">
       <span lang="hi">शुभ</span>
       <div>
-        <p class="kicker" lang="hi">प्रथम आशीर्वाद</p>
-        <h2>Most Generous Blessings</h2>
+        {{#isEnglish}}<p class="kicker" lang="hi">प्रथम आशीर्वाद</p>{{/isEnglish}}
+        <h2>{{t.mostGenerous}}</h2>
       </div>
       <span lang="hi">लाभ</span>
     </header>
-    <p class="quote"><span lang="hi">“आशीर्वाद ही सबसे बड़ा शगुन है।”</span><br><em>A blessing is the greatest shagun of all.</em></p>
+    <p class="quote"><span lang="hi">“आशीर्वाद ही सबसे बड़ा शगुन है।”</span>{{#isEnglish}}<br><em>{{t.quote}}</em>{{/isEnglish}}</p>
 
     <ol class="podium">
       {{#top}}
       <li>
         <span class="medal">{{rank}}</span>
-        <div class="who"><strong>{{name}}</strong><em>{{#relation}}{{relation}}{{/relation}}{{#city}} · {{city}}{{/city}}</em>{{#gifts}}<small>with {{gifts}}</small>{{/gifts}}</div>
+        <div class="who"><strong>{{name}}</strong><em>{{#relation}}{{relation}}{{/relation}}{{#city}} · {{city}}{{/city}}</em>{{#gifts}}<small>{{t.withGift}} {{gifts}}</small>{{/gifts}}</div>
         <b class="sum">{{cashText}}</b>
       </li>
       {{/top}}
     </ol>
 
-    <div class="seal" aria-hidden="true"><span>Shagun</span><b>{{wedding.year}}</b></div>
-    <footer class="folio"><span>{{wedding.name}}</span><span>With gratitude</span></footer>
+    <div class="seal" aria-hidden="true"><span>{{t.shagunWord}}</span><b>{{wedding.year}}</b></div>
+    <footer class="folio"><span>{{wedding.name}}</span><span>{{t.withGratitude}}</span></footer>
   </section>
   {{/hasTop}}
 
@@ -147,33 +147,34 @@
       <p class="invocation small" lang="hi">॥ श्री ॥</p>
       <div class="ledger-title">
         <span lang="hi">शुभ</span>
-        <h2>Shagun Bahi</h2>
+        <h2>{{t.bookTitle}}</h2>
         <span lang="hi">लाभ</span>
       </div>
-      <p class="ledger-sub">{{wedding.name}} · Patra {{page}} of {{totals.pages}}</p>
+      <p class="ledger-sub">{{wedding.name}} · {{t.page}} {{page}} {{t.of}} {{totals.pages}}</p>
     </header>
 
-    <div class="cols"><span>No.</span><span>Name &amp; Relation</span><span>Ceremony</span><span>Gift</span><span class="r">Shagun ₹</span></div>
-    {{#broughtForwardText}}<div class="carry top"><span>Brought forward</span><b>{{broughtForwardText}}</b></div>{{/broughtForwardText}}
+    <div class="cols"><span>{{t.no}}</span><span>{{t.nameRelation}}</span><span>{{t.ceremony}}</span><span>{{t.gift}}</span><span class="r">{{t.shagunRs}}</span></div>
+    {{#broughtForwardText}}<div class="carry top"><span>{{t.broughtForward}}</span><b>{{broughtForwardText}}</b></div>{{/broughtForwardText}}
 
     <div class="lines">
-      {{#entries}}
-      <div class="line">
+      {{#rows}}
+      <div class="line{{#isFamily}} family{{/isFamily}}{{#isChild}} child{{/isChild}}">
         <span class="no">{{no}}</span>
-        <span class="who"><strong>{{name}}</strong><em>{{#relation}}{{relation}}{{/relation}}{{#city}} · {{city}}{{/city}}</em></span>
-        <span class="cer"><strong>{{ceremony}}</strong><em>{{dateText}}</em></span>
-        <span class="gift">{{gifts}}</span>
+        <span class="who"><strong>{{name}}</strong><em>{{detail}}</em></span>
+        {{#isFamily}}<span class="fam">{{t.familyTotal}} <b>{{familyTotalText}}</b></span>{{/isFamily}}
+        {{^isFamily}}<span class="cer"><strong>{{ceremony}}</strong><em>{{dateText}}</em></span>
+        <span class="gift">{{gifts}}</span>{{/isFamily}}
         <span class="amt">{{cashText}}</span>
       </div>
-      {{/entries}}
+      {{/rows}}
     </div>
 
-    <div class="carry"><span>Total of this patra</span><b>{{pageTotalText}}</b></div>
+    <div class="carry"><span>{{t.pageTotal}}</span><b>{{pageTotalText}}</b></div>
     <div class="carry strong">
-      <span>{{#isLast}}Grand total of all blessings{{/isLast}}{{^isLast}}Carried forward{{/isLast}}</span>
+      <span>{{#isLast}}{{t.grandTotal}}{{/isLast}}{{^isLast}}{{t.carriedForward}}{{/isLast}}</span>
       <b>{{carriedForwardText}}</b>
     </div>
-    <footer class="folio"><span lang="hi">॥ शुभ लाभ ॥</span><span>Patra {{page}}</span></footer>
+    <footer class="folio"><span lang="hi">॥ शुभ लाभ ॥</span><span>{{t.page}} {{page}}</span></footer>
   </section>
   {{/ledgerPages}}
 
@@ -181,9 +182,9 @@
   <section class="sheet parchment ledger empty" aria-label="Ledger">
     <header class="ledger-head">
       <p class="invocation small" lang="hi">॥ श्री ॥</p>
-      <div class="ledger-title"><span lang="hi">शुभ</span><h2>Shagun Bahi</h2><span lang="hi">लाभ</span></div>
+      <div class="ledger-title"><span lang="hi">शुभ</span><h2>{{t.bookTitle}}</h2><span lang="hi">लाभ</span></div>
     </header>
-    <p class="empty-note">The first blessings will be written here as soon as they are recorded in Shagun.</p>
+    <p class="empty-note">{{t.emptyNote}}</p>
   </section>
   {{/hasEntries}}
 
@@ -193,14 +194,14 @@
     <header class="page-head">
       <span lang="hi">शुभ</span>
       <div>
-        <p class="kicker" lang="hi">उपहार सूची</p>
-        <h2>Register of Gifts</h2>
+        {{#isEnglish}}<p class="kicker" lang="hi">उपहार सूची</p>{{/isEnglish}}
+        <h2>{{t.giftRegister}}</h2>
       </div>
       <span lang="hi">लाभ</span>
     </header>
     <ol class="gift-list">
       {{#giftEntries}}
-      <li><span class="no">{{no}}</span><div><strong>{{gifts}}</strong><em>from {{name}}{{#relation}} · {{relation}}{{/relation}}</em></div><time>{{dateText}}</time></li>
+      <li><span class="no">{{ref}}</span><div><strong>{{gifts}}</strong><em>{{t.from}} {{name}}{{#by}} · {{by}}{{/by}}{{#relation}} · {{relation}}{{/relation}}</em></div><time>{{dateText}}</time></li>
       {{/giftEntries}}
     </ol>
   </section>
@@ -214,15 +215,15 @@
       <svg class="corner bl" viewBox="0 0 120 120"><use href="#rb-corner"/></svg>
       <svg class="corner br" viewBox="0 0 120 120"><use href="#rb-corner"/></svg>
       <p class="invocation" lang="hi">॥ शुभमस्तु ॥</p>
-      <h2 class="foil thanks">Dhanyavaad</h2>
+      <h2 class="foil thanks">{{t.thanks}}</h2>
       <div class="rule"><span></span><i>✦</i><span></span></div>
       <p class="letter">
-        Every name in this book travelled with love to bless <strong>{{wedding.name}}</strong>.
-        {{totals.families}} families, {{totals.entries}} blessings and countless prayers —
-        each one remembered here, with folded hands and full hearts.
+        {{t.letterStart}} <strong>{{wedding.name}}</strong><br>
+        {{totals.families}} {{t.families}} · {{totals.entries}} {{t.blessings}}<br>
+        {{t.letterEnd}}
       </p>
-      <div class="signs"><span>On behalf of the family</span><span>With love &amp; gratitude</span></div>
-      <p class="cover-foot">Prepared on {{wedding.preparedOn}} · Shagun</p>
+      <div class="signs"><span>{{t.onBehalf}}</span><span>{{t.withLove}}</span></div>
+      <p class="cover-foot">{{t.preparedOn}} {{wedding.preparedOn}} · {{t.shagunWord}}</p>
     </div>
   </section>
 </main>

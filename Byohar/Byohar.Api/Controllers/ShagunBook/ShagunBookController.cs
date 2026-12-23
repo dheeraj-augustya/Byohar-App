@@ -2,6 +2,7 @@ using System.Net;
 using Byohar.Api.Services.ShagunBook;
 using Byohar.Application.Features.ShagunBook;
 using Byohar.Application.Interfaces.User;
+using Byohar.Domain.Entities.Invitations;
 using Byohar.Shared.Wrapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -41,7 +42,7 @@ public class ShagunBookController : ControllerBase
     [HttpPost("link")]
     public async Task<IActionResult> Link([FromBody] BookLinkRequest body, CancellationToken ct) =>
         Ok(_tenant.TenantId is { } t
-            ? await _books.LinkAsync(t, body.TemplateId, ApiBase, ct)
+            ? await _books.LinkAsync(t, body.TemplateId, body.Language, ApiBase, ct)
             : Result<string>.Fail("Wedding not found."));
 
     /// <summary>The book itself. No login: the signed, expiring link is the access.</summary>
@@ -49,9 +50,10 @@ public class ShagunBookController : ControllerBase
     [AllowAnonymous]
     [EnableRateLimiting("public")]
     [ApiExplorerSettings(IgnoreApi = true)]
-    public async Task<ContentResult> Book(string token, CancellationToken ct)
+    public async Task<ContentResult> Book(string token, [FromQuery] string? lang, CancellationToken ct)
     {
-        var html = await _books.PageAsync(token, ct);
+        CardLanguage? language = lang switch { "hi" => CardLanguage.Hindi, "en" => CardLanguage.English, _ => null };
+        var html = await _books.PageAsync(token, language, ct);
         Response.Headers.ContentSecurityPolicy = ShagunBookDocument.ContentSecurityPolicy;
         Response.Headers.XContentTypeOptions = "nosniff";
         Response.Headers["Referrer-Policy"] = "no-referrer";

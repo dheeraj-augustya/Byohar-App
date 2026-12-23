@@ -86,6 +86,7 @@ builder.Services.AddScoped<Byohar.Api.Services.Admin.AdminService>();
 builder.Services.AddScoped<Byohar.Api.Services.Admin.AdminAuditService>();
 builder.Services.AddScoped<Byohar.Api.Services.Account.AccountDeletionService>();
 builder.Services.AddScoped<Byohar.Api.Services.Account.PasswordResetService>();
+builder.Services.AddScoped<Byohar.Api.Services.Gallery.PhotoReportService>();
 // SMTP for password reset codes. Fill the EmailSettings section (or EmailSettings__* env vars) on the server.
 builder.Services.Configure<Byohar.Application.Models.Email.EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
 builder.Services.AddScoped<Byohar.Application.Interfaces.Billing.ISubscriptionGuard>(
@@ -142,20 +143,22 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
+var allowedOrigins = PublicHosting.AllowedOrigins(builder.Configuration);
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFlutterWeb", policy =>
     {
         policy
-            .SetIsOriginAllowed(origin =>
-                Uri.TryCreate(origin, UriKind.Absolute, out var uri) &&
-                uri.IsLoopback && (uri.Scheme == "http" || uri.Scheme == "https"))
+            .SetIsOriginAllowed(origin => PublicHosting.IsAllowed(origin, allowedOrigins))
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
 });
 
 var app = builder.Build();
+
+// First, so everything after it sees the real caller's address and https.
+app.UseForwardedHeaders(PublicHosting.ForwardedHeaders(app.Configuration));
 
 if (app.Environment.IsDevelopment())
 {

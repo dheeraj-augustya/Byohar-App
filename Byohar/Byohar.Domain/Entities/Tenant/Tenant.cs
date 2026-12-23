@@ -84,4 +84,7 @@ public class Tenant
 
     /// <summary>The Shagun book design the owner last chose; null = the default book design.</summary>
     public Guid? ShagunBookTemplateId { get; set; }
+
+    /// <summary>The language the owner last chose for the Shagun book; null = <see cref="CardLanguage"/>.</summary>
+    public CardLanguage? ShagunBookLanguage { get; set; }
 }

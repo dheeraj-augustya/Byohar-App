@@ -36,6 +36,13 @@ public class GalleryController : BaseApiController<GalleryController>
     public async Task<IActionResult> Delete([FromBody] PhotoId body) =>
         Ok(await _mediator.Send(new DeletePhotoCommand { Id = body.Id }));
 
+    /// <summary>Tells Shagun support about a photo that shouldn't be there.</summary>
+    [HttpPost("{id:guid}/report")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
+    public async Task<IActionResult> Report(Guid id, [FromBody] Byohar.Api.Services.Gallery.PhotoReportRequest body,
+        [FromServices] Byohar.Api.Services.Gallery.PhotoReportService reports, CancellationToken ct) =>
+        Ok(await reports.ReportAsync(id, null, body, ct));
+
     [HttpGet("{id:guid}/file")]
     public async Task<IActionResult> File(Guid id, [FromQuery] bool thumb = false)
     {

@@ -78,7 +78,7 @@ internal static class NotificationWriter
 
     /// <summary>Thank-you after a shagun entry, if the wedding has it switched on.</summary>
     public static async Task ShagunThanks(IUnitOfWork uow, ITenantContext tenant, Guid shagunId, Guid guestId,
-        CancellationToken ct)
+        CancellationToken ct, string? giverName = null)
     {
         if (tenant.TenantId is not { } tenantId) return;
         var wedding = await uow.Repository<TenantEntity>().Entities().AsNoTracking()
@@ -91,7 +91,7 @@ internal static class NotificationWriter
 
         var body = NotificationTexts.Fill(
             string.IsNullOrWhiteSpace(wedding.ThankYouTemplate) ? NotificationTexts.DefaultThankYou : wedding.ThankYouTemplate,
-            guest.FirstName, wedding.Name);
+            string.IsNullOrWhiteSpace(giverName) ? guest.FirstName : giverName.Trim(), wedding.Name);
         await AddIfNew(uow, guest.Id, NotificationKind.ShagunThanks, "Thank you for your blessings", body,
             $"thx:{shagunId}", ct);
     }

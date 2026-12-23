@@ -17,7 +17,7 @@
   <!-- Cover -->
   <section class="sheet cover" aria-label="Cover">
     <div class="frame">
-      <p class="eyebrow">The Shagun Book</p>
+      <p class="eyebrow">{{t.theBook}}</p>
       <div class="crest" aria-hidden="true">
         <svg viewBox="0 0 200 200">
           <circle cx="100" cy="100" r="92" fill="none" stroke="url(#iv-gold)" stroke-width="1"/>
@@ -29,34 +29,34 @@
       </div>
       <h1 class="names">{{wedding.name}}</h1>
       <div class="hair"><span></span><i>◆</i><span></span></div>
-      <p class="tag">A keepsake of every blessing</p>
+      <p class="tag">{{t.keepsake}}</p>
       {{#wedding.dateText}}<p class="when">{{wedding.dateText}}</p>{{/wedding.dateText}}
-      <p class="foot">{{totals.entries}} blessings · {{totals.families}} families · {{wedding.year}}</p>
-      {{#isSample}}<p class="sample">Sample preview</p>{{/isSample}}
+      <p class="foot">{{totals.entries}} {{t.blessings}} · {{totals.families}} {{t.families}} · {{wedding.year}}</p>
+      {{#isSample}}<p class="sample">{{t.sampleRibbon}}</p>{{/isSample}}
     </div>
   </section>
 
   <!-- Overview -->
   <section class="sheet paper overview flow" aria-label="Overview">
-    <header class="head"><p class="eyebrow">I</p><h2>In Gratitude</h2></header>
-    <p class="lede">Gathered here are the gifts and blessings shared with <em>{{wedding.name}}</em>
-      {{#wedding.ceremoniesText}}across {{wedding.ceremoniesText}}{{/wedding.ceremoniesText}}.</p>
+    <header class="head"><p class="eyebrow">I</p><h2>{{t.inGratitude}}</h2></header>
+    <p class="lede">{{t.lede}} <em>{{wedding.name}}</em>
+      {{#wedding.ceremoniesText}}<br>{{wedding.ceremoniesText}}{{/wedding.ceremoniesText}}</p>
 
     <div class="total">
-      <p class="cap">Total shagun</p>
+      <p class="cap">{{t.totalShagun}}</p>
       <p class="figure" data-count="{{totals.cash}}">{{totals.cashText}}</p>
       <p class="words">{{totals.cashWords}}</p>
     </div>
 
     <dl class="facts">
-      <div><dt>Blessings</dt><dd>{{totals.entries}}</dd></div>
-      <div><dt>Families</dt><dd>{{totals.families}}</dd></div>
-      <div><dt>Gifts</dt><dd>{{totals.gifts}}</dd></div>
-      <div><dt>Most generous</dt><dd>{{totals.highestText}}</dd></div>
+      <div><dt>{{t.blessings}}</dt><dd>{{totals.entries}}</dd></div>
+      <div><dt>{{t.families}}</dt><dd>{{totals.families}}</dd></div>
+      <div><dt>{{t.gifts}}</dt><dd>{{totals.gifts}}</dd></div>
+      <div><dt>{{t.highest}}</dt><dd>{{totals.highestText}}</dd></div>
     </dl>
 
     {{#hasCeremonies}}
-    <h3 class="sub">Ceremonies</h3>
+    <h3 class="sub">{{t.ceremonies}}</h3>
     <table class="ceremony-table">
       <tbody>
         {{#ceremonies}}
@@ -72,56 +72,57 @@
     {{/hasCeremonies}}
 
     {{#hasTop}}
-    <h3 class="sub">With Special Thanks</h3>
+    <h3 class="sub">{{t.specialThanks}}</h3>
     <ol class="thanks-list">
       {{#top}}<li><span class="rank">{{rank}}</span><span class="nm">{{name}}{{#relation}}<em>{{relation}}</em>{{/relation}}</span><span class="am">{{cashText}}</span></li>{{/top}}
     </ol>
     {{/hasTop}}
-    <footer class="folio"><span>{{wedding.name}}</span><span>Prepared {{wedding.preparedOn}}</span></footer>
+    <footer class="folio"><span>{{wedding.name}}</span><span>{{t.preparedOn}} {{wedding.preparedOn}}</span></footer>
   </section>
 
   <!-- Register -->
   {{#ledgerPages}}
   <section class="sheet paper register" aria-label="Register page {{page}}">
-    <header class="head small"><p class="eyebrow">II · Register</p><h2>Blessings Received</h2></header>
+    <header class="head small"><p class="eyebrow">II · {{t.register}}</p><h2>{{t.received}}</h2></header>
     <table class="entries">
       <thead>
-        <tr><th class="c-no">No.</th><th>Name</th><th>Ceremony</th><th>Gift</th><th class="num">Shagun</th></tr>
+        <tr><th class="c-no">{{t.no}}</th><th>{{t.name}}</th><th>{{t.ceremony}}</th><th>{{t.gift}}</th><th class="num">{{t.shagunRs}}</th></tr>
       </thead>
       <tbody>
-        {{#broughtForwardText}}<tr class="carry"><td></td><td colspan="3">Brought forward</td><td class="num">{{broughtForwardText}}</td></tr>{{/broughtForwardText}}
-        {{#entries}}
-        <tr>
+        {{#broughtForwardText}}<tr class="carry"><td></td><td colspan="3">{{t.broughtForward}}</td><td class="num">{{broughtForwardText}}</td></tr>{{/broughtForwardText}}
+        {{#rows}}
+        <tr class="{{#isFamily}}family{{/isFamily}}{{#isChild}}child{{/isChild}}">
           <td class="c-no">{{no}}</td>
-          <td><b>{{name}}</b><small>{{#relation}}{{relation}}{{/relation}}{{#city}} · {{city}}{{/city}}</small></td>
-          <td>{{ceremony}}<small>{{dateText}}</small></td>
-          <td class="gift">{{gifts}}</td>
+          <td><b>{{name}}</b><small>{{detail}}</small></td>
+          {{#isFamily}}<td colspan="2" class="fam">{{t.familyTotal}} <b>{{familyTotalText}}</b></td>{{/isFamily}}
+          {{^isFamily}}<td>{{ceremony}}<small>{{dateText}}</small></td>
+          <td class="gift">{{gifts}}</td>{{/isFamily}}
           <td class="num">{{cashText}}</td>
         </tr>
-        {{/entries}}
+        {{/rows}}
       </tbody>
       <tfoot>
-        <tr><td></td><td colspan="3">This page</td><td class="num">{{pageTotalText}}</td></tr>
-        <tr class="grand"><td></td><td colspan="3">{{#isLast}}Total of all blessings{{/isLast}}{{^isLast}}Carried forward{{/isLast}}</td><td class="num">{{carriedForwardText}}</td></tr>
+        <tr><td></td><td colspan="3">{{t.pageTotal}}</td><td class="num">{{pageTotalText}}</td></tr>
+        <tr class="grand"><td></td><td colspan="3">{{#isLast}}{{t.grandTotal}}{{/isLast}}{{^isLast}}{{t.carriedForward}}{{/isLast}}</td><td class="num">{{carriedForwardText}}</td></tr>
       </tfoot>
     </table>
-    <footer class="folio"><span>{{wedding.name}}</span><span>Page {{page}} of {{totals.pages}}</span></footer>
+    <footer class="folio"><span>{{wedding.name}}</span><span>{{t.page}} {{page}} {{t.of}} {{totals.pages}}</span></footer>
   </section>
   {{/ledgerPages}}
 
   {{^hasEntries}}
   <section class="sheet paper register" aria-label="Register">
-    <header class="head small"><p class="eyebrow">II · Register</p><h2>Blessings Received</h2></header>
-    <p class="empty">Blessings will appear here as soon as they are recorded in Shagun.</p>
+    <header class="head small"><p class="eyebrow">II · {{t.register}}</p><h2>{{t.received}}</h2></header>
+    <p class="empty">{{t.emptyNote}}</p>
   </section>
   {{/hasEntries}}
 
   <!-- Gifts -->
   {{#hasGifts}}
   <section class="sheet paper gifts flow" aria-label="Gifts">
-    <header class="head"><p class="eyebrow">III</p><h2>Treasured Gifts</h2></header>
+    <header class="head"><p class="eyebrow">III</p><h2>{{t.treasured}}</h2></header>
     <ul class="gift-grid">
-      {{#giftEntries}}<li><p class="g">{{gifts}}</p><p class="from">{{name}}{{#relation}} · {{relation}}{{/relation}}</p></li>{{/giftEntries}}
+      {{#giftEntries}}<li><p class="g">{{gifts}}</p><p class="from">{{name}}{{#by}} · {{by}}{{/by}}{{#relation}} · {{relation}}{{/relation}}</p></li>{{/giftEntries}}
     </ul>
   </section>
   {{/hasGifts}}
@@ -130,11 +131,10 @@
   <section class="sheet cover closing" aria-label="Closing">
     <div class="frame">
       <svg class="sprig" viewBox="0 0 100 70" aria-hidden="true"><use href="#iv-sprig"/></svg>
-      <h2 class="names">Thank you</h2>
+      <h2 class="names">{{t.thankYou}}</h2>
       <div class="hair"><span></span><i>◆</i><span></span></div>
-      <p class="note">For your presence, your prayers and your generosity.
-        Every name in this book is a part of our story.</p>
-      <p class="sign">With love, {{wedding.name}}</p>
+      <p class="note">{{t.note}}</p>
+      <p class="sign">{{t.withLoveFrom}} {{wedding.name}}</p>
     </div>
   </section>
 </main>

@@ -24,7 +24,7 @@ public sealed partial class CardTexts
 
     private readonly Dictionary<string, (string English, string Hindi)> _lines;
 
-    private CardTexts(IEnumerable<CardText> changes)
+    public CardTexts(IEnumerable<CardText> changes)
     {
         _lines = BuiltIn.ToDictionary(l => l.Key, l => (l.English, l.Hindi));
         foreach (var c in changes) _lines[c.Key] = (c.English, c.Hindi);

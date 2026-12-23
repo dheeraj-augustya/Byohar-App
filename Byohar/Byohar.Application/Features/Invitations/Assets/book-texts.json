@@ -1,0 +1,357 @@
+[
+ {
+  "key": "langName",
+  "english": "English",
+  "hindi": "हिन्दी"
+ },
+ {
+  "key": "bookTitle",
+  "english": "Shagun Bahi",
+  "hindi": "शगुन बही"
+ },
+ {
+  "key": "bookSubtitle",
+  "english": "The Book of Blessings",
+  "hindi": "आशीर्वादों की पुस्तक"
+ },
+ {
+  "key": "samvat",
+  "english": "Samvat of joy",
+  "hindi": "आनंद का वर्ष"
+ },
+ {
+  "key": "sampleRibbon",
+  "english": "Preview with sample blessings",
+  "hindi": "नमूना आशीर्वाद के साथ झलक"
+ },
+ {
+  "key": "summary",
+  "english": "Summary of Blessings",
+  "hindi": "आशीर्वाद सार"
+ },
+ {
+  "key": "totalReceived",
+  "english": "Total Shagun Received",
+  "hindi": "कुल प्राप्त शगुन"
+ },
+ {
+  "key": "blessings",
+  "english": "Blessings",
+  "hindi": "आशीर्वाद"
+ },
+ {
+  "key": "families",
+  "english": "Families",
+  "hindi": "परिवार"
+ },
+ {
+  "key": "gifts",
+  "english": "Gifts",
+  "hindi": "उपहार"
+ },
+ {
+  "key": "highest",
+  "english": "Highest",
+  "hindi": "सबसे अधिक"
+ },
+ {
+  "key": "average",
+  "english": "Average",
+  "hindi": "औसत"
+ },
+ {
+  "key": "byCeremony",
+  "english": "By Ceremony",
+  "hindi": "समारोह के अनुसार"
+ },
+ {
+  "key": "byRelation",
+  "english": "By Relation",
+  "hindi": "रिश्ते के अनुसार"
+ },
+ {
+  "key": "ofAll",
+  "english": "of all shagun",
+  "hindi": "कुल शगुन का"
+ },
+ {
+  "key": "preparedOn",
+  "english": "Prepared on",
+  "hindi": "तैयार किया"
+ },
+ {
+  "key": "mostGenerous",
+  "english": "Most Generous Blessings",
+  "hindi": "प्रथम आशीर्वाद"
+ },
+ {
+  "key": "quote",
+  "english": "A blessing is the greatest shagun of all.",
+  "hindi": "आशीर्वाद ही सबसे बड़ा शगुन है।"
+ },
+ {
+  "key": "withGift",
+  "english": "with",
+  "hindi": "साथ में"
+ },
+ {
+  "key": "withGratitude",
+  "english": "With gratitude",
+  "hindi": "सादर आभार"
+ },
+ {
+  "key": "page",
+  "english": "Page",
+  "hindi": "पृष्ठ"
+ },
+ {
+  "key": "of",
+  "english": "of",
+  "hindi": "/"
+ },
+ {
+  "key": "no",
+  "english": "No.",
+  "hindi": "क्र."
+ },
+ {
+  "key": "nameRelation",
+  "english": "Name & Relation",
+  "hindi": "नाम और रिश्ता"
+ },
+ {
+  "key": "name",
+  "english": "Name",
+  "hindi": "नाम"
+ },
+ {
+  "key": "ceremony",
+  "english": "Ceremony",
+  "hindi": "समारोह"
+ },
+ {
+  "key": "gift",
+  "english": "Gift",
+  "hindi": "उपहार"
+ },
+ {
+  "key": "shagunRs",
+  "english": "Shagun ₹",
+  "hindi": "शगुन ₹"
+ },
+ {
+  "key": "broughtForward",
+  "english": "Brought forward",
+  "hindi": "पिछले पृष्ठ से"
+ },
+ {
+  "key": "pageTotal",
+  "english": "Total of this page",
+  "hindi": "इस पृष्ठ का योग"
+ },
+ {
+  "key": "grandTotal",
+  "english": "Grand total of all blessings",
+  "hindi": "सभी आशीर्वादों का कुल योग"
+ },
+ {
+  "key": "carriedForward",
+  "english": "Carried forward",
+  "hindi": "अगले पृष्ठ पर"
+ },
+ {
+  "key": "emptyNote",
+  "english": "The first blessings will be written here as soon as they are recorded in Shagun.",
+  "hindi": "पहला आशीर्वाद दर्ज होते ही यहाँ लिखा जाएगा।"
+ },
+ {
+  "key": "giftRegister",
+  "english": "Register of Gifts",
+  "hindi": "उपहार सूची"
+ },
+ {
+  "key": "from",
+  "english": "from",
+  "hindi": "की ओर से:"
+ },
+ {
+  "key": "thanks",
+  "english": "Dhanyavaad",
+  "hindi": "धन्यवाद"
+ },
+ {
+  "key": "letterStart",
+  "english": "Every name in this book travelled with love to bless",
+  "hindi": "इस पुस्तक का हर नाम स्नेह के साथ आशीर्वाद देने आया —"
+ },
+ {
+  "key": "letterEnd",
+  "english": "Each one is remembered here, with folded hands and full hearts.",
+  "hindi": "हर एक को हम हाथ जोड़कर, पूरे मन से याद रखते हैं।"
+ },
+ {
+  "key": "onBehalf",
+  "english": "On behalf of the family",
+  "hindi": "समस्त परिवार की ओर से"
+ },
+ {
+  "key": "withLove",
+  "english": "With love & gratitude",
+  "hindi": "स्नेह और आभार सहित"
+ },
+ {
+  "key": "theBook",
+  "english": "The Shagun Book",
+  "hindi": "शगुन की पुस्तक"
+ },
+ {
+  "key": "keepsake",
+  "english": "A keepsake of every blessing",
+  "hindi": "हर आशीर्वाद की यादगार"
+ },
+ {
+  "key": "inGratitude",
+  "english": "In Gratitude",
+  "hindi": "आभार"
+ },
+ {
+  "key": "lede",
+  "english": "Gathered here are the gifts and blessings shared with",
+  "hindi": "यहाँ वे सभी उपहार और आशीर्वाद हैं जो मिले —"
+ },
+ {
+  "key": "totalShagun",
+  "english": "Total shagun",
+  "hindi": "कुल शगुन"
+ },
+ {
+  "key": "ceremonies",
+  "english": "Ceremonies",
+  "hindi": "समारोह"
+ },
+ {
+  "key": "specialThanks",
+  "english": "With Special Thanks",
+  "hindi": "विशेष धन्यवाद"
+ },
+ {
+  "key": "register",
+  "english": "Register",
+  "hindi": "सूची"
+ },
+ {
+  "key": "received",
+  "english": "Blessings Received",
+  "hindi": "प्राप्त आशीर्वाद"
+ },
+ {
+  "key": "treasured",
+  "english": "Treasured Gifts",
+  "hindi": "अनमोल उपहार"
+ },
+ {
+  "key": "shagunWord",
+  "english": "Shagun",
+  "hindi": "शगुन"
+ },
+ {
+  "key": "thankYou",
+  "english": "Thank you",
+  "hindi": "धन्यवाद"
+ },
+ {
+  "key": "note",
+  "english": "For your presence, your prayers and your generosity. Every name in this book is a part of our story.",
+  "hindi": "आपकी उपस्थिति, प्रार्थना और स्नेह के लिए। इस पुस्तक का हर नाम हमारी कहानी का हिस्सा है।"
+ },
+ {
+  "key": "withLoveFrom",
+  "english": "With love,",
+  "hindi": "सस्नेह,"
+ },
+ {
+  "key": "savePdf",
+  "english": "Save as PDF",
+  "hindi": "PDF सेव करें"
+ },
+ {
+  "key": "otherBlessings",
+  "english": "Other blessings",
+  "hindi": "अन्य आशीर्वाद"
+ },
+ {
+  "key": "guest",
+  "english": "Guest",
+  "hindi": "मेहमान"
+ },
+ {
+  "key": "mainGuest",
+  "english": "Main guest",
+  "hindi": "मुख्य मेहमान"
+ },
+ {
+  "key": "familyTotal",
+  "english": "Family total",
+  "hindi": "परिवार का कुल"
+ },
+ {
+  "key": "by",
+  "english": "by {0}",
+  "hindi": "{0} द्वारा"
+ },
+ {
+  "key": "son",
+  "english": "son",
+  "hindi": "बेटा"
+ },
+ {
+  "key": "daughter",
+  "english": "daughter",
+  "hindi": "बेटी"
+ },
+ {
+  "key": "wife",
+  "english": "wife",
+  "hindi": "पत्नी"
+ },
+ {
+  "key": "husband",
+  "english": "husband",
+  "hindi": "पति"
+ },
+ {
+  "key": "brother",
+  "english": "brother",
+  "hindi": "भाई"
+ },
+ {
+  "key": "sister",
+  "english": "sister",
+  "hindi": "बहन"
+ },
+ {
+  "key": "father",
+  "english": "father",
+  "hindi": "पिता"
+ },
+ {
+  "key": "mother",
+  "english": "mother",
+  "hindi": "माता"
+ },
+ {
+  "key": "other",
+  "english": "family",
+  "hindi": "परिवार से"
+ },
+ {
+  "key": "printHint",
+  "english": "In the print window, choose “Save as PDF” as the printer, paper size A4.",
+  "hindi": "प्रिंट विंडो में प्रिंटर की जगह “Save as PDF” चुनें, काग़ज़ A4 रखें।"
+ },
+ {
+  "key": "printHelp",
+  "english": "Use your browser menu → Print → Save as PDF.",
+  "hindi": "ब्राउज़र मेन्यू → प्रिंट → “Save as PDF” चुनें।"
+ }
+]
