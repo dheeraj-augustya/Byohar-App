@@ -26,7 +26,7 @@ public class TenantIdMiddleware
 
         if (Guid.TryParse(userIdClaim, out var userId))
         {
-            var key = $"user-tenant:{userId:N}";
+            var key = CacheKeys.UserTenant(userId);
             var tenantId = await cache.GetGlobalAsync<Guid?>(key, context.RequestAborted);
 
             if (tenantId == null)

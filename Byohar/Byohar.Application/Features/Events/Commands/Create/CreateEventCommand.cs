@@ -46,6 +46,11 @@ public class CreateEventCommandHandler
     {
         try
         {
+            request.Tidy();
+            if (!MapLink.TryRead(request.MapUrl, out var mapUrl)) return Result<Guid>.Fail(MapLink.Invalid);
+            request.MapUrl = mapUrl;
+            if (request.HindiProblem() is { } problem) return Result<Guid>.Fail(problem);
+
             var repo = _unitOfWork.Repository<Event>();
 
             if (_tenant.TenantId is { } tenantId
@@ -67,6 +72,8 @@ public class CreateEventCommandHandler
 
             var entity = _mapper.Map<Event>(request);
 
+            entity.Date = request.Date.Date;
+            request.ApplyHindi(entity);
             repo.Add(entity);
 
             await _unitOfWork.SaveAsync(ct);

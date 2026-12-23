@@ -30,13 +30,15 @@ public class ShagunResponse
     public DateTime ReceivedOn { get; set; }
 }
 
-internal static class ShagunRules
+public static class ShagunRules
 {
     public static string? Validate(ShagunRequest r)
     {
         if (r.GuestId == Guid.Empty) return "Choose the guest who gave the shagun.";
         if (r.CashAmount < 0) return "Cash amount cannot be negative.";
         if (r.CashAmount > 100_000_000) return "Cash amount looks too large.";
+        if (decimal.Round(r.CashAmount, 2) != r.CashAmount)
+            return "Use at most two decimal places for cash.";
         if (r.CashAmount == 0 && string.IsNullOrWhiteSpace(r.Gifts))
             return "Enter a cash amount or describe the gift.";
         return null;
@@ -141,18 +143,29 @@ public class CreateShagunCommandHandler : IRequestHandler<CreateShagunCommand, R
         if (error != null) return Result<Guid>.Fail(error);
 
         // Tenant-filtered: a guest of another owner is simply "not found".
-        var guestExists = await _unitOfWork.Repository<Guest>().Entities()
-            .AnyAsync(x => x.Id == request.GuestId, ct);
-        if (!guestExists) return Result<Guid>.Fail("Guest not found.");
+        if (_tenant.TenantId is not Guid weddingId) return Result<Guid>.Fail("Wedding not found.");
+        await using var paymentLock = await _unitOfWork.LockWeddingAsync(weddingId, ct);
+        var ceremony = await _unitOfWork.Repository<Guest>().Entities()
+            .Where(x => x.Id == request.GuestId).Select(x => (Guid?)x.EventId).SingleOrDefaultAsync(ct);
+        if (ceremony == null) return Result<Guid>.Fail("Guest not found.");
 
-        if (request.Id is { } clientId && clientId != Guid.Empty &&
-            await _unitOfWork.Repository<ShagunEntry>().Entities().AnyAsync(x => x.Id == clientId, ct))
-            return Result<Guid>.Success(clientId, "Shagun saved.");
+        if (request.Id is { } clientId && clientId != Guid.Empty)
+        {
+            var previous = await _unitOfWork.Repository<ShagunEntry>().Entities()
+                .SingleOrDefaultAsync(x => x.Id == clientId, ct);
+            if (previous != null)
+                return previous.GuestId == request.GuestId && previous.CashAmount == request.CashAmount
+                    && previous.Gifts == ShagunRules.Clean(request.Gifts)
+                    && previous.Notes == ShagunRules.Clean(request.Notes)
+                    ? Result<Guid>.Success(clientId, "Shagun saved.")
+                    : Result<Guid>.Fail("This entry already exists with different details. Edit it instead.");
+        }
 
         var entry = new ShagunEntry
         {
             Id = request.Id is { } id && id != Guid.Empty ? id : Guid.NewGuid(),
             GuestId = request.GuestId,
+            ReceiptEventId = ceremony.Value,
             CashAmount = decimal.Round(request.CashAmount, 2),
             Gifts = ShagunRules.Clean(request.Gifts),
             Notes = ShagunRules.Clean(request.Notes),

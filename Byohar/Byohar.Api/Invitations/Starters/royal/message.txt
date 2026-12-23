@@ -1,0 +1,15 @@
+🪔 *॥ Shubh Vivah ॥* 🪔
+
+Dear *{{guest.name}}*,
+
+With the blessings of our elders, we joyfully invite {{guest.youText}} to celebrate *{{wedding.name}}*.
+
+✨ *{{ceremony.title}}*
+📅 {{ceremony.dateText}}
+{{#ceremony.location}}📍 {{ceremony.location}}
+🗺️ {{ceremony.mapUrl}}
+{{/ceremony.location}}
+💌 *Your personal invitation card:*
+{{links.invitation}}
+
+Your presence and blessings will make our celebration complete. 🙏

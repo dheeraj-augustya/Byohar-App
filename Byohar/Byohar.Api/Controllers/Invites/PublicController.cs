@@ -44,8 +44,8 @@ public class PublicController : BaseApiController<PublicController>
     // ── Gallery for verified guests ──
 
     [HttpGet("card/{cardCode}/photos")]
-    public async Task<IActionResult> Photos(string cardCode, [FromQuery] GalleryAlbum? album) =>
-        Ok(await _mediator.Send(new GetPhotosQuery { CardCode = cardCode, Album = album }));
+    public async Task<IActionResult> Photos(string cardCode, [FromQuery] GalleryAlbum? album, [FromQuery] Guid? afterId = null, [FromQuery] int pageSize = 500) =>
+        Ok(await _mediator.Send(new GetPhotosQuery { CardCode = cardCode, Album = album, AfterId = afterId, PageSize = pageSize }));
 
     [HttpPost("card/{cardCode}/photos")]
     [RequestSizeLimit(13 * 1024 * 1024)]
@@ -78,6 +78,8 @@ public class PublicController : BaseApiController<PublicController>
         return File(stream, "image/jpeg");
     }
 
+    public record ReadMessages(Guid[] Ids);
+
     // ── Messages for the guest (reminders, thank-yous) ──
 
     [HttpGet("card/{cardCode}/messages")]
@@ -85,8 +87,8 @@ public class PublicController : BaseApiController<PublicController>
         Ok(await _mediator.Send(new GetGuestMessagesQuery { CardCode = cardCode }));
 
     [HttpPost("card/{cardCode}/messages/read")]
-    public async Task<IActionResult> MessagesRead(string cardCode) =>
-        Ok(await _mediator.Send(new MarkGuestMessagesReadCommand { CardCode = cardCode }));
+    public async Task<IActionResult> MessagesRead(string cardCode, [FromBody] ReadMessages body) =>
+        Ok(await _mediator.Send(new MarkGuestMessagesReadCommand { CardCode = cardCode, Ids = body.Ids }));
 
     [HttpGet("card/{cardCode}/guests")]
     public async Task<IActionResult> Guests(string cardCode, [FromQuery] string? q) =>

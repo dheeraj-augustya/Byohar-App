@@ -46,11 +46,13 @@ public class CreateGuestCommandHandler
     {
         try
         {
+            request.Tidy();
             if (request.EventId == Guid.Empty)
                 return Result<Guid>.Fail("Event is required.");
 
             if (string.IsNullOrWhiteSpace(request.FirstName))
                 return Result<Guid>.Fail("Guest name is required.");
+            if (request.NameHi?.Length > GuestRequest.MaxNameHi) return Result<Guid>.Fail(GuestRequest.NameHiTooLong);
 
             var eventExists = await _unitOfWork
                 .Repository<Event>()
@@ -60,8 +62,9 @@ public class CreateGuestCommandHandler
             if (!eventExists)
                 return Result<Guid>.Fail("Event not found.");
 
-            if (_tenant.TenantId is { } tenantId
-                && await _guard.CanAddFamilyAsync(tenantId, byGuest: false, ct) is { } limit)
+            if (_tenant.TenantId is not { } tenantId) return Result<Guid>.Fail("Wedding not found.");
+            await using var capacity = await _unitOfWork.LockWeddingAsync(tenantId, ct);
+            if (await _guard.CanAddFamilyAsync(tenantId, byGuest: false, ct) is { } limit)
                 return Result<Guid>.Fail(limit);
 
             Guid? addressId = request.AddressId;
@@ -91,6 +94,7 @@ public class CreateGuestCommandHandler
 
             guest.Id = Guid.NewGuid();
             guest.AddressId = addressId;
+            guest.NameHi = Byohar.Application.Extensions.TextTidy.LineOrNull(request.NameHi);
             guest.CardCode = Byohar.Application.Features.Invites.ShortCode.New(12);
             guest.IsActive = request.IsActive;
             // Same rule as UpdateGuestCommand: a guest entry is at least one person.

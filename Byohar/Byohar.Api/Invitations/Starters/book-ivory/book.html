@@ -1,0 +1,140 @@
+<svg class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="iv-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9c7a35"/><stop offset=".35" stop-color="#e9d39a"/><stop offset=".6" stop-color="#b08a3e"/><stop offset="1" stop-color="#d9bf7f"/>
+    </linearGradient>
+    <g id="iv-sprig" fill="none" stroke="url(#iv-gold)" stroke-width="1.1" stroke-linecap="round">
+      <path d="M10 60C40 58 70 46 92 22"/>
+      <path d="M32 56c-2-9 3-16 11-18-1 9-5 15-11 18Zm18-6c-3-9 1-17 9-20 0 9-3 16-9 20Zm17-10c-4-8-1-16 6-20 1 8-1 15-6 20Z" fill="url(#iv-gold)" fill-opacity=".25"/>
+      <path d="M38 58c8-3 16-1 20 5-8 2-15 0-20-5Zm18-6c8-2 16 1 19 8-8 1-15-2-19-8Z" fill="url(#iv-gold)" fill-opacity=".25"/>
+      <circle cx="94" cy="20" r="2.4" fill="url(#iv-gold)"/>
+    </g>
+  </defs>
+</svg>
+
+<main class="book">
+
+  <!-- Cover -->
+  <section class="sheet cover" aria-label="Cover">
+    <div class="frame">
+      <p class="eyebrow">The Shagun Book</p>
+      <div class="crest" aria-hidden="true">
+        <svg viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="92" fill="none" stroke="url(#iv-gold)" stroke-width="1"/>
+          <circle cx="100" cy="100" r="86" fill="none" stroke="url(#iv-gold)" stroke-width=".6" stroke-dasharray="2 5"/>
+          <use href="#iv-sprig" transform="translate(4 112) scale(.9)"/>
+          <use href="#iv-sprig" transform="translate(196 112) scale(-.9 .9)"/>
+        </svg>
+        <p class="initials"><span data-m1></span><i data-amp>&amp;</i><span data-m2></span></p>
+      </div>
+      <h1 class="names">{{wedding.name}}</h1>
+      <div class="hair"><span></span><i>◆</i><span></span></div>
+      <p class="tag">A keepsake of every blessing</p>
+      {{#wedding.dateText}}<p class="when">{{wedding.dateText}}</p>{{/wedding.dateText}}
+      <p class="foot">{{totals.entries}} blessings · {{totals.families}} families · {{wedding.year}}</p>
+      {{#isSample}}<p class="sample">Sample preview</p>{{/isSample}}
+    </div>
+  </section>
+
+  <!-- Overview -->
+  <section class="sheet paper overview flow" aria-label="Overview">
+    <header class="head"><p class="eyebrow">I</p><h2>In Gratitude</h2></header>
+    <p class="lede">Gathered here are the gifts and blessings shared with <em>{{wedding.name}}</em>
+      {{#wedding.ceremoniesText}}across {{wedding.ceremoniesText}}{{/wedding.ceremoniesText}}.</p>
+
+    <div class="total">
+      <p class="cap">Total shagun</p>
+      <p class="figure" data-count="{{totals.cash}}">{{totals.cashText}}</p>
+      <p class="words">{{totals.cashWords}}</p>
+    </div>
+
+    <dl class="facts">
+      <div><dt>Blessings</dt><dd>{{totals.entries}}</dd></div>
+      <div><dt>Families</dt><dd>{{totals.families}}</dd></div>
+      <div><dt>Gifts</dt><dd>{{totals.gifts}}</dd></div>
+      <div><dt>Most generous</dt><dd>{{totals.highestText}}</dd></div>
+    </dl>
+
+    {{#hasCeremonies}}
+    <h3 class="sub">Ceremonies</h3>
+    <table class="ceremony-table">
+      <tbody>
+        {{#ceremonies}}
+        <tr>
+          <th scope="row">{{title}}<small>{{dateText}}{{#location}} · {{location}}{{/location}}</small></th>
+          <td class="meter"><span style="--w:{{share}}%"></span></td>
+          <td class="num">{{entries}}</td>
+          <td class="num strong">{{cashText}}</td>
+        </tr>
+        {{/ceremonies}}
+      </tbody>
+    </table>
+    {{/hasCeremonies}}
+
+    {{#hasTop}}
+    <h3 class="sub">With Special Thanks</h3>
+    <ol class="thanks-list">
+      {{#top}}<li><span class="rank">{{rank}}</span><span class="nm">{{name}}{{#relation}}<em>{{relation}}</em>{{/relation}}</span><span class="am">{{cashText}}</span></li>{{/top}}
+    </ol>
+    {{/hasTop}}
+    <footer class="folio"><span>{{wedding.name}}</span><span>Prepared {{wedding.preparedOn}}</span></footer>
+  </section>
+
+  <!-- Register -->
+  {{#ledgerPages}}
+  <section class="sheet paper register" aria-label="Register page {{page}}">
+    <header class="head small"><p class="eyebrow">II · Register</p><h2>Blessings Received</h2></header>
+    <table class="entries">
+      <thead>
+        <tr><th class="c-no">No.</th><th>Name</th><th>Ceremony</th><th>Gift</th><th class="num">Shagun</th></tr>
+      </thead>
+      <tbody>
+        {{#broughtForwardText}}<tr class="carry"><td></td><td colspan="3">Brought forward</td><td class="num">{{broughtForwardText}}</td></tr>{{/broughtForwardText}}
+        {{#entries}}
+        <tr>
+          <td class="c-no">{{no}}</td>
+          <td><b>{{name}}</b><small>{{#relation}}{{relation}}{{/relation}}{{#city}} · {{city}}{{/city}}</small></td>
+          <td>{{ceremony}}<small>{{dateText}}</small></td>
+          <td class="gift">{{gifts}}</td>
+          <td class="num">{{cashText}}</td>
+        </tr>
+        {{/entries}}
+      </tbody>
+      <tfoot>
+        <tr><td></td><td colspan="3">This page</td><td class="num">{{pageTotalText}}</td></tr>
+        <tr class="grand"><td></td><td colspan="3">{{#isLast}}Total of all blessings{{/isLast}}{{^isLast}}Carried forward{{/isLast}}</td><td class="num">{{carriedForwardText}}</td></tr>
+      </tfoot>
+    </table>
+    <footer class="folio"><span>{{wedding.name}}</span><span>Page {{page}} of {{totals.pages}}</span></footer>
+  </section>
+  {{/ledgerPages}}
+
+  {{^hasEntries}}
+  <section class="sheet paper register" aria-label="Register">
+    <header class="head small"><p class="eyebrow">II · Register</p><h2>Blessings Received</h2></header>
+    <p class="empty">Blessings will appear here as soon as they are recorded in Shagun.</p>
+  </section>
+  {{/hasEntries}}
+
+  <!-- Gifts -->
+  {{#hasGifts}}
+  <section class="sheet paper gifts flow" aria-label="Gifts">
+    <header class="head"><p class="eyebrow">III</p><h2>Treasured Gifts</h2></header>
+    <ul class="gift-grid">
+      {{#giftEntries}}<li><p class="g">{{gifts}}</p><p class="from">{{name}}{{#relation}} · {{relation}}{{/relation}}</p></li>{{/giftEntries}}
+    </ul>
+  </section>
+  {{/hasGifts}}
+
+  <!-- Closing -->
+  <section class="sheet cover closing" aria-label="Closing">
+    <div class="frame">
+      <svg class="sprig" viewBox="0 0 100 70" aria-hidden="true"><use href="#iv-sprig"/></svg>
+      <h2 class="names">Thank you</h2>
+      <div class="hair"><span></span><i>◆</i><span></span></div>
+      <p class="note">For your presence, your prayers and your generosity.
+        Every name in this book is a part of our story.</p>
+      <p class="sign">With love, {{wedding.name}}</p>
+    </div>
+  </section>
+</main>

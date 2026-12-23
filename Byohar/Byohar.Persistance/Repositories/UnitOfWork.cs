@@ -43,6 +43,9 @@ public class UnitOfWork : IUnitOfWork
         return (IGenericRepository<TEntity>)_repositories[type];
     }
 
+    public Task<IAsyncDisposable> LockWeddingAsync(Guid id, CancellationToken ct) =>
+        _context.LockWeddingAsync(id, ct);
+
     public async Task<int> SaveAsync(CancellationToken cancellationToken = default)
     {
         return await _context.SaveChangesAsync(cancellationToken);

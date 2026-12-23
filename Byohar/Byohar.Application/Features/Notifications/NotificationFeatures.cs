@@ -205,7 +205,7 @@ public class SendMorningRemindersCommandHandler : IRequestHandler<SendMorningRem
 
         var today = WeddingClock.TodayAsStoredDate;
         var ceremonies = await _uow.Repository<Event>().Entities().AsNoTracking()
-            .Where(e => e.IsActive && e.Date == today)
+            .Where(e => e.IsActive && e.Date >= today && e.Date < today.AddDays(1))
             .ToListAsync(ct);
         if (ceremonies.Count == 0)
             return request.Force
@@ -368,6 +368,7 @@ public class GetGuestMessagesQueryHandler : IRequestHandler<GetGuestMessagesQuer
 
 public class MarkGuestMessagesReadCommand : IRequest<Result<int>>
 {
+    public Guid[] Ids { get; set; } = [];
     public string CardCode { get; set; } = string.Empty;
 }
 
@@ -388,7 +389,11 @@ public class MarkGuestMessagesReadCommandHandler : IRequestHandler<MarkGuestMess
         if (me == null) return Result<int>.Fail(InviteLookups.CardNotFound);
 
         var repo = _uow.Repository<GuestNotification>();
-        var unread = await repo.Entities().Where(n => n.GuestId == me.Id && n.ReadOn == null).ToListAsync(ct);
+        if (request.Ids is not { Length: > 0 and <= 50 })
+            return Result<int>.Fail("Choose up to 50 displayed messages.");
+        var unread = await repo.Entities()
+            .Where(n => n.GuestId == me.Id && n.ReadOn == null && request.Ids.Contains(n.Id))
+            .ToListAsync(ct);
         foreach (var n in unread)
         {
             n.ReadOn = DateTime.UtcNow;

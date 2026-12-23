@@ -29,6 +29,24 @@ public interface ITenantCache
     Task<T?> GetGlobalAsync<T>(string key, CancellationToken ct = default);
 
     Task SetGlobalAsync<T>(string key, T value, TimeSpan ttl, CancellationToken ct = default);
+
+    Task RemoveGlobalAsync(string key, CancellationToken ct = default);
+
+    /// <summary>Round-trips a probe key, for the admin System page.</summary>
+    Task<CacheHealth> CheckAsync(CancellationToken ct = default);
+}
+
+/// <param name="Provider">"Redis" or "Memory".</param>
+/// <param name="Healthy">The probe value was written and read back.</param>
+/// <param name="LatencyMs">Time for the write and read, in milliseconds.</param>
+/// <param name="Message">What went wrong, when not healthy.</param>
+public record CacheHealth(string Provider, bool Healthy, double LatencyMs, string? Message);
+
+/// <summary>Cache keys shared by more than one class.</summary>
+public static class CacheKeys
+{
+    /// <summary>The wedding a login belongs to (see TenantIdMiddleware).</summary>
+    public static string UserTenant(Guid userId) => $"user-tenant:{userId:N}";
 }
 
 /// <summary>

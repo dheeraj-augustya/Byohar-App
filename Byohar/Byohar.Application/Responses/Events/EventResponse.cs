@@ -14,7 +14,17 @@ public class EventResponse
 
     public DateTime Date { get; set; }
 
+    public TimeOnly? StartTime { get; set; }
+
     public string? Location { get; set; }
+
+    public string? MapUrl { get; set; }
+
+    public string? TitleHi { get; set; }
+
+    public string? LocationHi { get; set; }
+
+    public string? DescriptionHi { get; set; }
 
     public bool IsActive { get; set; }
 

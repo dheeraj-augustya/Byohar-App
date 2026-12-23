@@ -136,6 +136,90 @@ namespace Byohar.Persistance.Migrations
                     b.ToTable("AdminAuditLogs", (string)null);
                 });
 
+            modelBuilder.Entity("Byohar.Domain.Entities.Backup.DriveConnection", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("AutoBackup")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("BackupRequested")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("ConnectedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ConnectedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FolderId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("GoogleEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("LastBackupError")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("LastBackupFileUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("LastBackupOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LastBackupStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PhotosCopied")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PhotosFolderId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("ProtectedRefreshToken")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("TenantId");
+
+                    b.ToTable("DriveConnections", (string)null);
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.Backup.DrivePhotoCopy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CopiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DriveFileId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid>("PhotoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "PhotoId")
+                        .IsUnique();
+
+                    b.ToTable("DrivePhotoCopies", (string)null);
+                });
+
             modelBuilder.Entity("Byohar.Domain.Entities.Billing.Plan", b =>
                 {
                     b.Property<Guid>("Id")
@@ -330,6 +414,10 @@ namespace Byohar.Persistance.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("DescriptionHi")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -343,11 +431,26 @@ namespace Byohar.Persistance.Migrations
                     b.Property<string>("Location")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("LocationHi")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("MapUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<TimeOnly?>("StartTime")
+                        .HasColumnType("time(0)");
+
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Title")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TitleHi")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
 
                     b.HasKey("Id");
 
@@ -462,6 +565,20 @@ namespace Byohar.Persistance.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<int>("InvitationAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("InvitationClaimId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("InvitationOnHold")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("InvitationSentOn")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid?>("InvitedByGuestId")
                         .HasColumnType("uniqueidentifier");
 
@@ -487,6 +604,10 @@ namespace Byohar.Persistance.Migrations
                     b.Property<string>("MobileNumber")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("NameHi")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("Relation")
                         .HasMaxLength(100)
@@ -789,6 +910,128 @@ namespace Byohar.Persistance.Migrations
                     b.ToTable("UserRoles", (string)null);
                 });
 
+            modelBuilder.Entity("Byohar.Domain.Entities.Invitations.CardText", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("English")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Hindi")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("CardTexts", (string)null);
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.Invitations.InvitationTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccentColor")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("CompiledScript")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CoverImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Css")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Html")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Kind")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("MessageTemplate")
+                        .IsRequired()
+                        .HasMaxLength(1500)
+                        .HasColumnType("nvarchar(1500)");
+
+                    b.Property<string>("MessageTemplateHi")
+                        .HasMaxLength(1500)
+                        .HasColumnType("nvarchar(1500)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("PrintCss")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PrintHtml")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Script")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kind", "IsDefault")
+                        .IsUnique()
+                        .HasFilter("[IsDefault] = 1");
+
+                    b.HasIndex("Kind", "IsActive", "SortOrder");
+
+                    b.ToTable("InvitationTemplates", (string)null);
+                });
+
             modelBuilder.Entity("Byohar.Domain.Entities.Notifications.GuestNotification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -817,6 +1060,21 @@ namespace Byohar.Persistance.Migrations
 
                     b.Property<DateTime?>("DeletedOn")
                         .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeliveredOn")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DeliveryAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("DeliveryClaimId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DeliveryError")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<Guid>("GuestId")
                         .HasColumnType("uniqueidentifier");
@@ -856,6 +1114,357 @@ namespace Byohar.Persistance.Migrations
                         .IsUnique();
 
                     b.ToTable("GuestNotifications", (string)null);
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeliveryAddress")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("DeliveryDays")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("DeliveryInr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("DeliveryMobile")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("DeliveryName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DeliveryPin")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("nvarchar(6)");
+
+                    b.Property<Guid>("DesignId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DesignName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateOnly?>("ExpectedOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Finish")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("GstInr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("GstPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("PaidOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("PricesIncludeGst")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Sequence"));
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StatusUpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("StatusUpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("SubtotalInr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("TotalInr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("TrackingNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateOnly>("WeddingDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("WeddingName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Sequence")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "PaidOn");
+
+                    b.HasIndex("TenantId", "RequestId")
+                        .IsUnique();
+
+                    b.ToTable("PrintOrders", (string)null);
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintOrderFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("Content")
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId", "Kind")
+                        .IsUnique();
+
+                    b.ToTable("PrintOrderFiles", (string)null);
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintOrderItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("AmountInr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("DetailsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Language")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("PricePerCardInr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId", "Language")
+                        .IsUnique();
+
+                    b.ToTable("PrintOrderItems", (string)null);
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("AmountPaise")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LinkId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("PaidOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PaymentId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LinkId")
+                        .IsUnique();
+
+                    b.HasIndex("OrderId");
+
+                    b.ToTable("PrintPayments", (string)null);
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintPrice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Finish")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("PricePerCardInr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("QuantityFrom")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Finish", "QuantityFrom")
+                        .IsUnique();
+
+                    b.ToTable("PrintPrices", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("7c1d0000-0000-4000-8000-000000000001"),
+                            Finish = 0,
+                            IsActive = true,
+                            PricePerCardInr = 80m,
+                            QuantityFrom = 100
+                        },
+                        new
+                        {
+                            Id = new Guid("7c1d0000-0000-4000-8000-000000000002"),
+                            Finish = 0,
+                            IsActive = true,
+                            PricePerCardInr = 75m,
+                            QuantityFrom = 200
+                        },
+                        new
+                        {
+                            Id = new Guid("7c1d0000-0000-4000-8000-000000000003"),
+                            Finish = 0,
+                            IsActive = true,
+                            PricePerCardInr = 70m,
+                            QuantityFrom = 300
+                        },
+                        new
+                        {
+                            Id = new Guid("7c1d0000-0000-4000-8000-000000000004"),
+                            Finish = 1,
+                            IsActive = true,
+                            PricePerCardInr = 180m,
+                            QuantityFrom = 100
+                        },
+                        new
+                        {
+                            Id = new Guid("7c1d0000-0000-4000-8000-000000000005"),
+                            Finish = 1,
+                            IsActive = true,
+                            PricePerCardInr = 170m,
+                            QuantityFrom = 200
+                        },
+                        new
+                        {
+                            Id = new Guid("7c1d0000-0000-4000-8000-000000000006"),
+                            Finish = 1,
+                            IsActive = true,
+                            PricePerCardInr = 150m,
+                            QuantityFrom = 300
+                        });
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("DeliveryChargeInr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("DeliveryDays")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("GstPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("MinQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("PricesIncludeGst")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("QuantityStep")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("SellingOn")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PrintSettings", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            DeliveryChargeInr = 0m,
+                            DeliveryDays = 10,
+                            GstPercent = 18m,
+                            MinQuantity = 100,
+                            PricesIncludeGst = true,
+                            QuantityStep = 50,
+                            SellingOn = false
+                        });
                 });
 
             modelBuilder.Entity("Byohar.Domain.Entities.Shagun.ShagunEntry", b =>
@@ -902,6 +1511,9 @@ namespace Byohar.Persistance.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<Guid>("ReceiptEventId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
@@ -920,8 +1532,31 @@ namespace Byohar.Persistance.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("AutoSendInvitations")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<int>("CardLanguage")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Contact")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
                     b.Property<DateTime>("CreatedOn")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("HostFamily")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("HostFamilyHi")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<Guid?>("InvitationTemplateId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("InviteCode")
                         .HasMaxLength(32)
@@ -936,6 +1571,10 @@ namespace Byohar.Persistance.Migrations
                     b.Property<string>("Name")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("NameHi")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<DateTime?>("PlanEndsOn")
                         .HasColumnType("datetime2");
 
@@ -944,6 +1583,9 @@ namespace Byohar.Persistance.Migrations
 
                     b.Property<int>("ReminderHour")
                         .HasColumnType("int");
+
+                    b.Property<Guid?>("ShagunBookTemplateId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("SuspendedReason")
                         .HasMaxLength(300)
@@ -958,13 +1600,53 @@ namespace Byohar.Persistance.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("InvitationTemplateId");
+
                     b.HasIndex("InviteCode")
                         .IsUnique()
                         .HasFilter("[InviteCode] IS NOT NULL");
 
                     b.HasIndex("PlanId");
 
+                    b.HasIndex("ShagunBookTemplateId");
+
                     b.ToTable("Tenants");
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.Tenant.TenantFeatureSetting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Access")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Feature")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Feature")
+                        .IsUnique();
+
+                    b.ToTable("TenantFeatureSettings", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
@@ -1005,6 +1687,15 @@ namespace Byohar.Persistance.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.Backup.DriveConnection", b =>
+                {
+                    b.HasOne("Byohar.Domain.Entities.Tenant.Tenant", null)
+                        .WithOne()
+                        .HasForeignKey("Byohar.Domain.Entities.Backup.DriveConnection", "TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Byohar.Domain.Entities.Billing.SubscriptionPayment", b =>
@@ -1129,6 +1820,35 @@ namespace Byohar.Persistance.Migrations
                     b.Navigation("Guest");
                 });
 
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintOrderFile", b =>
+                {
+                    b.HasOne("Byohar.Domain.Entities.PrintOrders.PrintOrderItem", null)
+                        .WithMany("Files")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintOrderItem", b =>
+                {
+                    b.HasOne("Byohar.Domain.Entities.PrintOrders.PrintOrder", null)
+                        .WithMany("Items")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintPayment", b =>
+                {
+                    b.HasOne("Byohar.Domain.Entities.PrintOrders.PrintOrder", "Order")
+                        .WithMany("Payments")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("Byohar.Domain.Entities.Shagun.ShagunEntry", b =>
                 {
                     b.HasOne("Byohar.Domain.Entities.Guests.Guest", "Guest")
@@ -1142,10 +1862,20 @@ namespace Byohar.Persistance.Migrations
 
             modelBuilder.Entity("Byohar.Domain.Entities.Tenant.Tenant", b =>
                 {
+                    b.HasOne("Byohar.Domain.Entities.Invitations.InvitationTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("InvitationTemplateId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Byohar.Domain.Entities.Billing.Plan", null)
                         .WithMany()
                         .HasForeignKey("PlanId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Byohar.Domain.Entities.Invitations.InvitationTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("ShagunBookTemplateId")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
@@ -1180,6 +1910,18 @@ namespace Byohar.Persistance.Migrations
                     b.Navigation("RolePermissions");
 
                     b.Navigation("UserRoles");
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintOrder", b =>
+                {
+                    b.Navigation("Items");
+
+                    b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintOrderItem", b =>
+                {
+                    b.Navigation("Files");
                 });
 #pragma warning restore 612, 618
         }

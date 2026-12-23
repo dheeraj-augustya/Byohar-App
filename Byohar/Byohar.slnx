@@ -14,4 +14,7 @@
   <Folder Name="/src/Shared/">
     <Project Path="Byohar.Shared/Byohar.Shared.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="Byohar.Tests/Byohar.Tests.csproj" />
+  </Folder>
 </Solution>

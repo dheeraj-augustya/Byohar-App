@@ -1,0 +1,88 @@
+<div class="doors" id="doors" data-capture="hide">
+  <div class="door left"><div class="door-art"></div></div>
+  <div class="door right"><div class="door-art"></div></div>
+  <button class="seal" id="seal" type="button" aria-label="{{t.openInvitation}}">
+    <span class="seal-ring"></span>
+    <span class="seal-text">शुभ<br>{{#ceremony.isWedding}}विवाह{{/ceremony.isWedding}}{{^ceremony.isWedding}}निमंत्रण{{/ceremony.isWedding}}</span>
+  </button>
+  <p class="tap">{{t.tapToOpen}}</p>
+</div>
+
+<main class="invite">
+  <section class="hero">
+    <svg class="mandala" viewBox="0 0 200 200" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="0.6">
+        <circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="78"/><circle cx="100" cy="100" r="58"/>
+        <circle cx="100" cy="100" r="34"/><circle cx="100" cy="100" r="14"/>
+        <path d="M100 4c14 24 14 48 0 72-14-24-14-48 0-72zM100 196c-14-24-14-48 0-72 14 24 14 48 0 72zM4 100c24-14 48-14 72 0-24 14-48 14-72 0zM196 100c-24 14-48 14-72 0 24-14 48-14 72 0z"/>
+        <path d="M32 32c24 4 38 18 42 42-24-4-38-18-42-42zM168 168c-24-4-38-18-42-42 24 4 38 18 42 42zM168 32c-4 24-18 38-42 42 4-24 18-38 42-42zM32 168c4-24 18-38 42-42-4 24-18 38-42 42z"/>
+      </g>
+    </svg>
+    <p class="blessing">{{t.blessing}}</p>
+    <p class="eyebrow">{{t.together}}</p>
+    <h1 class="names foil">{{wedding.name}}</h1>
+    <div class="flourish" aria-hidden="true"><span></span><i>❖</i><span></span></div>
+    <p class="request">{{t.request}}</p>
+    <p class="for">{{t.speciallyFor}}</p>
+    <p class="guest">{{guest.name}}</p>
+  </section>
+
+  <section class="letter reveal">
+    <p>{{t.letter}}</p>
+  </section>
+
+  <section class="highlight reveal">
+    <p class="eyebrow">{{t.invitedTo}}</p>
+    <h2 class="foil">{{ceremony.title}}</h2>
+    <div class="date">
+      <span class="weekday">{{ceremony.weekday}}</span>
+      <span class="day">{{ceremony.day}}</span>
+      <span class="month">{{ceremony.month}} {{ceremony.year}}</span>
+    </div>
+    {{#ceremony.time}}<p class="time">{{ceremony.timeText}}</p>{{/ceremony.time}}
+    {{#ceremony.location}}<p class="venue"><span aria-hidden="true">✦</span> {{ceremony.location}}</p>{{/ceremony.location}}
+    {{#ceremony.description}}<p class="desc">{{ceremony.description}}</p>{{/ceremony.description}}
+
+    <div class="countdown" id="countdown" hidden>
+      <div><b data-unit="days">00</b><span>{{t.days}}</span></div>
+      <div><b data-unit="hours">00</b><span>{{t.hours}}</span></div>
+      <div><b data-unit="minutes">00</b><span>{{t.minutes}}</span></div>
+      <div><b data-unit="seconds">00</b><span>{{t.seconds}}</span></div>
+    </div>
+    <p class="today" id="today" hidden>{{t.today}}</p>
+
+    <div class="actions" data-capture="hide">
+      {{#ceremony.mapUrl}}<a class="btn" href="{{ceremony.mapUrl}}" target="_blank" rel="noopener">{{t.viewLocation}}</a>{{/ceremony.mapUrl}}
+      <a class="btn ghost" id="calendar" href="#" target="_blank" rel="noopener">{{t.addToCalendar}}</a>
+    </div>
+  </section>
+
+  {{#hasManyEvents}}
+  <section class="schedule reveal">
+    <p class="eyebrow">{{t.celebrations}}</p>
+    <ol class="events">
+      {{#events}}
+      <li>
+        <div class="ev-date"><b>{{day}}</b><span>{{monthShort}}</span></div>
+        <div class="ev-body">
+          <h3>{{title}}</h3>
+          <p>{{weekday}}{{#time}}, {{time}}{{/time}}{{#location}} · {{location}}{{/location}}</p>
+          {{#mapUrl}}<a href="{{mapUrl}}" target="_blank" rel="noopener" data-capture="hide">{{t.directions}} →</a>{{/mapUrl}}
+        </div>
+      </li>
+      {{/events}}
+    </ol>
+  </section>
+  {{/hasManyEvents}}
+
+  <section class="closing reveal">
+    <div class="flourish" aria-hidden="true"><span></span><i>❖</i><span></span></div>
+    <p>{{t.closing}}</p>
+    <p class="sign">{{t.regards}}<br><span>{{#wedding.hostFamily}}{{wedding.hostFamily}}{{/wedding.hostFamily}}{{^wedding.hostFamily}}{{t.theFamily}}{{/wedding.hostFamily}}</span></p>
+    {{#wedding.contact}}<p class="help">{{t.contact}}: {{wedding.contact}}</p>{{/wedding.contact}}
+    <a class="btn gold" data-capture="hide" href="{{links.card}}" target="_blank" rel="noopener">{{t.openGuestCard}}</a>
+    <p class="note" data-capture="hide">{{t.guestCardNote}}</p>
+  </section>
+</main>
+
+<canvas class="petals" id="petals" aria-hidden="true" data-capture="hide"></canvas>

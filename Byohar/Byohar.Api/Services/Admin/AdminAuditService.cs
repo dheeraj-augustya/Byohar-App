@@ -73,8 +73,10 @@ public class AdminAuditService
             "user" => await _db.Users.AsNoTracking().Where(u => u.Id == key)
                 .Select(u => (u.FirstName + " " + u.LastName).Trim()).FirstOrDefaultAsync(ct),
             "plan" => await _db.Plans.AsNoTracking().Where(p => p.Id == key).Select(p => p.Name).FirstOrDefaultAsync(ct),
+            "design" => await _db.InvitationTemplates.AsNoTracking().Where(t => t.Id == key).Select(t => t.Name).FirstOrDefaultAsync(ct),
             "request" => await _db.UpgradeRequests.AsNoTracking().Where(r => r.Id == key)
                 .Join(_db.Tenants.AsNoTracking(), r => r.TenantId, t => t.Id, (r, t) => t.Name).FirstOrDefaultAsync(ct),
+            "print" => await _db.PrintOrders.AsNoTracking().Where(o => o.Id == key).Select(o => o.WeddingName).FirstOrDefaultAsync(ct),
             _ => null,
         };
     }

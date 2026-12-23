@@ -12,6 +12,8 @@ public class ShagunEntry : FullAuditableEntity<Guid>
     public Guid GuestId { get; set; }
     public Guest? Guest { get; set; }
 
+    // Preserve the ceremony at receipt even if the family moves later.
+    public Guid ReceiptEventId { get; set; }
     public decimal CashAmount { get; set; }
 
     /// <summary>Free text, e.g. "Silver glass set, saree".</summary>

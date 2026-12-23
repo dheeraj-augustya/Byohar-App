@@ -4,8 +4,10 @@ using Byohar.Domain.Entities.Billing;
 using Byohar.Domain.Entities.Events;
 using Byohar.Domain.Entities.Gallery;
 using Byohar.Domain.Entities.Guests;
+using Byohar.Domain.Entities.Invitations;
 using Byohar.Domain.Entities.Notifications;
 using Byohar.Domain.Entities.Shagun;
+using Byohar.Domain.Entities.Tenant;
 using Byohar.Persistance.Contexts;
 using Byohar.Shared.Wrapper;
 using Microsoft.EntityFrameworkCore;
@@ -60,12 +62,18 @@ public record PaymentDto(Guid Id, string PlanName, decimal AmountInr, PaymentMet
 /// <summary>What the platform admin sees about one wedding: counts only, never guest names or shagun amounts.</summary>
 public record WeddingDetail(WeddingRow Wedding, string? SuspendedReason, int People, int ArrivedFamilies,
     int ShagunEntries, int Messages, DateTime? LastActivityOn, List<CeremonyDto> Ceremonies,
-    List<PaymentDto> Payments, List<UpgradeRequestDto> Requests);
+    List<PaymentDto> Payments, List<UpgradeRequestDto> Requests, CardLanguage CardLanguage)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Replayed { get; init; }
+}
 
 public record ActivateRequest(Guid PlanId, decimal AmountInr, PaymentMethod Method, string? Reference,
-    string? Note, int? Days);
+    string? Note, int? Days, Guid OperationId);
 
 public record SuspendRequest(bool Suspended, string? Reason);
+
+public record CardLanguageRequest(CardLanguage Language);
 
 public record UpgradeAsk(Guid PlanId, string? Note);
 
@@ -80,11 +88,13 @@ public class BillingService : ISubscriptionGuard
 {
     private readonly ApplicationDbContext _db;
     private readonly IConfiguration _config;
+    private readonly IWeddingFeatures _features;
 
-    public BillingService(ApplicationDbContext db, IConfiguration config)
+    public BillingService(ApplicationDbContext db, IConfiguration config, IWeddingFeatures features)
     {
         _db = db;
         _config = config;
+        _features = features;
     }
 
     private static DateTime Now => DateTime.UtcNow;
@@ -121,9 +131,32 @@ public class BillingService : ISubscriptionGuard
         return null;
     }
 
+    /// <summary>
+    /// The admin's switch comes first: Off stops the feature, Always on skips the plan's end date and
+    /// limits. Pausing the wedding still stops everything. Null = follow the plan.
+    /// </summary>
+    private async Task<(bool decided, string? message)> Switch(TenantEntity? wedding, string feature, bool byGuest,
+        CancellationToken ct)
+    {
+        if (wedding == null) return (false, null);
+        switch (await _features.AccessAsync(wedding.Id, feature, ct))
+        {
+            case FeatureAccess.Blocked:
+                return (true, byGuest
+                    ? "This wedding isn't accepting new guests or photos right now. Please contact the family."
+                    : Features.WeddingFeatureService.SwitchedOff);
+            case FeatureAccess.Allowed when !wedding.IsSuspended:
+                return (true, null);
+            default:
+                return (false, null);
+        }
+    }
+
     public async Task<string?> CanAddFamilyAsync(Guid tenantId, bool byGuest, CancellationToken ct)
     {
         var (wedding, plan) = await Load(tenantId, ct);
+        var (decided, message) = await Switch(wedding, byGuest ? WeddingFeatures.QrJoin : WeddingFeatures.AddGuests, byGuest, ct);
+        if (decided) return message;
         if (Blocked(wedding, plan, byGuest) is { } why) return why;
         if (plan!.MaxFamilies is not { } max) return null;
 
@@ -137,6 +170,8 @@ public class BillingService : ISubscriptionGuard
     public async Task<string?> CanAddPhotoAsync(Guid tenantId, bool byGuest, CancellationToken ct)
     {
         var (wedding, plan) = await Load(tenantId, ct);
+        var (decided, message) = await Switch(wedding, WeddingFeatures.Gallery, byGuest, ct);
+        if (decided) return message;
         if (Blocked(wedding, plan, byGuest) is { } why) return why;
         if (plan!.MaxPhotos is not { } max) return null;
 
@@ -150,7 +185,26 @@ public class BillingService : ISubscriptionGuard
     public async Task<string?> CanAddCeremonyAsync(Guid tenantId, CancellationToken ct)
     {
         var (wedding, plan) = await Load(tenantId, ct);
-        return Blocked(wedding, plan, byGuest: false);
+        var (decided, message) = await Switch(wedding, WeddingFeatures.AddCeremonies, byGuest: false, ct);
+        return decided ? message : Blocked(wedding, plan, byGuest: false);
+    }
+
+    /// <summary>
+    /// Room for <paramref name="adding"/> more families (a guest list upload). Null when they fit,
+    /// else the message; the caller has already checked the import switch.
+    /// </summary>
+    public async Task<string?> CanAddFamiliesAsync(Guid tenantId, int adding, CancellationToken ct)
+    {
+        var (wedding, plan) = await Load(tenantId, ct);
+        var (decided, message) = await Switch(wedding, WeddingFeatures.AddGuests, byGuest: false, ct);
+        if (decided) return message;
+        if (Blocked(wedding, plan, byGuest: false) is { } why) return why;
+        if (plan!.MaxFamilies is not { } max) return null;
+
+        var count = await _db.Set<Guest>().CountAsync(g => g.TenantId == tenantId && !g.IsDeleted, ct);
+        if (count + adding <= max) return null;
+        var room = Math.Max(0, max - count);
+        return $"Your {plan.Name} plan allows {max} families and you have room for {room} more. Upgrade your plan or upload fewer.";
     }
 
     // ───────────── Owner ─────────────
@@ -294,7 +348,20 @@ public class BillingService : ISubscriptionGuard
     {
         var now = Now;
         var today = WeddingClock.TodayAsStoredDate;
-        var rows = (await Rows().ToListAsync(ct)).Select(r => r.ToRow()).ToList();
+        var rows = Rows();
+        var statuses = await (from t in _db.Tenants
+                              join p in _db.Plans on t.PlanId equals p.Id into plans
+                              from p in plans.DefaultIfEmpty()
+                              select t.IsSuspended ? WeddingStatus.Suspended
+                                  : t.PlanEndsOn == null || t.PlanEndsOn <= now ? WeddingStatus.Expired
+                                  : p != null && p.IsTrial ? WeddingStatus.Trial : WeddingStatus.Paid)
+            .GroupBy(status => status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Status, x => x.Count, ct);
+        var weeklyStart = now.Date.AddDays(-55);
+        var created = await _db.Tenants.Where(t => t.CreatedOn >= weeklyStart)
+            .GroupBy(t => t.CreatedOn.Date)
+            .Select(g => new { Day = g.Key, Count = g.Count() }).ToListAsync(ct);
 
         var liveWeddings = await _db.Set<Event>()
             .Where(e => e.IsActive && e.Date >= today.AddDays(-7) && e.Date <= today.AddDays(30))
@@ -302,14 +369,17 @@ public class BillingService : ISubscriptionGuard
             .Distinct()
             .CountAsync(ct);
 
-        var payments = await _db.SubscriptionPayments.AsNoTracking()
-            .Select(p => new { p.AmountInr, p.PaidOn })
-            .ToListAsync(ct);
+        var payments = _db.SubscriptionPayments.AsNoTracking();
+        var totals = await payments.GroupBy(p => 1)
+            .Select(g => new { Revenue = g.Sum(p => p.AmountInr), Paid = g.Count(p => p.AmountInr > 0) })
+            .SingleOrDefaultAsync(ct);
         var indiaNow = WeddingClock.Now;
-        var monthStartUtc = new DateTime(indiaNow.Year, indiaNow.Month, 1, 0, 0, 0, DateTimeKind.Utc)
-            .AddMinutes(-330); // IST midnight on the 1st, in UTC
-
         var guests = _db.Set<Guest>().Where(g => !g.IsDeleted);
+
+        var since = new DateTime(indiaNow.Year, indiaNow.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-5).AddMinutes(-330);
+        var monthly = await payments.Where(p => p.PaidOn >= since)
+            .GroupBy(p => new { p.PaidOn.AddMinutes(330).Year, p.PaidOn.AddMinutes(330).Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Amount = g.Sum(p => p.AmountInr) }).ToListAsync(ct);
 
         // Last 8 weeks of sign-ups and 6 months of revenue, oldest first.
         var signups = new List<SeriesPoint>();
@@ -318,31 +388,29 @@ public class BillingService : ISubscriptionGuard
             var from = now.Date.AddDays(-7 * (w + 1) + 1);
             var to = from.AddDays(7);
             signups.Add(new SeriesPoint(from.ToString("d MMM"),
-                rows.Count(r => r.CreatedOn >= from && r.CreatedOn < to)));
+                created.Where(r => r.Day >= from && r.Day < to).Sum(r => r.Count)));
         }
         var revenue = new List<SeriesPoint>();
         for (var m = 5; m >= 0; m--)
         {
             var start = new DateTime(indiaNow.Year, indiaNow.Month, 1).AddMonths(-m);
-            var fromUtc = DateTime.SpecifyKind(start, DateTimeKind.Utc).AddMinutes(-330);
-            var toUtc = fromUtc.AddMonths(1);
             revenue.Add(new SeriesPoint(start.ToString("MMM"),
-                payments.Where(p => p.PaidOn >= fromUtc && p.PaidOn < toUtc).Sum(p => p.AmountInr)));
+                monthly.Where(p => p.Year == start.Year && p.Month == start.Month).Sum(p => p.Amount)));
         }
 
         return new PlatformOverview(
             Owners: await _db.Users.CountAsync(u => !u.IsDeleted, ct),
-            Weddings: rows.Count,
-            NewWeddings30d: rows.Count(r => r.CreatedOn >= now.AddDays(-30)),
+            Weddings: statuses.Values.Sum(),
+            NewWeddings30d: await _db.Tenants.CountAsync(t => t.CreatedOn >= now.AddDays(-30), ct),
             LiveWeddings: liveWeddings,
-            Trial: rows.Count(r => r.Status == WeddingStatus.Trial),
-            Paid: rows.Count(r => r.Status == WeddingStatus.Paid),
-            Expired: rows.Count(r => r.Status == WeddingStatus.Expired),
-            Suspended: rows.Count(r => r.Status == WeddingStatus.Suspended),
-            PendingRequests: rows.Count(r => r.HasPendingRequest),
-            RevenueTotal: payments.Sum(p => p.AmountInr),
-            RevenueThisMonth: payments.Where(p => p.PaidOn >= monthStartUtc).Sum(p => p.AmountInr),
-            PaymentsCount: payments.Count(p => p.AmountInr > 0),
+            Trial: statuses.GetValueOrDefault(WeddingStatus.Trial),
+            Paid: statuses.GetValueOrDefault(WeddingStatus.Paid),
+            Expired: statuses.GetValueOrDefault(WeddingStatus.Expired),
+            Suspended: statuses.GetValueOrDefault(WeddingStatus.Suspended),
+            PendingRequests: await rows.CountAsync(r => r.HasPendingRequest, ct),
+            RevenueTotal: totals?.Revenue ?? 0,
+            RevenueThisMonth: revenue.Last().Value,
+            PaymentsCount: totals?.Paid ?? 0,
             Families: await guests.CountAsync(ct),
             People: await guests.SumAsync(g => (int?)g.TotalMembers, ct) ?? 0,
             ArrivedFamilies: await guests.CountAsync(g => g.ArrivedOn != null, ct),
@@ -351,12 +419,12 @@ public class BillingService : ISubscriptionGuard
             Messages: await _db.Set<GuestNotification>().CountAsync(n => !n.IsDeleted, ct),
             SignupsByWeek: signups,
             RevenueByMonth: revenue,
-            ExpiringSoon: rows
-                .Where(r => r.Status is WeddingStatus.Trial or WeddingStatus.Paid && r.EndsOn <= now.AddDays(7))
+            ExpiringSoon: await rows
+                .Where(r => (r.Status == WeddingStatus.Trial || r.Status == WeddingStatus.Paid) && r.EndsOn <= now.AddDays(7))
                 .OrderBy(r => r.EndsOn)
                 .Take(10)
                 .Select(r => new ExpiringWedding(r.Id, r.Name, r.PlanName ?? "", r.EndsOn!.Value))
-                .ToList());
+                .ToListAsync(ct));
     }
 
     public async Task<WeddingList> WeddingsAsync(WeddingListRequest request, CancellationToken ct)
@@ -428,13 +496,16 @@ public class BillingService : ISubscriptionGuard
             last, ceremonies,
             payments.Select(p => new PaymentDto(p.Id, p.Plan?.Name ?? "", p.AmountInr, p.Method, p.Reference,
                 p.Note, p.PaidOn, p.StartsOn, p.EndsOn, p.RecordedBy)).ToList(),
-            requests.Select(ToDto).ToList()));
+            requests.Select(ToDto).ToList(), wedding.CardLanguage));
     }
 
     /// <summary>Records a payment (or a free extension) and switches the plan on.</summary>
     public async Task<Result<WeddingDetail>> ActivateAsync(Guid id, ActivateRequest request, string adminEmail,
         CancellationToken ct)
     {
+        if (request.OperationId == Guid.Empty)
+            return Result<WeddingDetail>.Fail("Provide a unique operation ID for this payment.");
+        await using var paymentLock = await _db.LockWeddingAsync(id, ct);
         var wedding = await _db.Tenants.FirstOrDefaultAsync(t => t.Id == id, ct);
         if (wedding == null) return Result<WeddingDetail>.Fail("Wedding not found.");
         var plan = await _db.Plans.FirstOrDefaultAsync(p => p.Id == request.PlanId, ct);
@@ -451,6 +522,24 @@ public class BillingService : ISubscriptionGuard
             errors.Add("For a free extension, choose \"Complimentary\".");
         if (errors.Count > 0) return Result<WeddingDetail>.Fail(errors);
 
+        if (decimal.Round(request.AmountInr, 2) != request.AmountInr)
+            return Result<WeddingDetail>.Fail("Use at most two decimal places.");
+        var previous = await _db.SubscriptionPayments.AsNoTracking()
+            .SingleOrDefaultAsync(p => p.Id == request.OperationId, ct);
+        if (previous != null)
+        {
+            if (previous.TenantId != id || previous.PlanId != request.PlanId ||
+                previous.AmountInr != request.AmountInr || previous.Method != request.Method ||
+                (previous.Reference ?? "") != (request.Reference ?? "").Trim() ||
+                (previous.Note ?? "") != (request.Note ?? "").Trim() ||
+                previous.EndsOn != previous.StartsOn.AddDays(days))
+                return Result<WeddingDetail>.Fail("This payment ID was already used with different details.");
+            var replay = await WeddingAsync(id, ct);
+            if (replay.Succeeded) replay.Data = replay.Data with { Replayed = true };
+            replay.Messages = ["Payment already recorded."];
+            return replay;
+        }
+
         // Renewing a running paid plan adds on to its end; otherwise it starts today.
         var currentIsPaid = wedding.PlanId != null
                             && await _db.Plans.AnyAsync(p => p.Id == wedding.PlanId && !p.IsTrial, ct);
@@ -459,7 +548,7 @@ public class BillingService : ISubscriptionGuard
 
         _db.SubscriptionPayments.Add(new SubscriptionPayment
         {
-            Id = Guid.NewGuid(),
+            Id = request.OperationId,
             TenantId = id,
             PlanId = plan.Id,
             AmountInr = request.AmountInr,
@@ -505,6 +594,20 @@ public class BillingService : ISubscriptionGuard
         await _db.SaveChangesAsync(ct);
         var detail = await WeddingAsync(id, ct);
         detail.Messages = [request.Suspended ? "Wedding paused." : "Wedding resumed."];
+        return detail;
+    }
+
+    /// <summary>The language of all the wedding's cards. The owner can change it too.</summary>
+    public async Task<Result<WeddingDetail>> SetCardLanguageAsync(Guid id, CardLanguage language, CancellationToken ct)
+    {
+        if (!Enum.IsDefined(language)) return Result<WeddingDetail>.Fail("Choose English or Hindi.");
+        var wedding = await _db.Tenants.FirstOrDefaultAsync(t => t.Id == id, ct);
+        if (wedding == null) return Result<WeddingDetail>.Fail("Wedding not found.");
+
+        wedding.CardLanguage = language;
+        await _db.SaveChangesAsync(ct);
+        var detail = await WeddingAsync(id, ct);
+        detail.Messages = ["Card language saved."];
         return detail;
     }
 

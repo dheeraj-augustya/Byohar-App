@@ -23,10 +23,11 @@ public class CacheSettings
 /// </summary>
 public sealed class TenantCache : ITenantCache
 {
+    // Nulls are kept on purpose: if they were left out, a property with a default
+    // (e.g. AddressResponse.Country = "India") would come back with the default instead of null.
     private static readonly JsonSerializerOptions Json = new()
     {
         ReferenceHandler = ReferenceHandler.IgnoreCycles,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
     // Version keys outlive any entry, so an old version is never read again.
@@ -78,6 +79,24 @@ public sealed class TenantCache : ITenantCache
     public Task SetGlobalAsync<T>(string key, T value, TimeSpan ttl, CancellationToken ct = default) =>
         _cache.SetAsync($"g:{key}", JsonSerializer.SerializeToUtf8Bytes(value, Json),
             new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = ttl }, ct);
+
+    public Task RemoveGlobalAsync(string key, CancellationToken ct = default) =>
+        _cache.RemoveAsync($"g:{key}", ct);
+
+    public async Task<CacheHealth> CheckAsync(CancellationToken ct = default)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        if (_cache is ResilientDistributedCache redis)
+        {
+            var (ok, error) = await redis.ProbeAsync(ct);
+            return new CacheHealth("Redis", ok, Math.Round(sw.Elapsed.TotalMilliseconds, 1), error);
+        }
+
+        await _cache.SetStringAsync("health:probe", "ok", ct);
+        var ok2 = await _cache.GetStringAsync("health:probe", ct) == "ok";
+        return new CacheHealth("Memory", ok2, Math.Round(sw.Elapsed.TotalMilliseconds, 1),
+            ok2 ? null : "Probe value did not read back.");
+    }
 
     private async Task<string> VersionAsync(Guid tenantId, CancellationToken ct)
     {

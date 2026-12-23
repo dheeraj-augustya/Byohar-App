@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Byohar.Application.Extensions;
 using Byohar.Application.Interfaces.Persistance;
 using Byohar.Application.Interfaces.User;
 using Byohar.Domain.Entities.Events;
@@ -23,6 +24,9 @@ public class CeremonyInfo
 {
     public string Title { get; set; } = string.Empty;
     public DateTime Date { get; set; }
+
+    /// <summary>India time; null when the owner hasn't set one.</summary>
+    public TimeOnly? StartTime { get; set; }
     public string? Location { get; set; }
     public string? Description { get; set; }
 }
@@ -108,11 +112,12 @@ internal static class InviteLookups
         uow.Repository<Event>().Entities()
             .AsNoTracking()
             .Where(e => e.IsActive)
-            .OrderBy(e => e.Date)
+            .OrderBy(e => e.Date).ThenBy(e => e.StartTime == null).ThenBy(e => e.StartTime)
             .Select(e => new CeremonyInfo
             {
                 Title = e.Title,
                 Date = e.Date,
+                StartTime = e.StartTime,
                 Location = e.Location,
                 Description = e.Description,
             })
@@ -305,8 +310,8 @@ public class JoinWeddingCommandHandler : IRequestHandler<JoinWeddingCommand, Res
         var wedding = await InviteLookups.ResolveInvite(_uow, _tenant, request.Code, ct);
         if (wedding == null) return Result<JoinWeddingResponse>.Fail(InviteLookups.WeddingNotFound);
 
-        var first = request.FirstName?.Trim() ?? string.Empty;
-        var last = request.LastName?.Trim() ?? string.Empty;
+        var first = TextTidy.Line(request.FirstName);
+        var last = TextTidy.Line(request.LastName);
         var mobile = string.IsNullOrWhiteSpace(request.MobileNumber)
             ? null : Regex.Replace(request.MobileNumber, @"[\s-]", "");
 
@@ -319,6 +324,7 @@ public class JoinWeddingCommandHandler : IRequestHandler<JoinWeddingCommand, Res
         if (errors.Count > 0) return Result<JoinWeddingResponse>.Fail(errors);
 
         var guests = _uow.Repository<Guest>();
+        await using var capacity = await _uow.LockWeddingAsync(wedding.Id, ct);
         var inviter = await guests.Entities()
             .FirstOrDefaultAsync(g => g.Id == request.InviterId && g.IsActive, ct);
         if (inviter == null)

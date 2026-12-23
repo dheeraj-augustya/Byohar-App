@@ -1,0 +1,205 @@
+using System.Globalization;
+using System.Net;
+using System.Text;
+using System.Text.RegularExpressions;
+using Byohar.Application.Features.Invitations;
+using Byohar.Application.Interfaces.Printing;
+using Byohar.Shared.Wrapper;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using PuppeteerSharp;
+using PuppeteerSharp.Media;
+
+namespace Byohar.Infrastructure.Services.Printing;
+
+/// <summary>
+/// Prints card pages with the Chrome or Chromium installed on the server ("Printing:ChromePath", or the
+/// usual install folders). One browser is started on first use and shared; every card gets its own
+/// private window. The page can load our print fonts and nothing else: no web address, no local file.
+/// </summary>
+public sealed partial class ChromePrintPdfRenderer(IConfiguration config, ILogger<ChromePrintPdfRenderer> log)
+    : IPrintPdfRenderer, IAsyncDisposable
+{
+    private const int TimeoutMs = 30_000;
+    private const double PointsPerMm = 72 / 25.4;
+    /// <summary>Chrome rounds page sizes to whole pixels, so allow about half a millimetre.</summary>
+    private const double SizeTolerancePoints = 1.5;
+
+    /// <summary>Sharp enough to zoom in and read every line on a phone.</summary>
+    private const double PictureScale = 1.8;
+
+    private readonly SemaphoreSlim _starting = new(1, 1);
+    /// <summary>Two at a time keeps memory use small on a shared server.</summary>
+    private readonly SemaphoreSlim _slots = new(2, 2);
+    private IBrowser? _browser;
+
+    // ".invalid" can never be a real site; requests to it are answered in Answer().
+    public string FontBaseUrl => "https://print.invalid/fonts";
+
+    // Chrome writes page dictionaries uncompressed.
+    [GeneratedRegex(@"/Type\s*/Page\b")]
+    private static partial Regex PageObject();
+
+    [GeneratedRegex(@"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]")]
+    private static partial Regex MediaBox();
+
+    public Task<Result<byte[]>> RenderAsync(string html, CancellationToken ct = default) => WithPageAsync(html, async page =>
+        Check(await page.PdfDataAsync(new PdfOptions
+        {
+            PreferCSSPageSize = true,
+            // Only used when the Print CSS has no @page size.
+            Width = Millimetres(PrintCardDocument.PageWidthMm),
+            Height = Millimetres(PrintCardDocument.PageHeightMm),
+            PrintBackground = true,
+            Scale = 1,
+            DisplayHeaderFooter = false,
+        })), ct);
+
+    public Task<Result<List<byte[]>>> PicturesAsync(string html, CancellationToken ct = default) => WithPageAsync(html, async page =>
+    {
+        const double px = 96 / 25.4, bleed = 3 * px, width = PrintCardDocument.PageWidthMm * px, height = PrintCardDocument.PageHeightMm * px;
+        await page.SetViewportAsync(new ViewPortOptions
+        {
+            Width = (int)Math.Ceiling(width), Height = (int)Math.Ceiling(height * PrintCardDocument.PageCount), DeviceScaleFactor = PictureScale,
+        });
+        var pictures = new List<byte[]>();
+        for (var n = 0; n < PrintCardDocument.PageCount; n++)
+            pictures.Add(await page.ScreenshotDataAsync(new ScreenshotOptions
+            {
+                Type = ScreenshotType.Jpeg,
+                Quality = 85,
+                Clip = new Clip { X = (decimal)bleed, Y = (decimal)(n * height + bleed), Width = (decimal)(width - 2 * bleed), Height = (decimal)(height - 2 * bleed) },
+            }));
+        return Result<List<byte[]>>.Success(pictures);
+    }, ct);
+
+    /// <summary>Opens the page in a private window, waits for the Fit script and hands it to <paramref name="use"/>.</summary>
+    private async Task<Result<T>> WithPageAsync<T>(string html, Func<IPage, Task<Result<T>>> use, CancellationToken ct)
+    {
+        await _slots.WaitAsync(ct);
+        try
+        {
+            var browser = await BrowserAsync(ct);
+            if (browser == null)
+                return Result<T>.Fail("Chrome isn't installed on the server, so print PDFs can't be made. Install it or set Printing:ChromePath.");
+
+            await using var window = await browser.CreateBrowserContextAsync();
+            await using var page = await window.NewPageAsync();
+            page.DefaultTimeout = TimeoutMs;
+            await page.SetRequestInterceptionAsync(true);
+            page.Request += Answer;
+            await page.EmulateMediaTypeAsync(MediaType.Print);
+            await page.SetContentAsync(html);
+
+            await page.WaitForFunctionAsync("() => !!document.body.dataset.ready");
+            var ready = await page.EvaluateExpressionAsync<string>("document.body.dataset.ready");
+            // The Fit script stops shrinking names at 20px; a name still wider than its line would be cut off.
+            var nameCutOff = await page.EvaluateExpressionAsync<bool>(
+                "[...document.querySelectorAll('[data-fit-names] span')].some(s => s.scrollWidth > s.clientWidth)");
+            if (ready != PrintCardDocument.ReadyOk || nameCutOff) return Result<T>.Fail(PrintCardDocument.TooLongMessage);
+            return await use(page);
+        }
+        catch (WaitTaskTimeoutException)
+        {
+            return Result<T>.Fail("The print page never finished. Every data-fit-height block needs an <h2> beside it.");
+        }
+        catch (Exception ex) when (ex is PuppeteerException or ProcessException or TimeoutException)
+        {
+            log.LogError(ex, "Could not make a print PDF");
+            return Result<T>.Fail("Couldn't make the PDF. Try again.");
+        }
+        finally
+        {
+            _slots.Release();
+        }
+    }
+
+    /// <summary>The printer needs exactly two pages of the card's size.</summary>
+    private static Result<byte[]> Check(byte[] pdf)
+    {
+        var text = Encoding.Latin1.GetString(pdf);
+        var pages = PageObject().Count(text);
+        if (pages != PrintCardDocument.PageCount)
+            return Result<byte[]>.Fail($"This design makes {pages} page{(pages == 1 ? "" : "s")}. A printed card needs exactly {PrintCardDocument.PageCount}: outside and inside.");
+
+        var sizeOk = MediaBox().Matches(text).All(m =>
+            Near(m.Groups[1].Value, PrintCardDocument.PageWidthMm) && Near(m.Groups[2].Value, PrintCardDocument.PageHeightMm));
+        return sizeOk
+            ? Result<byte[]>.Success(pdf)
+            : Result<byte[]>.Fail("The page size must be 260mm x 183.8mm. Check @page in the Print CSS.");
+    }
+
+    private static bool Near(string points, double mm) =>
+        Math.Abs(double.Parse(points, CultureInfo.InvariantCulture) - mm * PointsPerMm) <= SizeTolerancePoints;
+
+    private async void Answer(object? sender, RequestEventArgs e)
+    {
+        try
+        {
+            var url = e.Request.Url;
+            var font = url.StartsWith(FontBaseUrl + "/", StringComparison.Ordinal)
+                ? PrintCardDocument.Font(url[(FontBaseUrl.Length + 1)..])
+                : null;
+            if (font != null)
+                await e.Request.RespondAsync(new ResponseData
+                {
+                    Status = HttpStatusCode.OK,
+                    ContentType = "font/ttf",
+                    Headers = new Dictionary<string, object> { ["Access-Control-Allow-Origin"] = "*" },
+                    BodyData = font,
+                });
+            else if (url.StartsWith("data:", StringComparison.Ordinal))
+                await e.Request.ContinueAsync();
+            else
+                await e.Request.AbortAsync();
+        }
+        catch (Exception ex)
+        {
+            // The window may already be closed. An event handler must never throw.
+            log.LogDebug(ex, "Print page request not answered");
+        }
+    }
+
+    private async Task<IBrowser?> BrowserAsync(CancellationToken ct)
+    {
+        await _starting.WaitAsync(ct);
+        try
+        {
+            if (_browser is { IsConnected: true }) return _browser;
+            if (_browser != null) await _browser.DisposeAsync();
+            _browser = null;
+
+            var path = ChromePath();
+            if (path == null) return null;
+            return _browser = await Puppeteer.LaunchAsync(new LaunchOptions
+            {
+                Headless = true,
+                ExecutablePath = path,
+                // A second lock on the door: even a missed request can't find any address.
+                Args = ["--host-resolver-rules=\"MAP * ~NOTFOUND\"", "--disable-extensions"],
+            });
+        }
+        finally
+        {
+            _starting.Release();
+        }
+    }
+
+    private string? ChromePath()
+    {
+        if (config["Printing:ChromePath"] is { Length: > 0 } configured) return File.Exists(configured) ? configured : null;
+        string[] usual = OperatingSystem.IsWindows()
+            ? [.. new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.LocalApplicationData }
+                .Select(f => Path.Combine(Environment.GetFolderPath(f), @"Google\Chrome\Application\chrome.exe"))]
+            : ["/usr/bin/google-chrome-stable", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
+                "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"];
+        return usual.FirstOrDefault(File.Exists);
+    }
+
+    private static string Millimetres(double mm) => mm.ToString(CultureInfo.InvariantCulture) + "mm";
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_browser != null) await _browser.DisposeAsync();
+    }
+}

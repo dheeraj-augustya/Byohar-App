@@ -31,4 +31,18 @@ public class GuestNotification : FullAuditableEntity<Guid>
 
     /// <summary>When the owner forwarded it on WhatsApp.</summary>
     public DateTime? SharedOn { get; set; }
+
+    // ── Automatic WhatsApp delivery (only when the server has WhatsApp set up) ──
+
+    /// <summary>When it was delivered on WhatsApp automatically.</summary>
+    public DateTime? DeliveredOn { get; set; }
+
+    /// <summary>Automatic sends tried so far; delivery stops after a few failures.</summary>
+    public int DeliveryAttempts { get; set; }
+
+    /// <summary>Last automatic delivery error.</summary>
+    public string? DeliveryError { get; set; }
+
+    // A non-null claim survives crashes and uncertain provider responses.
+    public Guid? DeliveryClaimId { get; set; }
 }

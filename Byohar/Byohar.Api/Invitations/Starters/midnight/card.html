@@ -1,0 +1,56 @@
+<div class="stars" id="stars" aria-hidden="true"></div>
+
+<main class="deco">
+  <div class="frame">
+    <svg class="fan" viewBox="0 0 300 150" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="1">
+        <path d="M150 150 L150 10"/><path d="M150 150 L80 22"/><path d="M150 150 L220 22"/>
+        <path d="M150 150 L30 60"/><path d="M150 150 L270 60"/><path d="M150 150 L6 120"/><path d="M150 150 L294 120"/>
+        <path d="M20 150 A130 130 0 0 1 280 150"/><path d="M50 150 A100 100 0 0 1 250 150"/><path d="M85 150 A65 65 0 0 1 215 150"/>
+      </g>
+    </svg>
+
+    <p class="overline">{{t.weddingOf}}</p>
+    <h1 class="names" id="names">{{wedding.name}}</h1>
+    <p class="invitee">{{t.invitationFor}} <strong>{{guest.name}}</strong></p>
+
+    <div class="diamond-rule" aria-hidden="true"><span></span><b></b><span></span></div>
+
+    <section class="event">
+      <p class="overline">{{ceremony.title}}</p>
+      <div class="when">
+        <div><small>{{ceremony.weekday}}</small></div>
+        <div class="big">{{ceremony.day}}</div>
+        <div><small>{{ceremony.monthShort}} · {{ceremony.year}}</small></div>
+      </div>
+      {{#ceremony.time}}<p class="where time">{{ceremony.timeText}}</p>{{/ceremony.time}}
+      {{#ceremony.location}}<p class="where">{{ceremony.location}}</p>{{/ceremony.location}}
+      {{#ceremony.description}}<p class="what">{{ceremony.description}}</p>{{/ceremony.description}}
+      <p class="ticker" id="ticker"></p>
+      <div class="cta" data-capture="hide">
+        {{#ceremony.mapUrl}}<a class="gold-btn" data-capture="hide" href="{{ceremony.mapUrl}}" target="_blank" rel="noopener">{{t.location}}</a>{{/ceremony.mapUrl}}
+        <a class="line-btn" data-capture="hide" href="{{links.card}}" target="_blank" rel="noopener">{{t.guestCard}}</a>
+      </div>
+    </section>
+
+    {{#hasManyEvents}}
+    <div class="diamond-rule" aria-hidden="true"><span></span><b></b><span></span></div>
+
+    <section class="program">
+      <p class="overline">{{t.programme}}</p>
+      <table>
+        {{#events}}
+        <tr>
+          <td class="d">{{day}} {{monthShort}}{{#time}}<small>{{time}}</small>{{/time}}</td>
+          <td class="t">{{title}}{{#location}}<span>{{location}}</span>{{/location}}</td>
+        </tr>
+        {{/events}}
+      </table>
+    </section>
+    {{/hasManyEvents}}
+
+    <p class="closing">{{t.lookForward}}</p>
+    <p class="host">{{#wedding.hostFamily}}{{wedding.hostFamily}}{{/wedding.hostFamily}}{{^wedding.hostFamily}}{{t.theFamily}}{{/wedding.hostFamily}}</p>
+    {{#wedding.contact}}<p class="help">{{t.contact}}: {{wedding.contact}}</p>{{/wedding.contact}}
+  </div>
+</main>

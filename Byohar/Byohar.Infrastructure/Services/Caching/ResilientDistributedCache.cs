@@ -45,6 +45,32 @@ public sealed class ResilientDistributedCache : IDistributedCache
     public Task RemoveAsync(string key, CancellationToken token = default) =>
         TryAsync(async () => { await _inner.RemoveAsync(key, token); return true; });
 
+    /// <summary>
+    /// Writes and reads a probe key on Redis itself, ignoring the circuit breaker.
+    /// A success closes the breaker, so the cache comes back before the break time is up.
+    /// </summary>
+    public async Task<(bool Ok, string? Error)> ProbeAsync(CancellationToken ct)
+    {
+        try
+        {
+            var value = Guid.NewGuid().ToByteArray();
+            await _inner.SetAsync("health:probe", value, new DistributedCacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1),
+            }, ct);
+            var back = await _inner.GetAsync("health:probe", ct);
+            if (back == null || !back.AsSpan().SequenceEqual(value)) return (false, "Probe value did not read back.");
+
+            Interlocked.Exchange(ref _skipUntilTicks, 0);
+            return (true, null);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Trip(ex);
+            return (false, ex.GetBaseException().Message);
+        }
+    }
+
     private bool IsBroken => DateTime.UtcNow.Ticks < Interlocked.Read(ref _skipUntilTicks);
 
     private T? Try<T>(Func<T> action)

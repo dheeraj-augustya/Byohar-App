@@ -50,7 +50,7 @@ public record TableCount(string Name, int Rows);
 
 public record SystemInfo(string Environment, string Database, string Server, DateTime ServerTimeUtc,
     DateTime IndiaTime, string Version, int AdminEmails, bool CanConnect, double DbLatencyMs,
-    List<TableCount> Tables, List<PlanDto> Plans);
+    List<TableCount> Tables, List<PlanDto> Plans, Byohar.Application.Interfaces.Common.CacheHealth Cache);
 
 /// <summary>
 /// The platform admin's view of accounts, payments and activity across every wedding.
@@ -63,12 +63,15 @@ public class AdminService
     private readonly ApplicationDbContext _db;
     private readonly IConfiguration _config;
     private readonly IWebHostEnvironment _env;
+    private readonly Byohar.Application.Interfaces.Common.ITenantCache _cache;
 
-    public AdminService(ApplicationDbContext db, IConfiguration config, IWebHostEnvironment env)
+    public AdminService(ApplicationDbContext db, IConfiguration config, IWebHostEnvironment env,
+        Byohar.Application.Interfaces.Common.ITenantCache cache)
     {
         _db = db;
         _config = config;
         _env = env;
+        _cache = cache;
     }
 
     private static DateTime Now => DateTime.UtcNow;
@@ -498,6 +501,7 @@ public class AdminService
         return new SystemInfo(_env.EnvironmentName, conn.Database, conn.DataSource, Now,
             DateTime.SpecifyKind(Now.AddMinutes(330), DateTimeKind.Unspecified),
             typeof(AdminService).Assembly.GetName().Version?.ToString() ?? "1.0",
-            AdminEmails.Length, canConnect, Math.Round(latency, 1), tables, await billing.PlansAsync(ct));
+            AdminEmails.Length, canConnect, Math.Round(latency, 1), tables, await billing.PlansAsync(ct),
+            await _cache.CheckAsync(ct));
     }
 }

@@ -15,6 +15,7 @@ public class GuestResponse
 
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
+    public string? NameHi { get; set; }
 
     public string? MobileNumber { get; set; }
 
@@ -34,4 +35,5 @@ public class GuestResponse
     public string? InvitedByName { get; set; }
     public bool SelfRegistered { get; set; }
     public string? CardCode { get; set; }
+    public DateTime? InvitationSentOn { get; set; }
 }

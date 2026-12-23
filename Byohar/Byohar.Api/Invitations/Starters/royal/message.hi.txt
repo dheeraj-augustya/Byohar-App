@@ -1,0 +1,16 @@
+🪔 *॥ शुभ निमंत्रण ॥* 🪔
+
+आदरणीय *{{guest.name}}*,
+
+बड़ों के आशीर्वाद से *{{wedding.name}}* के शुभ अवसर पर {{guest.youText}} सादर आमंत्रित हैं।
+
+✨ *{{ceremony.title}}*
+📅 {{ceremony.dateText}}
+{{#ceremony.time}}⏰ {{ceremony.timeText}}
+{{/ceremony.time}}{{#ceremony.location}}📍 {{ceremony.location}}
+🗺️ {{ceremony.mapUrl}}
+{{/ceremony.location}}
+💌 *आपका निमंत्रण कार्ड:*
+{{links.invitation}}
+
+आपकी उपस्थिति और आशीर्वाद से हमारी खुशियाँ पूरी होंगी। 🙏

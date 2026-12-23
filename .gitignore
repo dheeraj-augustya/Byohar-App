@@ -440,3 +440,4 @@ obj/
 
 # Wedding gallery uploads (guest photos) — never commit
 **/App_Data/gallery/
+**/App_Data/share-images/

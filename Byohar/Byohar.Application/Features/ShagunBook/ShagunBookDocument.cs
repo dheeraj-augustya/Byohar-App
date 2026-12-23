@@ -1,0 +1,73 @@
+using System.Text;
+using System.Text.Json;
+using Byohar.Application.Features.Invitations;
+
+namespace Byohar.Application.Features.ShagunBook;
+
+/// <summary>Turns a Shagun book design plus a wedding's blessings into the book page.</summary>
+public static class ShagunBookDocument
+{
+    /// <summary>
+    /// Same isolation as invitation cards (opaque origin: a design's script can't reach the API),
+    /// plus <c>allow-modals</c> so "Save as PDF" can open the browser's print window.
+    /// </summary>
+    public const string ContentSecurityPolicy =
+        "sandbox allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads; " +
+        "default-src 'none'; " +
+        "img-src https: http: data: blob:; media-src https: data: blob:; font-src https: data:; " +
+        "style-src 'unsafe-inline' https:; script-src 'unsafe-inline' https:; " +
+        "connect-src https: data: blob:; form-action 'none'; base-uri 'none'";
+
+    private static readonly Lazy<string> Tools = new(() => new StringBuilder()
+        .Append("<style>\n").Append(InvitationDocument.Asset("book-tools.css")).Append("</style>\n")
+        .Append("<div id=\"book-tools\" role=\"toolbar\" aria-label=\"Book\">")
+        .Append("<button type=\"button\" data-action=\"pdf\">")
+        .Append("<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" ")
+        .Append("stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v12m0 0-5-5m5 5 5-5M5 21h14\"/></svg>")
+        .Append("<span>Save as PDF</span></button></div>\n")
+        .Append("<div id=\"book-hint\" role=\"status\" hidden></div>\n")
+        .Append("<script>\n").Append(InvitationDocument.Asset("book-tools.js")).Append("</script>\n")
+        .ToString());
+
+    /// <param name="withTools">False for files saved to Google Drive, which are opened and printed from Drive.</param>
+    public static string Page(InvitationDesign design, ShagunBookModel model, bool withTools = true)
+    {
+        var data = model.ToJson();
+        var body = Placeholders.Render(design.Html, data, htmlEncode: true);
+        var title = $"{model.Wedding.Name} · Shagun Book";
+        var json = JsonSerializer.Serialize(data);
+
+        // Stored Royal templates predate this print fallback. Avoid full-sheet tiled
+        // artwork and blur filters in Windows print jobs without changing the preview.
+        const string royalPrint = """
+            <style media="print">
+              .sheet.cover { background: var(--maroon); }
+              .sheet.parchment { background: var(--paper); box-shadow: none; }
+              .sheet .foil { background: none; color: var(--gold-light); filter: none; }
+              .sheet .mandala { filter: none; }
+              .sheet .lines { background-image: none; }
+              .sheet .line { box-sizing: border-box; border-bottom: .25mm solid var(--line); }
+              .sheet .line .who, .sheet .line .amt { border-left: .3mm double var(--rule); }
+            </style>
+            """;
+        var page = new StringBuilder(body.Length + design.Css.Length + design.CompiledScript.Length + 4096);
+        page.Append("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n")
+            .Append("<meta charset=\"utf-8\">\n")
+            .Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n")
+            .Append("<meta name=\"robots\" content=\"noindex, nofollow\">\n")
+            .Append("<title>").Append(InvitationDocument.Encode(title)).Append("</title>\n")
+            .Append("<style>[hidden]{display:none!important}")
+            // Print the design's colours and backgrounds even when "Background graphics" is off.
+            .Append("*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style>\n")
+            .Append("<style>\n").Append(InvitationDocument.Guard(design.Css, "</style")).Append("\n</style>\n")
+            .Append(design.Html.Contains("id=\"rb-gold\"", StringComparison.Ordinal) ? royalPrint : string.Empty)
+            .Append("</head>\n<body>\n")
+            .Append(body)
+            .Append("\n<script>window.SHAGUN_BOOK = ").Append(json).Append(";</script>\n");
+        if (!string.IsNullOrWhiteSpace(design.CompiledScript))
+            page.Append("<script>\n").Append(InvitationDocument.Guard(design.CompiledScript, "</script")).Append("\n</script>\n");
+        if (withTools) page.Append(Tools.Value);
+        page.Append("</body>\n</html>\n");
+        return page.ToString();
+    }
+}

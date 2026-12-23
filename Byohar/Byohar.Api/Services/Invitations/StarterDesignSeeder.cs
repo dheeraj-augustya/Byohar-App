@@ -1,0 +1,243 @@
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using Byohar.Domain.Entities.Invitations;
+using Byohar.Persistance.Contexts;
+using Microsoft.EntityFrameworkCore;
+
+namespace Byohar.Api.Services.Invitations;
+
+/// <summary>
+/// Adds the starter invitation designs when there are none yet, so every wedding has a
+/// premium card from day one. Runs at start-up. Once designs exist it only improves starter code the
+/// admin never touched; the admin's edits and deletions are never undone. Files live in Invitations/Starters/&lt;key&gt;/:
+/// card.html, style.css, script.ts (source), script.js (compiled), message.txt and message.hi.txt (WhatsApp text). The printed card is
+/// print/print.html and print/print.css for every design, plus the design's own print-theme.css
+/// and print/hindi.css.
+/// </summary>
+public static class StarterDesignSeeder
+{
+    private sealed record Starter(string Key, string Name, string Description, string Category, string Accent);
+
+    private static readonly Starter[] Starters =
+    [
+        new("royal", "Royal Maroon & Gold",
+            "Sindoor maroon and temple gold. Palace doors open with falling petals, a live countdown and the full schedule.",
+            "Royal", "#6E1423"),
+        new("blush", "Blush Floral",
+            "Ivory paper, watercolour blush and floral sprigs with graceful script lettering.",
+            "Floral", "#C66573"),
+        new("midnight", "Midnight Art Deco",
+            "Night blue and gold art-deco lines under a twinkling sky. Modern and grand.",
+            "Modern", "#1E2A4A"),
+    ];
+
+    /// <summary>Shagun books: book.html, style.css, script.ts, script.js.</summary>
+    private static readonly Starter[] Books =
+    [
+        new("book-royal", "Royal Bahi-Khata",
+            "A maharaja's ledger: maroon velvet and gold foil cover, red-ruled ledger pages with brought-forward totals, and a gift register.",
+            "Royal", "#6E1423"),
+        new("book-ivory", "Ivory Heirloom",
+            "Ivory cotton paper, fine gold borders and engraved serif type. Quiet, modern luxury made to be kept for generations.",
+            "Heirloom", "#B08A3E"),
+    ];
+
+    public static async Task SeedAsync(IServiceProvider services, ILogger log, CancellationToken ct = default)
+    {
+        try
+        {
+            await using var scope = services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            if (!await db.Database.CanConnectAsync(ct) || (await db.Database.GetPendingMigrationsAsync(ct)).Any())
+                return; // run "dotnet ef database update" first; seeding waits for the next start
+            var now = DateTime.UtcNow;
+            await SeedBooksAsync(db, now, log, ct);
+            if (await db.InvitationTemplates.AnyAsync(t => t.Kind == DesignKind.Invitation, ct))
+            {
+                await AddPrintCodeAsync(db, log, ct);
+                await AddHindiMessageAsync(db, log, ct);
+                await UpgradeUntouchedAsync(db, log, ct);
+                return;
+            }
+
+            for (var i = 0; i < Starters.Length; i++)
+            {
+                var s = Starters[i];
+                db.InvitationTemplates.Add(new InvitationTemplate
+                {
+                    Id = Guid.NewGuid(),
+                    Name = s.Name,
+                    Description = s.Description,
+                    Category = s.Category,
+                    AccentColor = s.Accent,
+                    Html = Read(s.Key, "card.html"),
+                    Css = Read(s.Key, "style.css"),
+                    Script = Read(s.Key, "script.ts"),
+                    CompiledScript = Read(s.Key, "script.js"),
+                    MessageTemplate = Read(s.Key, "message.txt").Trim(),
+                    MessageTemplateHi = Read(s.Key, "message.hi.txt").Trim(),
+                    PrintHtml = Read("print", "print.html"),
+                    PrintCss = PrintCss(s),
+                    IsActive = true,
+                    IsDefault = i == 0,
+                    SortOrder = i,
+                    CreatedOn = now,
+                    UpdatedOn = now,
+                    UpdatedBy = "starter",
+                });
+            }
+            await db.SaveChangesAsync(ct);
+            log.LogInformation("Added {Count} starter invitation designs", Starters.Length);
+        }
+        catch (Exception ex)
+        {
+            // Never stop the API over this: the admin can still create designs by hand.
+            log.LogError(ex, "Could not add the starter invitation designs");
+        }
+    }
+
+    /// <summary>
+    /// Gives starter designs added before printed cards existed their print code. Only where it was
+    /// never set (null): print code the admin changed or cleared stays as it is.
+    /// </summary>
+    private static async Task AddPrintCodeAsync(ApplicationDbContext db, ILogger log, CancellationToken ct)
+    {
+        var names = Starters.Select(s => s.Name).ToArray();
+        var designs = await db.InvitationTemplates
+            .Where(t => t.Kind == DesignKind.Invitation && t.PrintHtml == null && t.PrintCss == null && names.Contains(t.Name))
+            .ToListAsync(ct);
+        if (designs.Count == 0) return;
+        foreach (var design in designs)
+        {
+            design.PrintHtml = Read("print", "print.html");
+            design.PrintCss = PrintCss(Starters.First(s => s.Name.Equals(design.Name, StringComparison.OrdinalIgnoreCase)));
+        }
+        await db.SaveChangesAsync(ct);
+        log.LogInformation("Added print code to {Count} starter invitation designs", designs.Count);
+    }
+
+    /// <summary>Gives starter designs their Hindi WhatsApp text, only where it was never set (null).</summary>
+    private static async Task AddHindiMessageAsync(ApplicationDbContext db, ILogger log, CancellationToken ct)
+    {
+        var names = Starters.Select(s => s.Name).ToArray();
+        var designs = await db.InvitationTemplates
+            .Where(t => t.Kind == DesignKind.Invitation && t.MessageTemplateHi == null && names.Contains(t.Name))
+            .ToListAsync(ct);
+        if (designs.Count == 0) return;
+        foreach (var design in designs)
+        {
+            var key = Starters.First(s => s.Name.Equals(design.Name, StringComparison.OrdinalIgnoreCase)).Key;
+            design.MessageTemplateHi = Read(key, "message.hi.txt").Trim();
+        }
+        await db.SaveChangesAsync(ct);
+        log.LogInformation("Added the Hindi WhatsApp text to {Count} starter invitation designs", designs.Count);
+    }
+
+    /// <summary>
+    /// Fingerprints of replaced starter code: before start times, host family and contact, then before
+    /// Hindi cards. When starter files change again, add the replaced version here.
+    /// </summary>
+    private static readonly (string Key, string Html, string Css, string Script)[] OldCards =
+    [
+        ("royal", "9fbcbca0b31ffd2a", "6720282ce625a268", "225534c06209169e"),
+        ("blush", "418e454c5e604ab8", "a6b62ff03cedc388", "566c6eb46290d7ad"),
+        ("midnight", "2cb7988c2eb56025", "408b4a691e0f6601", "64556f11c601312f"),
+        ("royal", "144128f9ff92e2d7", "43a31cb24006b889", "71577fe5c7fccbd9"),
+        ("blush", "ca8877d5f4b2e025", "5cde98e8ccf49f52", "d8e53eb494582f70"),
+        ("midnight", "f7319a8ecef8758e", "28bebf286abf717b", "64556f11c601312f"),
+    ];
+
+    private static readonly string[] OldPrintHtml = ["1e5f0e75c8106c21", "7651b65c3a7e0141"];
+
+    private static readonly Dictionary<string, string> OldPrintCss = new()
+    {
+        ["1eef44e549c57b8d"] = "royal", ["c3335fd38ddae249"] = "blush", ["fc6c86055564df47"] = "midnight",
+    };
+
+    /// <summary>Moves designs that still have the old starter code, letter for letter, to today's version.</summary>
+    private static async Task UpgradeUntouchedAsync(ApplicationDbContext db, ILogger log, CancellationToken ct)
+    {
+        var upgraded = 0;
+        foreach (var design in await db.InvitationTemplates.Where(t => t.Kind == DesignKind.Invitation).ToListAsync(ct))
+        {
+            var changed = false;
+            var card = (Fingerprint(design.Html), Fingerprint(design.Css), Fingerprint(design.Script));
+            if (OldCards.FirstOrDefault(o => (o.Html, o.Css, o.Script) == card).Key is { } key)
+            {
+                design.Html = Read(key, "card.html");
+                design.Css = Read(key, "style.css");
+                design.Script = Read(key, "script.ts");
+                design.CompiledScript = Read(key, "script.js");
+                changed = true;
+            }
+            if (design.PrintHtml != null && OldPrintHtml.Contains(Fingerprint(design.PrintHtml)))
+            {
+                design.PrintHtml = Read("print", "print.html");
+                changed = true;
+            }
+            if (design.PrintCss != null && OldPrintCss.TryGetValue(Fingerprint(design.PrintCss), out var printKey))
+            {
+                design.PrintCss = PrintCss(Starters.First(s => s.Key == printKey));
+                changed = true;
+            }
+            if (changed) upgraded++;
+            else if (Starters.FirstOrDefault(s => s.Name == design.Name) is { } starter
+                     && Fingerprint(design.Html) != Fingerprint(Read(starter.Key, "card.html")))
+                log.LogInformation("{Design} was edited in the admin panel, so it keeps its own code. Use {{{{t.…}}}} texts for Hindi cards", design.Name);
+        }
+        if (upgraded == 0) return;
+        await db.SaveChangesAsync(ct);
+        log.LogInformation("Updated {Count} starter invitation designs to the newest version", upgraded);
+    }
+
+    private static string Fingerprint(string code) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(code.Replace("\r\n", "\n"))))[..16];
+
+    /// <summary>The shared layout, then the design's own colours and fonts (the royal design is the layout's default), then Hindi.</summary>
+    private static string PrintCss(Starter s) =>
+        Read("print", "print.css") + (s.Key == "royal" ? "" : "\n" + Read(s.Key, "print-theme.css"))
+        + "\n" + Read("print", "hindi.css");
+
+    private static async Task SeedBooksAsync(ApplicationDbContext db, DateTime now, ILogger log, CancellationToken ct)
+    {
+        if (await db.InvitationTemplates.AnyAsync(t => t.Kind == DesignKind.ShagunBook, ct)) return;
+        for (var i = 0; i < Books.Length; i++)
+        {
+            var s = Books[i];
+            db.InvitationTemplates.Add(new InvitationTemplate
+            {
+                Id = Guid.NewGuid(),
+                Kind = DesignKind.ShagunBook,
+                Name = s.Name,
+                Description = s.Description,
+                Category = s.Category,
+                AccentColor = s.Accent,
+                Html = Read(s.Key, "book.html"),
+                Css = Read(s.Key, "style.css"),
+                Script = Read(s.Key, "script.ts"),
+                CompiledScript = Read(s.Key, "script.js"),
+                MessageTemplate = string.Empty,
+                IsActive = true,
+                IsDefault = i == 0,
+                SortOrder = i,
+                CreatedOn = now,
+                UpdatedOn = now,
+                UpdatedBy = "starter",
+            });
+        }
+        await db.SaveChangesAsync(ct);
+        log.LogInformation("Added {Count} starter Shagun book designs", Books.Length);
+    }
+
+    private static string Read(string key, string file)
+    {
+        // RecursiveDir uses "\" on Windows and "/" elsewhere, so match either.
+        var assembly = Assembly.GetExecutingAssembly();
+        var name = assembly.GetManifestResourceNames()
+            .FirstOrDefault(n => n.Replace('\\', '/').Equals($"starters/{key}/{file}", StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidOperationException($"Starter design file {key}/{file} is missing.");
+        using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
+        return reader.ReadToEnd().Replace("\r\n", "\n");
+    }
+}

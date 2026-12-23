@@ -17,6 +17,9 @@ public class Guest:FullAuditableEntity<Guid>
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
 
+    /// <summary>The full name on Hindi cards; null = the name as typed.</summary>
+    public string? NameHi { get; set; }
+
     public string? MobileNumber { get; set; }
 
     public string? Relation { get; set; }
@@ -42,4 +45,18 @@ public class Guest:FullAuditableEntity<Guid>
     /// <summary>Private code for this guest's digital card link.</summary>
     public string? CardCode { get; set; }
 
+    /// <summary>When the invitation card was sent on WhatsApp; null = not invited yet.</summary>
+    public DateTime? InvitationSentOn { get; set; }
+
+    /// <summary>Failed automatic WhatsApp sends; the automatic job stops trying after a few.</summary>
+    public int InvitationAttempts { get; set; }
+
+    /// <summary>
+    /// Added from an uploaded guest list with "I'll send invitations myself": the automatic job
+    /// leaves them alone. Sending their invitation by hand clears it.
+    /// </summary>
+    public bool InvitationOnHold { get; set; }
+
+    // A non-null claim survives crashes and uncertain provider responses.
+    public Guid? InvitationClaimId { get; set; }
 }

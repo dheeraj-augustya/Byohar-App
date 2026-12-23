@@ -2,7 +2,7 @@
 
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
-		<Nullable>disable</Nullable>
+		<Nullable>annotations</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<TreatWarningsAsErrors>false</TreatWarningsAsErrors>
 		<NoWarn>NU1901;NU1902;NU1903;NU1904</NoWarn>
@@ -39,7 +39,17 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<InternalsVisibleTo Include="Byohar.Tests" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<Folder Include="wwwroot\Images\" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Starter invitation designs, added on first start (Services/Invitations/StarterDesignSeeder.cs). -->
+		<!-- WithCulture: message.hi.txt is a file name, not a Hindi resource of its own assembly. -->
+		<EmbeddedResource Include="Invitations\Starters\**\*" WithCulture="false" LogicalName="starters/%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
 </Project>

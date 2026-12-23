@@ -1,5 +1,6 @@
 using Byohar.Application.Interfaces.Gallery;
 using Byohar.Domain.Entities.Identity;
+using Byohar.Domain.Entities.PrintOrders;
 using Byohar.Persistance.Contexts;
 using Byohar.Shared.Wrapper;
 using Microsoft.AspNetCore.Identity;
@@ -15,6 +16,7 @@ public record DeleteAccountRequest(string Email, string Password);
 /// guest messages, plan requests and the login itself. Google Play requires this to be
 /// available in the app and on the web for every app that lets people create accounts.
 ///
+/// Unpaid print orders go too; delivered ones keep only their number, cards and amounts.
 /// Payment rows are kept for accounting, with their free-text note cleared; they hold
 /// only the plan, amount, date and payment reference, and nothing about guests.
 /// </summary>
@@ -24,14 +26,17 @@ public class AccountDeletionService
     private readonly UserManager<ApplicationUser> _users;
     private readonly IPhotoStorage _photos;
     private readonly ILogger<AccountDeletionService> _log;
+    private readonly Byohar.Application.Interfaces.Common.ITenantCache _cache;
 
     public AccountDeletionService(ApplicationDbContext db, UserManager<ApplicationUser> users,
-        IPhotoStorage photos, ILogger<AccountDeletionService> log)
+        IPhotoStorage photos, ILogger<AccountDeletionService> log,
+        Byohar.Application.Interfaces.Common.ITenantCache cache)
     {
         _db = db;
         _users = users;
         _photos = photos;
         _log = log;
+        _cache = cache;
     }
 
     /// <summary>The password is checked again, so a stolen or forgotten-open phone can't delete a wedding.</summary>
@@ -51,6 +56,9 @@ public class AccountDeletionService
         }
 
         var tenantId = user.TenantId;
+        // Cards they paid for couldn't be delivered without the name and address on the order.
+        if (await _db.PrintOrders.AnyAsync(o => o.TenantId == tenantId && o.Status >= PrintOrderStatus.Paid && o.Status < PrintOrderStatus.Delivered, ct))
+            return await Result.FailAsync("Your printed cards are on their way. You can delete your account once they are delivered.");
         var photoFiles = await _db.GalleryPhotos.Where(p => p.TenantId == tenantId)
             .Select(p => new { p.FileName, p.ThumbFileName }).ToListAsync(ct);
 
@@ -69,6 +77,15 @@ public class AccountDeletionService
             await _db.SubscriptionPayments.Where(x => x.TenantId == tenantId)
                 .ExecuteUpdateAsync(s => s.SetProperty(p => p.Note, (string?)null), ct);
 
+            // Delivered print orders stay for the accounts, without anything about the family or their address.
+            await _db.PrintOrders.Where(x => x.TenantId == tenantId && x.Status < PrintOrderStatus.Paid).ExecuteDeleteAsync(ct);
+            await _db.PrintOrders.Where(x => x.TenantId == tenantId).SelectMany(x => x.Items).SelectMany(x => x.Files).ExecuteDeleteAsync(ct);
+            await _db.PrintOrders.Where(x => x.TenantId == tenantId).SelectMany(x => x.Items)
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.DetailsJson, "{}"), ct);
+            await _db.PrintOrders.Where(x => x.TenantId == tenantId).ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.WeddingName, "Deleted wedding").SetProperty(o => o.DeliveryName, "").SetProperty(o => o.DeliveryMobile, "")
+                .SetProperty(o => o.DeliveryAddress, "").SetProperty(o => o.DeliveryPin, ""), ct);
+
             var owners = await _db.Users.Where(u => u.TenantId == tenantId).ToListAsync(ct);
             foreach (var owner in owners)
             {
@@ -80,6 +97,13 @@ public class AccountDeletionService
 
             await _db.Tenants.Where(t => t.Id == tenantId).ExecuteDeleteAsync(ct);
             await tx.CommitAsync(ct);
+
+            // ExecuteDelete skips SaveChanges, which is what normally clears the cache:
+            // drop the wedding's cached lists and reports, and each login's tenant entry,
+            // so nothing of the deleted wedding is served from cache.
+            await _cache.InvalidateAsync(tenantId, CancellationToken.None);
+            foreach (var owner in owners)
+                await _cache.RemoveGlobalAsync(Byohar.Application.Interfaces.Common.CacheKeys.UserTenant(owner.Id), CancellationToken.None);
         }
 
         // Files go last: if the database step failed, nothing on disk was lost.

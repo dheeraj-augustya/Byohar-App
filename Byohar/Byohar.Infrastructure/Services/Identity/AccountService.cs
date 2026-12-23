@@ -99,19 +99,7 @@ public class AccountService : IAccountService
     public async Task<IResult<string>> UpdateProfilePictureAsync(UpdateProfilePictureRequest request, Guid userId)
     {
         var user = await _userManager.FindByIdAsync(userId.ToString());
-
-        if (user == null)
-        {
-            return await Result<string>.SuccessAsync(_localizer[MessageConstants.ProfileUpdateInitiated]);
-        }
-
-        // var filePath = _uploadService.UploadAsync(request);
-        var filePath = string.Empty; // TODO: Implement file upload logic
-        user.ProfilePictureDataUrl = filePath;
-
-        var identityResult = await _userManager.UpdateAsync(user);
-
-        var errors = identityResult.Errors.Select(e => _localizer[e.Description].ToString()).ToList();
-        return identityResult.Succeeded ? await Result<string>.SuccessAsync(data: filePath) : await Result<string>.FailAsync(errors);
+        return await Result<string>.FailAsync(user == null
+            ? "User not found." : "Profile picture uploads are currently unavailable.");
     }
 }

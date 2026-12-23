@@ -20,14 +20,14 @@
 
 
                 // Set Content Security Policy to restrict script sources
-                context.Response.Headers.Add("Content-Security-Policy",
+                context.Response.Headers["Content-Security-Policy"] =
                     "default-src 'self'; " +
                     "script-src 'self' https://maps.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'unsafe-inline' 'unsafe-eval'; " +
                     "style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; " +
                     "font-src 'self' https://fonts.gstatic.com data:; " +
                     "img-src 'self' data:; " +
                     "connect-src 'self' https://maps.googleapis.com; " +
-                    "frame-src 'self' javascript:;");
+                    "frame-src 'self' javascript:;";
 
                 // context.Response.Headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains; preload"; // use in production only
                 context.Response.Headers["X-Content-Type-Options"] = "nosniff";

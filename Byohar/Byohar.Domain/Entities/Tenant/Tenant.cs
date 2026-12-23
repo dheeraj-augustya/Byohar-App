@@ -1,4 +1,6 @@
-﻿namespace Byohar.Domain.Entities.Tenant;
+﻿using Byohar.Domain.Entities.Invitations;
+
+namespace Byohar.Domain.Entities.Tenant;
 
 public class Tenant
 {
@@ -35,4 +37,33 @@ public class Tenant
 
     /// <summary>Custom thank-you text; {name} and {wedding} are filled in. Null = default text.</summary>
     public string? ThankYouTemplate { get; set; }
+
+    // ── Invitations ──
+
+    /// <summary>The language of every card and guest link of this wedding.</summary>
+    public CardLanguage CardLanguage { get; set; }
+
+    /// <summary>The couple's names on Hindi cards; null = <see cref="Name"/> as typed.</summary>
+    public string? NameHi { get; set; }
+
+    /// <summary>The inviting family on Hindi cards; null = <see cref="HostFamily"/> as typed.</summary>
+    public string? HostFamilyHi { get; set; }
+
+    /// <summary>The inviting family as printed on cards; null = cards say "The Family".</summary>
+    public string? HostFamily { get; set; }
+
+    /// <summary>Who guests can call for help, as printed on cards (a name, a number or both).</summary>
+    public string? Contact { get; set; }
+
+    /// <summary>Chosen invitation card design; null = the platform's default design.</summary>
+    public Guid? InvitationTemplateId { get; set; }
+
+    /// <summary>
+    /// When automatic WhatsApp is set up on the server, newly added guests get their
+    /// invitation without the owner pressing anything.
+    /// </summary>
+    public bool AutoSendInvitations { get; set; } = true;
+
+    /// <summary>The Shagun book design the owner last chose; null = the default book design.</summary>
+    public Guid? ShagunBookTemplateId { get; set; }
 }

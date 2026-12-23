@@ -3,7 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>disable</Nullable>
+    <Nullable>annotations</Nullable>
 	  <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
 	  <NoWarn>NU1901;NU1902;NU1903;NU1904</NoWarn>
   </PropertyGroup>
@@ -28,6 +28,12 @@
 	</ItemGroup>
 	<ItemGroup>
 		<Folder Include="Validators\Building\" />
+	</ItemGroup>
+	<ItemGroup>
+		<!-- The "Download card" button every invitation page gets (see InvitationDocument). -->
+		<EmbeddedResource Include="Features\Invitations\Assets\*" LogicalName="invitation-assets/%(Filename)%(Extension)" />
+		<!-- Our own copies of the printed cards' fonts, all under the SIL Open Font License (see PrintCardDocument). -->
+		<EmbeddedResource Include="Features\Invitations\PrintFonts\*.ttf" LogicalName="print-fonts/%(Filename)%(Extension)" />
 	</ItemGroup>
 
 </Project>

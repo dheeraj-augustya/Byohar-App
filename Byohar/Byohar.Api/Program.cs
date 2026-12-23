@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Byohar.Api.Services.User;
 using Byohar.Application.Configurations;
 using Byohar.Application.Extensions;
@@ -14,7 +15,8 @@ using Byohar.Api.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+// Keep existing request contracts while adopting nullable annotations.
+builder.Services.AddControllers(options => options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
 
 // Layers
 builder.Services.AddApplicationLayer();
@@ -42,9 +44,43 @@ builder.Services.AddAppCaching(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<ITenantContext, Byohar.Api.Services.Tenancy.HttpTenantContext>();
+builder.Services.AddSingleton<Byohar.Application.Interfaces.Invitations.IShareImageStorage, Byohar.Api.Services.Invitations.DiskShareImageStorage>();
 builder.Services.AddSingleton<Byohar.Application.Interfaces.Gallery.IPhotoStorage, Byohar.Api.Services.Gallery.DiskPhotoStorage>();
 builder.Services.AddHostedService<Byohar.Api.Services.Notifications.MorningReminderService>();
+
+// Invitations: public links, and automatic WhatsApp (off until the "WhatsApp" settings are filled in).
+builder.Services.AddScoped<Byohar.Application.Interfaces.Messaging.IInvitationLinks, Byohar.Api.Services.Messaging.InvitationLinks>();
+builder.Services.AddSingleton<Byohar.Application.Interfaces.Printing.IPrintPdfRenderer, Byohar.Infrastructure.Services.Printing.ChromePrintPdfRenderer>();
+builder.Services.Configure<Byohar.Api.Services.Messaging.WhatsAppOptions>(builder.Configuration.GetSection("WhatsApp"));
+builder.Services.AddHttpClient<Byohar.Application.Interfaces.Messaging.IWhatsAppSender, Byohar.Api.Services.Messaging.WhatsAppCloudSender>();
+builder.Services.AddHostedService<Byohar.Api.Services.Notifications.WhatsAppDeliveryService>();
 builder.Services.AddScoped<Byohar.Api.Services.Billing.BillingService>();
+
+// Printed cards: prices, orders and payment (off until the "Razorpay" keys are filled in).
+builder.Services.Configure<Byohar.Api.Services.Payments.RazorpayOptions>(builder.Configuration.GetSection("Razorpay"));
+builder.Services.AddHttpClient<Byohar.Application.Interfaces.Payments.IPaymentPages, Byohar.Api.Services.Payments.RazorpayPages>();
+builder.Services.AddScoped<Byohar.Api.Services.PrintOrders.PrintOrderService>();
+builder.Services.AddScoped<Byohar.Api.Services.PrintOrders.PrintPaymentService>();
+builder.Services.AddScoped<Byohar.Api.Services.PrintOrders.PrintAdminService>();
+
+// Admin feature switches (per wedding, or for everyone).
+builder.Services.AddScoped<Byohar.Api.Services.Features.WeddingFeatureService>();
+builder.Services.AddScoped<Byohar.Application.Interfaces.Billing.IWeddingFeatures>(
+    sp => sp.GetRequiredService<Byohar.Api.Services.Features.WeddingFeatureService>());
+
+// Guest list upload, and backups (Excel download, Google Drive: off until "Google" settings are filled in).
+builder.Services.AddScoped<Byohar.Api.Services.Guests.GuestImportService>();
+builder.Services.AddScoped<Byohar.Api.Services.Backup.WeddingBackupWorkbook>();
+builder.Services.AddScoped<Byohar.Api.Services.ShagunBook.ShagunBookService>();
+builder.Services.AddHttpClient<Byohar.Api.Services.Backup.GoogleDriveClient>(c => c.Timeout = TimeSpan.FromMinutes(2));
+builder.Services.AddScoped<Byohar.Api.Services.Backup.DriveBackupService>();
+builder.Services.AddHostedService<Byohar.Api.Services.Backup.DriveBackupJob>();
+// Encrypts saved Google permissions. On a server, set DataProtection:KeysPath to a folder that
+// survives redeploys, or owners will have to connect Google Drive again.
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("Shagun");
+if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+
 builder.Services.AddScoped<Byohar.Api.Services.Admin.AdminService>();
 builder.Services.AddScoped<Byohar.Api.Services.Admin.AdminAuditService>();
 builder.Services.AddScoped<Byohar.Api.Services.Account.AccountDeletionService>();
@@ -149,6 +185,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+await Byohar.Api.Services.Invitations.StarterDesignSeeder.SeedAsync(app.Services, app.Logger);
 
 if (!app.Environment.IsDevelopment()) app.UseHttpsRedirection();
 app.UseCors("AllowFlutterWeb");

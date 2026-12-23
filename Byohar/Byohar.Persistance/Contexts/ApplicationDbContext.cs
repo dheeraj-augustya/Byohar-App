@@ -30,6 +30,45 @@ namespace Byohar.Persistance.Contexts
             _tenantCache = tenantCache;
         }
 
+        // Keep the same SQL session from the quota check through the durable write.
+        // SQL Server coordinates this lock across API instances.
+        public async Task<IAsyncDisposable> LockWeddingAsync(Guid id, CancellationToken ct)
+        {
+            var resource = $"Byohar:wedding:{id:N}";
+            await Database.OpenConnectionAsync(ct);
+            try
+            {
+                await Database.ExecuteSqlInterpolatedAsync($"""
+                    DECLARE @rc int;
+                    EXEC @rc = sys.sp_getapplock @Resource={resource}, @LockMode='Exclusive',
+                        @LockOwner='Session', @LockTimeout=15000;
+                    IF @rc < 0 THROW 51000, 'Wedding is busy. Please retry.', 1;
+                    """, ct);
+                return new WeddingLock(this, resource);
+            }
+            catch
+            {
+                await Database.CloseConnectionAsync();
+                throw;
+            }
+        }
+
+        private sealed class WeddingLock(ApplicationDbContext db, string resource) : IAsyncDisposable
+        {
+            public async ValueTask DisposeAsync()
+            {
+                try
+                {
+                    await db.Database.ExecuteSqlInterpolatedAsync(
+                        $"EXEC sys.sp_releaseapplock @Resource={resource}, @LockOwner='Session'");
+                }
+                finally
+                {
+                    await db.Database.CloseConnectionAsync();
+                }
+            }
+        }
+
         #region Tables
 
         public DbSet<UserLoginDeviceHistory> UserLoginDeviceHistories { get; set; }
@@ -52,6 +91,17 @@ namespace Byohar.Persistance.Contexts
         public DbSet<Byohar.Domain.Entities.Billing.SubscriptionPayment> SubscriptionPayments { get; set; }
         public DbSet<Byohar.Domain.Entities.Billing.UpgradeRequest> UpgradeRequests { get; set; }
         public DbSet<Byohar.Domain.Entities.Admin.AdminAuditLog> AdminAuditLogs { get; set; }
+        public DbSet<Byohar.Domain.Entities.Invitations.InvitationTemplate> InvitationTemplates { get; set; }
+        public DbSet<Byohar.Domain.Entities.Invitations.CardText> CardTexts { get; set; }
+        public DbSet<Byohar.Domain.Entities.Tenant.TenantFeatureSetting> TenantFeatureSettings { get; set; }
+        public DbSet<Byohar.Domain.Entities.Backup.DriveConnection> DriveConnections { get; set; }
+        public DbSet<Byohar.Domain.Entities.Backup.DrivePhotoCopy> DrivePhotoCopies { get; set; }
+
+        public DbSet<Byohar.Domain.Entities.PrintOrders.PrintSettings> PrintSettings { get; set; }
+        public DbSet<Byohar.Domain.Entities.PrintOrders.PrintPrice> PrintPrices { get; set; }
+        public DbSet<Byohar.Domain.Entities.PrintOrders.PrintOrder> PrintOrders { get; set; }
+        public DbSet<Byohar.Domain.Entities.PrintOrders.PrintOrderFile> PrintOrderFiles { get; set; }
+        public DbSet<Byohar.Domain.Entities.PrintOrders.PrintPayment> PrintPayments { get; set; }
 
         public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {

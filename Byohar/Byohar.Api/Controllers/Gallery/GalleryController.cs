@@ -11,12 +11,12 @@ namespace Byohar.Api.Controllers.Gallery;
 [Authorize]
 public class GalleryController : BaseApiController<GalleryController>
 {
-    public record AlbumFilter(GalleryAlbum? Album);
+    public record AlbumFilter(GalleryAlbum? Album, Guid? AfterId = null, int PageSize = 500);
     public record PhotoId(Guid Id);
 
     [HttpPost("get-all")]
     public async Task<IActionResult> GetAll([FromBody] AlbumFilter filter) =>
-        Ok(await _mediator.Send(new GetPhotosQuery { Album = filter.Album }));
+        Ok(await _mediator.Send(new GetPhotosQuery { Album = filter.Album, AfterId = filter.AfterId, PageSize = filter.PageSize }));
 
     [HttpPost("upload")]
     [RequestSizeLimit(13 * 1024 * 1024)]

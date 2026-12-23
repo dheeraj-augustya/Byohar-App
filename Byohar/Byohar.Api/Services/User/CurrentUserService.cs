@@ -1,6 +1,5 @@
 ﻿using Byohar.Application.Interfaces.User;
 using System.Security.Claims;
-using Byohar.Application.Interfaces.User;
 
 namespace Byohar.Api.Services.User
 {

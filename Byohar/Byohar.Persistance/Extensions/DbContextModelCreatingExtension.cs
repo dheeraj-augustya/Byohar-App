@@ -132,6 +132,8 @@ namespace Byohar.Persistence.Extensions
                 b.Property(x => x.Relation)
                     .HasMaxLength(100);
 
+                b.Property(x => x.InvitationClaimId).IsConcurrencyToken();
+                b.Property(x => x.InvitationSentOn).IsConcurrencyToken();
                 b.Property(x => x.TotalMembers)
                     .HasDefaultValue(1);
 
@@ -247,6 +249,200 @@ namespace Byohar.Persistence.Extensions
                 b.HasIndex(x => x.OccurredOn);
                 b.HasIndex(x => new { x.TargetType, x.TargetId });
             });
+
+            #region Invitations
+
+            builder.Entity<Byohar.Domain.Entities.Events.Event>(b =>
+            {
+                b.Property(x => x.StartTime).HasColumnType("time(0)");
+                b.Property(x => x.MapUrl).HasMaxLength(1000);
+                b.Property(x => x.TitleHi).HasMaxLength(120);
+                b.Property(x => x.LocationHi).HasMaxLength(200);
+                b.Property(x => x.DescriptionHi).HasMaxLength(1000);
+            });
+
+            builder.Entity<Byohar.Domain.Entities.Guests.Guest>(b =>
+            {
+                b.Property(x => x.NameHi).HasMaxLength(200);
+            });
+
+            builder.Entity<Byohar.Domain.Entities.Invitations.CardText>(b =>
+            {
+                b.ToTable("CardTexts");
+                b.HasKey(x => x.Key);
+                b.Property(x => x.Key).HasMaxLength(40);
+                b.Property(x => x.English).HasMaxLength(500).IsRequired();
+                b.Property(x => x.Hindi).HasMaxLength(500).IsRequired();
+                b.Property(x => x.UpdatedBy).HasMaxLength(256);
+            });
+
+            builder.Entity<Byohar.Domain.Entities.Invitations.InvitationTemplate>(b =>
+            {
+                b.ToTable("InvitationTemplates");
+                b.HasKey(x => x.Id);
+                b.Property(x => x.Name).HasMaxLength(80).IsRequired();
+                b.Property(x => x.Description).HasMaxLength(300);
+                b.Property(x => x.Category).HasMaxLength(40);
+                b.Property(x => x.AccentColor).HasMaxLength(7).IsRequired();
+                b.Property(x => x.CoverImageUrl).HasMaxLength(500);
+                b.Property(x => x.MessageTemplate).HasMaxLength(1500).IsRequired();
+                b.Property(x => x.MessageTemplateHi).HasMaxLength(1500);
+                b.Property(x => x.Kind).HasDefaultValue(Byohar.Domain.Entities.Invitations.DesignKind.Invitation);
+                b.Property(x => x.UpdatedBy).HasMaxLength(256);
+                // nvarchar(max): designs can be large.
+                b.Property(x => x.Html).IsRequired();
+                b.Property(x => x.Css).IsRequired();
+                b.Property(x => x.Script).IsRequired();
+                b.Property(x => x.CompiledScript).IsRequired();
+                // One default per kind (an invitation card and a Shagun book).
+                b.HasIndex(x => new { x.Kind, x.IsDefault }).IsUnique().HasFilter("[IsDefault] = 1");
+                b.HasIndex(x => new { x.Kind, x.IsActive, x.SortOrder });
+            });
+
+            builder.Entity<Byohar.Domain.Entities.Tenant.Tenant>(b =>
+            {
+                b.Property(x => x.AutoSendInvitations).HasDefaultValue(true);
+                b.Property(x => x.NameHi).HasMaxLength(200);
+                b.Property(x => x.HostFamily).HasMaxLength(80);
+                b.Property(x => x.HostFamilyHi).HasMaxLength(80);
+                b.Property(x => x.Contact).HasMaxLength(80);
+                // Deleting a design moves its weddings back to the default design (done in code).
+                b.HasOne<Byohar.Domain.Entities.Invitations.InvitationTemplate>()
+                    .WithMany()
+                    .HasForeignKey(x => x.InvitationTemplateId)
+                    .OnDelete(DeleteBehavior.SetNull);
+                b.HasOne<Byohar.Domain.Entities.Invitations.InvitationTemplate>()
+                    .WithMany()
+                    .HasForeignKey(x => x.ShagunBookTemplateId)
+                    .OnDelete(DeleteBehavior.NoAction);
+            });
+
+            builder.Entity<Byohar.Domain.Entities.Notifications.GuestNotification>(b =>
+            {
+                b.Property(x => x.DeliveryClaimId).IsConcurrencyToken();
+                b.Property(x => x.DeliveredOn).IsConcurrencyToken();
+                b.Property(x => x.DeliveryError).HasMaxLength(300);
+            });
+
+            builder.Entity<Byohar.Domain.Entities.Tenant.TenantFeatureSetting>(b =>
+            {
+                b.ToTable("TenantFeatureSettings");
+                b.HasKey(x => x.Id);
+                b.Property(x => x.Feature).HasMaxLength(40).IsRequired();
+                b.Property(x => x.Reason).HasMaxLength(300);
+                b.Property(x => x.UpdatedBy).HasMaxLength(256);
+                b.HasIndex(x => new { x.TenantId, x.Feature }).IsUnique();
+            });
+
+            builder.Entity<Byohar.Domain.Entities.Backup.DriveConnection>(b =>
+            {
+                b.ToTable("DriveConnections");
+                b.HasKey(x => x.TenantId);
+                b.Property(x => x.GoogleEmail).HasMaxLength(256).IsRequired();
+                b.Property(x => x.ProtectedRefreshToken).IsRequired();
+                b.Property(x => x.FolderId).HasMaxLength(128);
+                b.Property(x => x.PhotosFolderId).HasMaxLength(128);
+                b.Property(x => x.LastBackupError).HasMaxLength(500);
+                b.Property(x => x.LastBackupFileUrl).HasMaxLength(500);
+                b.HasOne<Byohar.Domain.Entities.Tenant.Tenant>().WithOne().HasForeignKey<Byohar.Domain.Entities.Backup.DriveConnection>(x => x.TenantId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<Byohar.Domain.Entities.Backup.DrivePhotoCopy>(b =>
+            {
+                b.ToTable("DrivePhotoCopies");
+                b.HasKey(x => x.Id);
+                b.Property(x => x.DriveFileId).HasMaxLength(128).IsRequired();
+                b.HasIndex(x => new { x.TenantId, x.PhotoId }).IsUnique();
+            });
+
+            #endregion
+
+            #region Printed cards
+
+            builder.Entity<Byohar.Domain.Entities.PrintOrders.PrintSettings>(b =>
+            {
+                b.ToTable("PrintSettings");
+                b.HasKey(x => x.Id);
+                b.Property(x => x.Id).ValueGeneratedNever();
+                b.Property(x => x.DeliveryChargeInr).HasPrecision(12, 2);
+                b.Property(x => x.GstPercent).HasPrecision(5, 2);
+                b.Property(x => x.UpdatedBy).HasMaxLength(256);
+                // Starting values, with selling off. The admin changes them on "Print prices".
+                b.HasData(new Byohar.Domain.Entities.PrintOrders.PrintSettings
+                {
+                    Id = Byohar.Domain.Entities.PrintOrders.PrintSettings.OnlyId, SellingOn = false, MinQuantity = 100, QuantityStep = 50,
+                    DeliveryChargeInr = 0, DeliveryDays = 10, PricesIncludeGst = true, GstPercent = 18,
+                });
+            });
+
+            builder.Entity<Byohar.Domain.Entities.PrintOrders.PrintPrice>(b =>
+            {
+                b.ToTable("PrintPrices");
+                b.HasKey(x => x.Id);
+                b.Property(x => x.PricePerCardInr).HasPrecision(12, 2);
+                b.HasIndex(x => new { x.Finish, x.QuantityFrom }).IsUnique();
+                b.HasData(
+                    new Byohar.Domain.Entities.PrintOrders.PrintPrice { Id = new Guid("7c1d0000-0000-4000-8000-000000000001"), Finish = Byohar.Domain.Entities.PrintOrders.PrintFinish.Standard, QuantityFrom = 100, PricePerCardInr = 80, IsActive = true },
+                    new Byohar.Domain.Entities.PrintOrders.PrintPrice { Id = new Guid("7c1d0000-0000-4000-8000-000000000002"), Finish = Byohar.Domain.Entities.PrintOrders.PrintFinish.Standard, QuantityFrom = 200, PricePerCardInr = 75, IsActive = true },
+                    new Byohar.Domain.Entities.PrintOrders.PrintPrice { Id = new Guid("7c1d0000-0000-4000-8000-000000000003"), Finish = Byohar.Domain.Entities.PrintOrders.PrintFinish.Standard, QuantityFrom = 300, PricePerCardInr = 70, IsActive = true },
+                    new Byohar.Domain.Entities.PrintOrders.PrintPrice { Id = new Guid("7c1d0000-0000-4000-8000-000000000004"), Finish = Byohar.Domain.Entities.PrintOrders.PrintFinish.GoldFoil, QuantityFrom = 100, PricePerCardInr = 180, IsActive = true },
+                    new Byohar.Domain.Entities.PrintOrders.PrintPrice { Id = new Guid("7c1d0000-0000-4000-8000-000000000005"), Finish = Byohar.Domain.Entities.PrintOrders.PrintFinish.GoldFoil, QuantityFrom = 200, PricePerCardInr = 170, IsActive = true },
+                    new Byohar.Domain.Entities.PrintOrders.PrintPrice { Id = new Guid("7c1d0000-0000-4000-8000-000000000006"), Finish = Byohar.Domain.Entities.PrintOrders.PrintFinish.GoldFoil, QuantityFrom = 300, PricePerCardInr = 150, IsActive = true });
+            });
+
+            builder.Entity<Byohar.Domain.Entities.PrintOrders.PrintOrder>(b =>
+            {
+                b.ToTable("PrintOrders");
+                b.HasKey(x => x.Id);
+                b.Property(x => x.Sequence).UseIdentityColumn();
+                b.HasIndex(x => x.Sequence).IsUnique();
+                b.Property(x => x.WeddingName).HasMaxLength(200).IsRequired();
+                b.Property(x => x.DesignName).HasMaxLength(80).IsRequired();
+                foreach (var money in new[] { nameof(Byohar.Domain.Entities.PrintOrders.PrintOrder.SubtotalInr), nameof(Byohar.Domain.Entities.PrintOrders.PrintOrder.DeliveryInr), nameof(Byohar.Domain.Entities.PrintOrders.PrintOrder.GstInr), nameof(Byohar.Domain.Entities.PrintOrders.PrintOrder.TotalInr) })
+                    b.Property(money).HasPrecision(12, 2);
+                b.Property(x => x.GstPercent).HasPrecision(5, 2);
+                b.Property(x => x.DeliveryName).HasMaxLength(100).IsRequired();
+                b.Property(x => x.DeliveryMobile).HasMaxLength(10).IsRequired();
+                b.Property(x => x.DeliveryAddress).HasMaxLength(500).IsRequired();
+                b.Property(x => x.DeliveryPin).HasMaxLength(6).IsRequired();
+                b.Property(x => x.TrackingNumber).HasMaxLength(100);
+                b.Property(x => x.StatusUpdatedBy).HasMaxLength(256);
+                // No foreign key to the wedding: a paid order is kept for the accounts when an owner deletes theirs.
+                b.HasIndex(x => new { x.TenantId, x.RequestId }).IsUnique();
+                b.HasIndex(x => new { x.Status, x.PaidOn });
+                b.HasMany(x => x.Items).WithOne().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
+                b.HasMany(x => x.Payments).WithOne(x => x.Order).HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<Byohar.Domain.Entities.PrintOrders.PrintOrderItem>(b =>
+            {
+                b.ToTable("PrintOrderItems");
+                b.HasKey(x => x.Id);
+                b.Property(x => x.PricePerCardInr).HasPrecision(12, 2);
+                b.Property(x => x.AmountInr).HasPrecision(12, 2);
+                b.HasIndex(x => new { x.OrderId, x.Language }).IsUnique();
+                b.HasMany(x => x.Files).WithOne().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<Byohar.Domain.Entities.PrintOrders.PrintOrderFile>(b =>
+            {
+                b.ToTable("PrintOrderFiles");
+                b.HasKey(x => x.Id);
+                b.HasIndex(x => new { x.ItemId, x.Kind }).IsUnique();
+            });
+
+            builder.Entity<Byohar.Domain.Entities.PrintOrders.PrintPayment>(b =>
+            {
+                b.ToTable("PrintPayments");
+                b.HasKey(x => x.Id);
+                b.Property(x => x.LinkId).HasMaxLength(64).IsRequired();
+                b.HasIndex(x => x.LinkId).IsUnique();
+                b.Property(x => x.Url).HasMaxLength(500).IsRequired();
+                b.Property(x => x.PaymentId).HasMaxLength(64);
+            });
+
+            #endregion
 
             builder.Entity<Byohar.Domain.Entities.Gallery.GalleryPhoto>(b =>
             {

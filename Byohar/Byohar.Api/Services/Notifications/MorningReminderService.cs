@@ -1,7 +1,7 @@
+using Byohar.Api.Services.Tenancy;
 using Byohar.Application.Features.Notifications;
 using Byohar.Domain.Entities.Events;
 using Byohar.Persistance.Contexts;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace Byohar.Api.Services.Notifications;
@@ -72,23 +72,9 @@ public class MorningReminderService : BackgroundService
 
         foreach (var tenantId in tenantIds)
         {
-            // Repositories and the DbContext read the wedding from HttpContext.Items, so each
-            // wedding gets its own scope with a background HttpContext saying which wedding it is.
-            using var scope = _scopes.CreateScope();
-            var accessor = scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>();
-            accessor.HttpContext = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
-            accessor.HttpContext.Items["TenantId"] = tenantId;
-            try
-            {
-                var result = await scope.ServiceProvider.GetRequiredService<IMediator>()
-                    .Send(new SendMorningRemindersCommand(), ct);
-                if (result.Succeeded && result.Data > 0)
-                    _log.LogInformation("Sent {Count} morning reminders for wedding {Tenant}", result.Data, tenantId);
-            }
-            finally
-            {
-                accessor.HttpContext = null;
-            }
+            var result = await WeddingScope.SendAsync(_scopes, tenantId, new SendMorningRemindersCommand(), ct);
+            if (result.Succeeded && result.Data > 0)
+                _log.LogInformation("Sent {Count} morning reminders for wedding {Tenant}", result.Data, tenantId);
         }
     }
 }

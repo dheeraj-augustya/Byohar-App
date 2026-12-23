@@ -59,7 +59,7 @@ public class PlatformController : ControllerBase
     public async Task<IActionResult> Activate(Guid id, [FromBody] ActivateRequest body, CancellationToken ct)
     {
         var result = await _billing.ActivateAsync(id, body, AdminEmail, ct);
-        if (result.Succeeded)
+        if (result.Succeeded && !result.Data.Replayed)
         {
             var plan = result.Data.Wedding.PlanName ?? "Plan";
             var detail = $"{plan} · ₹{body.AmountInr.ToString("N0", India)} · {body.Method}"
@@ -78,6 +78,15 @@ public class PlatformController : ControllerBase
         if (result.Succeeded)
             await _audit.RecordAsync(body.Suspended ? "wedding.pause" : "wedding.resume", "wedding", id,
                 body.Suspended ? body.Reason : null, ct);
+        return Ok(result);
+    }
+
+    [HttpPost("weddings/{id:guid}/card-language")]
+    [PlatformAdmin]
+    public async Task<IActionResult> CardLanguage(Guid id, [FromBody] CardLanguageRequest body, CancellationToken ct)
+    {
+        var result = await _billing.SetCardLanguageAsync(id, body.Language, ct);
+        if (result.Succeeded) await _audit.RecordAsync("wedding.card-language", "wedding", id, body.Language.ToString(), ct);
         return Ok(result);
     }
 

@@ -1,0 +1,14 @@
+🌸 *You're Invited* 🌸
+
+Dearest *{{guest.name}}*,
+
+Together with our families, we would be delighted to have {{guest.youText}} celebrate the wedding of *{{wedding.name}}*.
+
+💐 *{{ceremony.title}}*
+🗓️ {{ceremony.dateText}}
+{{#ceremony.location}}📍 {{ceremony.location}}
+{{/ceremony.location}}
+Your invitation card is waiting for you here:
+{{links.invitation}}
+
+Kindly bless us with your presence. 💕

@@ -19,6 +19,7 @@ public class ReportSummaryResponse
     public decimal TotalCash { get; set; }
     public int GiftCount { get; set; }
     public int ShagunEntries { get; set; }
+    public int InactiveFamiliesGaveShagun { get; set; }
     public int FamiliesGaveShagun { get; set; }
     public List<EventReport> Events { get; set; } = new();
 }
@@ -52,7 +53,7 @@ public class GetReportSummaryQueryHandler : IRequestHandler<GetReportSummaryQuer
 
         var shagun = await _unitOfWork.Repository<ShagunEntry>().Entities()
             .Where(s => s.Guest != null && !s.Guest.IsDeleted)
-            .Select(s => new { s.GuestId, s.Guest!.EventId, s.CashAmount, s.Gifts })
+            .Select(s => new { s.GuestId, EventId = s.ReceiptEventId, s.Guest!.IsActive, s.CashAmount, s.Gifts })
             .AsNoTracking()
             .ToListAsync(ct);
 
@@ -70,6 +71,7 @@ public class GetReportSummaryQueryHandler : IRequestHandler<GetReportSummaryQuer
             TotalCash = shagun.Sum(s => s.CashAmount),
             GiftCount = shagun.Count(s => !string.IsNullOrWhiteSpace(s.Gifts)),
             ShagunEntries = shagun.Count,
+            InactiveFamiliesGaveShagun = shagun.Where(s => !s.IsActive).Select(s => s.GuestId).Distinct().Count(),
             FamiliesGaveShagun = shagun.Select(s => s.GuestId).Distinct().Count(),
             Events = events
                 .OrderBy(e => e.Date)

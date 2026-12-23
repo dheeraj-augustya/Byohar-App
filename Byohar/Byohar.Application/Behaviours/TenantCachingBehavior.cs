@@ -38,11 +38,16 @@ public class TenantCachingBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
             ct);
     }
 
-    /// <summary>"q:GetAllGuestQuery:&lt;hash of the query's JSON&gt;".</summary>
+    /// <summary>
+    /// "q:GetAllGuestQuery:&lt;hash&gt;". The hash covers the full type name and every property,
+    /// so two queries with the same class name, or different filters and pages, never share an entry.
+    /// </summary>
     private static string KeyFor(TRequest request)
     {
-        var json = JsonSerializer.SerializeToUtf8Bytes(request, request.GetType());
-        var hash = Convert.ToHexString(SHA256.HashData(json), 0, 12);
-        return $"q:{typeof(TRequest).Name}:{hash}";
+        var type = request.GetType();
+        var json = JsonSerializer.SerializeToUtf8Bytes(request, type);
+        var name = System.Text.Encoding.UTF8.GetBytes(type.FullName ?? type.Name);
+        var hash = Convert.ToHexString(SHA256.HashData([.. name, .. json]), 0, 12);
+        return $"q:{type.Name}:{hash}";
     }
 }

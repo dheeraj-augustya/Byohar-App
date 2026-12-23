@@ -36,6 +36,7 @@ public class UpdateGuestCommandHandler
     {
         try
         {
+            request.Tidy();
             var guestRepo = _unitOfWork.Repository<Guest>();
             var addressRepo = _unitOfWork.Repository<Address>();
 
@@ -52,6 +53,7 @@ public class UpdateGuestCommandHandler
 
             if (string.IsNullOrWhiteSpace(request.FirstName))
                 return Result<Guid>.Fail("Guest name is required.");
+            if (request.NameHi?.Length > GuestRequest.MaxNameHi) return Result<Guid>.Fail(GuestRequest.NameHiTooLong);
 
             bool eventExists = await _unitOfWork
                 .Repository<Event>()
@@ -62,8 +64,9 @@ public class UpdateGuestCommandHandler
                 return Result<Guid>.Fail("Event not found.");
 
             guest.EventId = request.EventId;
-            guest.FirstName = request.FirstName.Trim();
-            guest.LastName = request.LastName?.Trim();
+            guest.FirstName = request.FirstName;
+            guest.LastName = request.LastName;
+            if (request.NameHi != null) guest.NameHi = Byohar.Application.Extensions.TextTidy.LineOrNull(request.NameHi);
             guest.MobileNumber = request.MobileNumber;
             guest.Relation = request.Relation;
             guest.TotalMembers = request.TotalMembers <= 0 ? 1 : request.TotalMembers;

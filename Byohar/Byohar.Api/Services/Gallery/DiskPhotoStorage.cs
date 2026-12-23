@@ -88,7 +88,7 @@ public class DiskPhotoStorage : IPhotoStorage
         return size;
     }
 
-    private static SKBitmap ApplyOrientation(SKBitmap bitmap, SKEncodedOrigin origin)
+    internal static SKBitmap ApplyOrientation(SKBitmap bitmap, SKEncodedOrigin origin)
     {
         var rotate90 = origin is SKEncodedOrigin.RightTop or SKEncodedOrigin.LeftBottom
             or SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightBottom;

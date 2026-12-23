@@ -1,0 +1,260 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Tiro+Devanagari+Hindi&display=swap');
+
+/* ───────── Royal Bahi-Khata · every page is A4 (210 × 297 mm) ───────── */
+:root {
+  --maroon: #5e0d1b;
+  --maroon-deep: #2e050c;
+  --ruby: #8e1b2e;
+  --gold: #c99a2e;
+  --gold-light: #f3d98a;
+  --gold-dark: #8a6420;
+  --paper: #f8eed6;
+  --paper-edge: #ead9b0;
+  --ink: #2a1409;
+  --ink-soft: #6b4a32;
+  --rule: #b3262e;
+  --line: #d6bb86;
+  --foil: linear-gradient(100deg, #8a6420 0%, #f7e08a 22%, #c99a2e 42%, #fff1b8 56%, #a8781f 76%, #e8c56a 100%);
+  --fit: 1;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: radial-gradient(ellipse at top, #3b0a14, #12040a 70%);
+  color: var(--ink);
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+[lang="hi"] { font-family: 'Tiro Devanagari Hindi', serif; }
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+.book { display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 28px 12px 110px; }
+
+.sheet {
+  position: relative;
+  width: 210mm;
+  height: 296.5mm;
+  overflow: hidden;
+  zoom: var(--fit);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, .55), 0 2px 0 rgba(255, 255, 255, .04) inset;
+  border-radius: 2px;
+}
+.sheet.flow { height: auto; min-height: 296.5mm; overflow: visible; padding-bottom: 22mm; }
+
+/* ───────── Velvet cover ───────── */
+.cover {
+  color: var(--gold-light);
+  text-align: center;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 42%, rgba(160, 32, 54, .55), transparent 70%),
+    radial-gradient(ellipse at 15% 10%, rgba(255, 210, 160, .10), transparent 45%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, .018) 0 1px, transparent 1px 3px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='%23e8c56a' fill-opacity='.07'%3E%3Ccircle cx='32' cy='32' r='3'/%3E%3Cpath d='M32 18c3 5 3 9 0 12-3-3-3-7 0-12zM32 46c3-5 3-9 0-12-3 3-3 7 0 12zM18 32c5-3 9-3 12 0-3 3-7 3-12 0zM46 32c-5-3-9-3-12 0 3 3 7 3 12 0z'/%3E%3Ccircle cx='0' cy='0' r='2'/%3E%3Ccircle cx='64' cy='0' r='2'/%3E%3Ccircle cx='0' cy='64' r='2'/%3E%3Ccircle cx='64' cy='64' r='2'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(160deg, #6e1222, #4a0915 55%, var(--maroon-deep));
+}
+.velvet-frame {
+  position: absolute;
+  inset: 11mm;
+  border: .6mm solid transparent;
+  border-image: var(--foil) 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16mm 14mm;
+  box-shadow: inset 0 0 0 1.8mm rgba(46, 5, 12, .5), inset 0 0 0 2.2mm rgba(232, 197, 106, .35);
+}
+.corner { position: absolute; width: 30mm; height: 30mm; }
+.corner.tl { top: 3mm; left: 3mm; }
+.corner.tr { top: 3mm; right: 3mm; transform: scaleX(-1); }
+.corner.bl { bottom: 3mm; left: 3mm; transform: scaleY(-1); }
+.corner.br { bottom: 3mm; right: 3mm; transform: scale(-1, -1); }
+
+.foil {
+  background: var(--foil);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 .4mm .2mm rgba(0, 0, 0, .45));
+}
+.invocation { margin: 0 0 6mm; font-size: 15pt; letter-spacing: .08em; color: var(--gold-light); opacity: .92; }
+.invocation.small { font-size: 11pt; margin: 0; color: var(--rule); opacity: 1; }
+
+.shubh-labh { display: flex; align-items: center; gap: 9mm; font-size: 24pt; color: var(--gold-light); }
+.shubh-labh span { text-shadow: 0 .5mm 1mm rgba(0, 0, 0, .5); }
+.mandala { width: 62mm; height: 62mm; filter: drop-shadow(0 1mm 1.5mm rgba(0, 0, 0, .45)); animation: rb-turn 120s linear infinite; }
+@keyframes rb-turn { to { transform: rotate(360deg); } }
+.monogram {
+  margin: -40mm 0 18mm;
+  height: 22mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2mm;
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 17pt;
+  color: var(--gold-light);
+}
+.monogram i { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 13pt; opacity: .8; }
+
+.title { margin: 2mm 0 0; font-family: 'Cinzel Decorative', serif; font-size: 40pt; line-height: 1.05; letter-spacing: .02em; }
+.subtitle { margin: 2mm 0 0; font-family: 'Cinzel', serif; font-size: 10.5pt; letter-spacing: .42em; text-transform: uppercase; color: #ecd59a; }
+.rule { display: flex; align-items: center; gap: 4mm; width: 92mm; margin: 7mm auto; color: var(--gold); }
+.rule span { flex: 1; height: .35mm; background: var(--foil); }
+.rule i { font-style: normal; font-size: 10pt; }
+.couple { margin: 0; font-family: 'Cinzel', serif; font-weight: 700; font-size: 26pt; line-height: 1.2; max-width: 150mm; }
+.date { margin: 5mm 0 0; font-size: 15pt; font-style: italic; color: #f4e2b4; }
+.ceremonies { margin: 2mm 0 0; font-family: 'Cinzel', serif; font-size: 8.5pt; letter-spacing: .22em; text-transform: uppercase; color: #d9b96d; }
+.cover-foot { position: absolute; bottom: 14mm; left: 0; right: 0; margin: 0; font-family: 'Cinzel', serif; font-size: 8pt; letter-spacing: .3em; text-transform: uppercase; color: rgba(243, 217, 138, .7); }
+.sample-ribbon {
+  position: absolute; top: 18mm; right: -22mm; transform: rotate(35deg); width: 90mm; margin: 0; padding: 1.6mm 0;
+  background: var(--foil); color: var(--maroon-deep); font-family: 'Cinzel', serif; font-weight: 700; font-size: 7.5pt; letter-spacing: .12em; text-transform: uppercase;
+}
+
+/* Back cover */
+.back .thanks { margin: 0; font-family: 'Cinzel Decorative', serif; font-size: 38pt; }
+.letter { max-width: 135mm; margin: 0; font-size: 15pt; line-height: 1.6; font-style: italic; color: #f6e6bf; }
+.letter strong { font-style: normal; font-family: 'Cinzel', serif; font-size: 13pt; color: var(--gold-light); }
+.signs { display: flex; gap: 22mm; margin-top: 22mm; }
+.signs span { width: 58mm; padding-top: 3mm; border-top: .3mm solid rgba(232, 197, 106, .6); font-family: 'Cinzel', serif; font-size: 8pt; letter-spacing: .18em; text-transform: uppercase; color: #e6cc8a; }
+
+/* ───────── Parchment pages ───────── */
+.parchment {
+  padding: 14mm 14mm 12mm;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, .55), transparent 60%),
+    radial-gradient(ellipse at 50% 120%, rgba(150, 100, 40, .18), transparent 55%),
+    radial-gradient(circle at 0 0, rgba(140, 90, 30, .14), transparent 30%),
+    radial-gradient(circle at 100% 100%, rgba(140, 90, 30, .14), transparent 30%),
+    var(--paper);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, .55), inset 0 0 18mm rgba(160, 110, 50, .22);
+}
+.parchment::before {
+  content: '';
+  position: absolute;
+  inset: 6mm;
+  border: .35mm solid var(--rule);
+  outline: .25mm solid var(--rule);
+  outline-offset: 1.2mm;
+  pointer-events: none;
+}
+
+.page-head { display: grid; grid-template-columns: 22mm 1fr 22mm; align-items: center; text-align: center; margin-bottom: 7mm; }
+.page-head > span { font-size: 17pt; color: var(--rule); }
+.kicker { margin: 0; font-size: 12pt; color: var(--rule); }
+.page-head h2 { margin: .5mm 0 0; font-family: 'Cinzel', serif; font-weight: 700; font-size: 19pt; letter-spacing: .06em; color: var(--maroon); }
+.page-head h2::after { content: ''; display: block; width: 46mm; height: .35mm; margin: 2.5mm auto 0; background: var(--foil); }
+
+.grand { text-align: center; padding: 6mm 10mm 7mm; margin: 0 6mm; border: .3mm solid var(--line); border-radius: 3mm; background: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 248, 228, .3)); }
+.grand .label { margin: 0; font-family: 'Cinzel', serif; font-size: 9pt; letter-spacing: .3em; text-transform: uppercase; color: var(--ink-soft); }
+.grand .amount { margin: 1mm 0; font-family: 'Cinzel', serif; font-weight: 700; font-size: 38pt; color: var(--maroon); letter-spacing: .01em; }
+.grand .words { display: inline-block; margin: 0; padding: 1.6mm 6mm; font-size: 12.5pt; font-style: italic; color: var(--ink); border-top: .25mm solid var(--line); border-bottom: .25mm solid var(--line); }
+
+.stats { display: grid; grid-template-columns: repeat(5, 1fr); margin: 7mm 6mm 0; border: .3mm solid var(--line); border-radius: 3mm; overflow: hidden; }
+.stats div { padding: 3.5mm 2mm; text-align: center; border-left: .3mm solid var(--line); background: rgba(255, 255, 255, .35); }
+.stats div:first-child { border-left: 0; }
+.stats b { display: block; font-family: 'Cinzel', serif; font-size: 13pt; color: var(--maroon); }
+.stats span { font-size: 9.5pt; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
+
+.section-title { display: flex; align-items: center; gap: 3mm; margin: 8mm 6mm 3mm; font-family: 'Cinzel', serif; font-size: 10.5pt; letter-spacing: .25em; text-transform: uppercase; color: var(--rule); }
+.section-title::after { content: ''; flex: 1; height: .3mm; background: linear-gradient(90deg, var(--line), transparent); }
+
+.bars { list-style: none; margin: 0 6mm; padding: 0; display: grid; gap: 3.2mm; }
+.bar-head { display: flex; align-items: baseline; gap: 3mm; }
+.bar-head strong { font-size: 13pt; color: var(--ink); }
+.bar-head em { flex: 1; font-size: 10.5pt; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-head b { font-family: 'Cinzel', serif; font-size: 12pt; color: var(--maroon); }
+.bar { height: 2.2mm; margin-top: 1mm; border-radius: 2mm; background: rgba(140, 100, 40, .15); overflow: hidden; }
+.bar span { display: block; width: var(--w); height: 100%; border-radius: 2mm; background: linear-gradient(90deg, var(--ruby), var(--gold)); }
+.bars small { font-size: 9.5pt; color: var(--ink-soft); }
+
+.relations { list-style: none; margin: 0 6mm; padding: 0; columns: 2; column-gap: 10mm; }
+.relations li { display: flex; align-items: baseline; gap: 2mm; padding: 1.3mm 0; break-inside: avoid; font-size: 12pt; }
+.relations i { flex: 1; border-bottom: .3mm dotted var(--line); transform: translateY(-1mm); }
+.relations b { font-family: 'Cinzel', serif; font-size: 10.5pt; color: var(--maroon); }
+.relations small { min-width: 6mm; text-align: right; font-size: 9pt; color: var(--ink-soft); }
+
+.folio { position: absolute; left: 14mm; right: 14mm; bottom: 9mm; display: flex; justify-content: space-between; font-family: 'Cinzel', serif; font-size: 7.5pt; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-soft); }
+
+/* Most generous */
+.quote { text-align: center; margin: 0 0 8mm; font-size: 14pt; color: var(--maroon); }
+.quote em { font-size: 11.5pt; color: var(--ink-soft); }
+.podium { list-style: none; margin: 0 6mm; padding: 0; display: grid; gap: 4.5mm; }
+.podium li { display: grid; grid-template-columns: 15mm 1fr auto; align-items: center; gap: 5mm; padding: 4.5mm 6mm; border: .3mm solid var(--line); border-radius: 3mm; background: rgba(255, 255, 255, .45); }
+.podium li:first-child { background: linear-gradient(135deg, rgba(255, 244, 210, .95), rgba(240, 214, 150, .55)); border-color: var(--gold); box-shadow: 0 1.5mm 4mm rgba(120, 80, 20, .18); }
+.medal { display: grid; place-items: center; width: 13mm; height: 13mm; border-radius: 50%; font-family: 'Cinzel', serif; font-weight: 700; font-size: 15pt; color: var(--maroon-deep); background: var(--foil); box-shadow: 0 .8mm 2mm rgba(90, 50, 10, .35), inset 0 0 0 .6mm rgba(255, 255, 255, .5); }
+.who { min-width: 0; display: flex; flex-direction: column; }
+.who strong { font-size: 15pt; line-height: 1.15; }
+.who em { font-size: 11pt; color: var(--ink-soft); }
+.who small { font-size: 10.5pt; font-style: italic; color: var(--ruby); }
+.sum { font-family: 'Cinzel', serif; font-size: 17pt; color: var(--maroon); }
+.seal { position: absolute; right: 22mm; bottom: 24mm; width: 30mm; height: 30mm; border-radius: 50%; display: grid; place-content: center; text-align: center; transform: rotate(-12deg);
+  background: radial-gradient(circle at 35% 30%, #c8303f, #7a0f1d 70%); color: #f7dfa0; box-shadow: 0 1.5mm 3mm rgba(60, 0, 10, .4), inset 0 0 0 1.2mm rgba(255, 220, 160, .25); }
+.seal span { font-family: 'Cinzel Decorative', serif; font-size: 9pt; }
+.seal b { font-family: 'Cinzel', serif; font-size: 11pt; }
+
+/* ───────── Ledger (bahi-khata) ───────── */
+.ledger-head { text-align: center; margin-bottom: 4mm; }
+.ledger-title { display: flex; align-items: center; justify-content: center; gap: 8mm; }
+.ledger-title span { font-size: 15pt; color: var(--rule); }
+.ledger-title h2 { margin: 0; font-family: 'Cinzel Decorative', serif; font-size: 21pt; color: var(--maroon); }
+.ledger-sub { margin: 1mm 0 0; font-family: 'Cinzel', serif; font-size: 8pt; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-soft); }
+
+.cols, .line { display: grid; grid-template-columns: 13mm 70mm 33mm 36mm 30mm; }
+.cols { height: 8mm; align-items: center; border-top: .5mm solid var(--rule); border-bottom: .5mm solid var(--rule); font-family: 'Cinzel', serif; font-size: 7.5pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--rule); }
+.cols span { padding: 0 2mm; }
+.cols .r, .amt { text-align: right; }
+
+.lines {
+  height: 190.8mm;
+  background-image:
+    linear-gradient(90deg, transparent 12.4mm, var(--rule) 12.4mm 12.7mm, transparent 12.7mm 13.4mm, var(--rule) 13.4mm 13.7mm, transparent 13.7mm),
+    linear-gradient(90deg, transparent 151.6mm, var(--rule) 151.6mm 151.9mm, transparent 151.9mm 152.6mm, var(--rule) 152.6mm 152.9mm, transparent 152.9mm),
+    linear-gradient(90deg, transparent 83mm, rgba(179, 38, 46, .35) 83mm 83.25mm, transparent 83.25mm 116mm, rgba(179, 38, 46, .35) 116mm 116.25mm, transparent 116.25mm),
+    repeating-linear-gradient(180deg, transparent 0 10.35mm, var(--line) 10.35mm 10.6mm);
+}
+.line { height: 10.6mm; align-items: center; }
+.line > span { min-width: 0; padding: 0 2mm; }
+.line .no { font-family: 'Cinzel', serif; font-size: 9pt; color: var(--rule); text-align: center; }
+.line strong, .line em { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.line .who strong { font-size: 12pt; font-weight: 700; line-height: 1.1; }
+.line .who em, .line .cer em { font-size: 9.5pt; color: var(--ink-soft); line-height: 1.15; }
+.line .cer strong { font-size: 10.5pt; font-weight: 600; line-height: 1.1; }
+.line .gift { font-size: 10pt; font-style: italic; color: var(--ruby); line-height: 1.1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.line .amt { font-family: 'Cinzel', serif; font-weight: 700; font-size: 11.5pt; color: var(--maroon); padding-left: 3mm; }
+
+.carry { display: flex; justify-content: space-between; align-items: center; height: 8.6mm; padding: 0 2mm 0 15mm; border-bottom: .3mm solid var(--line); font-size: 11pt; font-style: italic; color: var(--ink-soft); }
+.carry.top { border-bottom: .3mm solid var(--rule); background: rgba(179, 38, 46, .05); }
+.carry b { font-family: 'Cinzel', serif; font-style: normal; font-size: 11.5pt; color: var(--maroon); }
+.carry.strong { border-top: .5mm solid var(--rule); border-bottom: .9mm double var(--rule); background: rgba(201, 154, 46, .12); font-style: normal; font-family: 'Cinzel', serif; font-size: 9pt; letter-spacing: .14em; text-transform: uppercase; color: var(--maroon); }
+.carry.strong b { font-size: 13pt; }
+.empty-note { margin: 60mm 20mm 0; text-align: center; font-size: 16pt; font-style: italic; color: var(--ink-soft); }
+
+/* ───────── Gift register ───────── */
+.gifts { padding-bottom: 24mm; }
+.gift-list { list-style: none; margin: 0 6mm; padding: 0; }
+.gift-list li { display: grid; grid-template-columns: 12mm 1fr auto; gap: 4mm; align-items: baseline; padding: 3mm 0; border-bottom: .3mm solid var(--line); break-inside: avoid; }
+.gift-list .no { font-family: 'Cinzel', serif; font-size: 9pt; color: var(--rule); text-align: center; }
+.gift-list strong { display: block; font-size: 13.5pt; color: var(--maroon); }
+.gift-list em { font-size: 11pt; color: var(--ink-soft); }
+.gift-list time { font-size: 10pt; color: var(--ink-soft); }
+
+/* ───────── Screen niceties ───────── */
+@media screen {
+  .sheet { transition: opacity .7s ease, transform .7s ease; }
+  .js .sheet:not(:first-child):not(.is-in) { opacity: 0; transform: translateY(18px); }
+}
+@media (prefers-reduced-motion: reduce) { .mandala { animation: none; } .sheet { transition: none; } }
+
+/* ───────── Print: exact A4 pages ───────── */
+@page { size: A4; margin: 0; }
+@media print {
+  body { background: none; }
+  .book { display: block; padding: 0; }
+  .sheet { zoom: 1; box-shadow: none; border-radius: 0; break-after: page; page-break-after: always; opacity: 1 !important; transform: none !important; }
+  .sheet:last-child { break-after: auto; page-break-after: auto; }
+  .parchment { box-shadow: inset 0 0 18mm rgba(160, 110, 50, .22); }
+  .mandala { animation: none; }
+}

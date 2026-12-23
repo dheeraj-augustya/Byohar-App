@@ -1,0 +1,92 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Poiret+One&family=Inter:wght@300;400;500&family=Tiro+Devanagari+Hindi&display=swap');
+
+:root {
+  --night: #0b1224;
+  --navy: #141f3d;
+  --gold: #d8b25a;
+  --gold-soft: #f3dfa6;
+  --text: #e9e4d6;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; padding: 28px 14px; color: var(--text); font-family: 'Inter', system-ui, sans-serif; font-weight: 300;
+  background: radial-gradient(ellipse at 50% 0%, #22325f 0%, var(--navy) 35%, var(--night) 100%) fixed;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+.stars { position: fixed; inset: 0; pointer-events: none; }
+.stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; opacity: 0; animation: twinkle 4s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: 0.8; } }
+
+.deco { position: relative; max-width: 520px; margin: 0 auto; }
+.frame {
+  position: relative; padding: 46px 28px 40px; text-align: center;
+  border: 1px solid rgba(216, 178, 90, 0.7);
+  background: linear-gradient(180deg, rgba(20, 31, 61, 0.92), rgba(11, 18, 36, 0.96));
+  box-shadow: 0 0 0 6px var(--night), 0 0 0 7px rgba(216, 178, 90, 0.45), 0 40px 90px rgba(0, 0, 0, 0.6);
+  clip-path: polygon(22px 0, calc(100% - 22px) 0, 100% 22px, 100% calc(100% - 22px), calc(100% - 22px) 100%, 22px 100%, 0 calc(100% - 22px), 0 22px);
+  animation: rise 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+
+.fan { width: 220px; color: rgba(216, 178, 90, 0.75); margin: 0 auto 8px; display: block; }
+.overline { margin: 0 0 10px; font-family: 'Poiret One', sans-serif; font-size: 15px; letter-spacing: 0.4em; text-transform: uppercase; color: var(--gold); }
+.names {
+  margin: 8px 0 14px; font-family: 'Playfair Display', serif; font-weight: 400; font-size: clamp(40px, 11vw, 60px); line-height: 1.1;
+  background: linear-gradient(180deg, var(--gold-soft), var(--gold) 60%, #9c7a2c); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.invitee { margin: 0; font-size: 14px; letter-spacing: 0.06em; color: rgba(233, 228, 214, 0.75); }
+.invitee strong { color: var(--gold-soft); font-weight: 500; }
+
+.diamond-rule { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 30px 0; }
+.diamond-rule span { width: 90px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+.diamond-rule span:last-child { transform: scaleX(-1); }
+.diamond-rule b { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid var(--gold); }
+
+.event .overline { font-size: 22px; letter-spacing: 0.24em; color: var(--gold-soft); }
+.when { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; margin: 12px 0 4px; }
+.when small { font-size: 11px; letter-spacing: 0.26em; text-transform: uppercase; color: var(--gold); }
+.when .big { font-family: 'Playfair Display', serif; font-size: 78px; line-height: 1; color: var(--text); padding: 0 16px; border-left: 1px solid rgba(216, 178, 90, 0.5); border-right: 1px solid rgba(216, 178, 90, 0.5); }
+.where { margin: 18px 0 0; font-family: 'Playfair Display', serif; font-style: italic; font-size: 20px; }
+.where.time { font-style: normal; color: var(--gold-soft); }
+.what { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: rgba(233, 228, 214, 0.7); }
+.ticker { margin: 18px 0 0; font-family: 'Poiret One', sans-serif; letter-spacing: 0.2em; font-size: 14px; color: var(--gold); min-height: 1em; }
+
+.cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.gold-btn, .line-btn {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 26px; text-decoration: none;
+  font-size: 11.5px; letter-spacing: 0.26em; text-transform: uppercase; font-weight: 500; transition: transform 0.2s ease, background 0.2s ease;
+}
+.gold-btn { color: var(--night); background: linear-gradient(180deg, var(--gold-soft), var(--gold)); }
+.line-btn { color: var(--gold-soft); border: 1px solid var(--gold); }
+.gold-btn:hover, .line-btn:hover { transform: translateY(-2px); }
+
+.program table { width: 100%; border-collapse: collapse; text-align: left; }
+.program td { padding: 14px 6px; border-bottom: 1px solid rgba(216, 178, 90, 0.2); vertical-align: top; }
+.program tr:last-child td { border-bottom: 0; }
+.program .d { width: 92px; font-family: 'Poiret One', sans-serif; font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
+.program .d small { display: block; margin-top: 4px; font-size: 13px; letter-spacing: 0.06em; }
+.program .t { font-family: 'Playfair Display', serif; font-size: 19px; }
+.program .t span { display: block; margin-top: 2px; font-family: 'Inter', sans-serif; font-size: 13px; color: rgba(233, 228, 214, 0.6); }
+
+.closing { margin: 30px 0 0; font-family: 'Playfair Display', serif; font-style: italic; font-size: 18px; color: rgba(233, 228, 214, 0.85); }
+.host { margin: 12px 0 0; font-family: 'Playfair Display', serif; font-size: 22px; color: var(--gold-soft); }
+.help { margin: 10px 0 0; font-size: 14px; color: rgba(233, 228, 214, 0.75); }
+
+@media (prefers-reduced-motion: reduce) { .frame, .stars i { animation: none; } }
+
+/* Download card: animations are off while the picture is taken, so keep the stars lit. */
+html.inv-capturing .stars i { opacity: 0.55; }
+
+/* ── Hindi: letter-spacing and capitals break Devanagari letters apart, so both are off ── */
+html[lang='hi'] body * { letter-spacing: 0 !important; text-transform: none !important; }
+html[lang='hi'] body .deco * { font-family: 'Tiro Devanagari Hindi', serif; font-weight: 400; font-style: normal; }
+html[lang='hi'] body .overline { font-size: 19px; }
+html[lang='hi'] body .event .overline { font-size: 28px; line-height: 1.4; }
+html[lang='hi'] body .names { font-size: clamp(36px, 10vw, 54px); line-height: 1.4; }
+html[lang='hi'] body .invitee { font-size: 17px; }
+html[lang='hi'] body .invitee strong { display: block; margin-top: 4px; font-size: 22px; }
+html[lang='hi'] body .when small { font-size: 16px; }
+html[lang='hi'] body .what, html[lang='hi'] body .ticker { font-size: 16px; }
+html[lang='hi'] body .gold-btn, html[lang='hi'] body .line-btn { font-size: 15px; }
+html[lang='hi'] body .program .d, html[lang='hi'] body .program .t span, html[lang='hi'] body .help { font-size: 15px; }

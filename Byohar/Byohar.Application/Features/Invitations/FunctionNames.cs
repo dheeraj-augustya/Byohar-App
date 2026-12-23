@@ -1,0 +1,45 @@
+using System.Text.RegularExpressions;
+using Byohar.Application.Extensions;
+
+namespace Byohar.Application.Features.Invitations;
+
+/// <summary>
+/// Hindi for the common function names ("Haldi", "Mehndi &amp; Sangeet"), used until the owner types
+/// their own. The Hindi words are card texts, so the admin can change them. Other names are never translated.
+/// </summary>
+public static partial class FunctionNames
+{
+    /// <summary>Card text key and the ways people spell that function.</summary>
+    private static readonly Dictionary<string, string[]> Spellings = new()
+    {
+        ["fnHaldi"] = ["haldi"],
+        ["fnMehndi"] = ["mehndi", "mehendi", "mehandi", "mehndhi", "menhdi"],
+        ["fnSangeet"] = ["sangeet", "sangit"],
+        ["fnTilak"] = ["tilak"],
+        ["fnSagai"] = ["sagai", "engagement", "ring"],
+        ["fnWedding"] = ["shubh vivah", "vivah", "wedding", "marriage", "shaadi", "shadi"],
+        ["fnReception"] = ["reception", "wedding reception", "ashirwad samaroh", "aashirwad samaroh"],
+    };
+
+    [GeneratedRegex(@"[&+,/]|\band\b|\baur\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Joiner();
+
+    [GeneratedRegex(@"\s+(ceremony|function|rasam|rasm|night)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Suffix();
+
+    /// <summary>"Haldi Ceremony" gives "हल्दी"; null when any part of the name isn't a known function.</summary>
+    public static string? Hindi(string? title, CardTexts texts)
+    {
+        var parts = Joiner().Split(title ?? "").Select(p => One(TextTidy.Line(p), texts)).ToList();
+        if (parts.Contains(null)) return null;
+        return parts.Count == 1 ? parts[0] : string.Join(", ", parts[..^1]) + " और " + parts[^1];
+    }
+
+    private static string? One(string name, CardTexts texts)
+    {
+        var plain = Suffix().Replace(name, "");
+        var key = Spellings.FirstOrDefault(s => s.Value.Contains(plain, StringComparer.OrdinalIgnoreCase)
+            || string.Equals(texts.English(s.Key), name, StringComparison.OrdinalIgnoreCase)).Key;
+        return key == null ? null : texts.Hindi(key);
+    }
+}

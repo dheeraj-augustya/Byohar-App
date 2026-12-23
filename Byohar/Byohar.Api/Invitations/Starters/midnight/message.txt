@@ -1,0 +1,14 @@
+✨ *An Evening to Remember* ✨
+
+Dear *{{guest.name}}*,
+
+You are cordially invited to the wedding celebrations of *{{wedding.name}}*.
+
+🥂 *{{ceremony.title}}*
+🗓️ {{ceremony.dateText}}
+{{#ceremony.location}}📍 {{ceremony.location}}
+{{/ceremony.location}}
+🎟️ Your invitation:
+{{links.invitation}}
+
+We look forward to celebrating with {{guest.youText}}.

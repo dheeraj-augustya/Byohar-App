@@ -36,6 +36,11 @@ public class UpdateEventCommandHandler
     {
         try
         {
+            request.Tidy();
+            if (!MapLink.TryRead(request.MapUrl, out var mapUrl)) return Result<Guid>.Fail(MapLink.Invalid);
+            request.MapUrl = mapUrl;
+            if (request.HindiProblem() is { } problem) return Result<Guid>.Fail(problem);
+
             var repo = _unitOfWork.Repository<Event>();
 
             // Filter ownership in SQL using the mapped Event.TenantId property.
@@ -64,8 +69,11 @@ public class UpdateEventCommandHandler
 
             entity.Title = request.Title;
             entity.Description = request.Description;
-            entity.Date = request.Date;
+            entity.Date = request.Date.Date;
+            entity.StartTime = request.StartTime;
             entity.Location = request.Location;
+            entity.MapUrl = request.MapUrl;
+            request.ApplyHindi(entity);
             entity.IsActive = request.IsActive;
             entity.BannerImageUrl = request.BannerImageUrl;
 

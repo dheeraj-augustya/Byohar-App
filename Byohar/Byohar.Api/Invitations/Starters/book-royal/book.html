@@ -1,0 +1,228 @@
+<svg class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="rb-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8a6420"/><stop offset=".28" stop-color="#f6dc85"/><stop offset=".5" stop-color="#c99a2e"/>
+      <stop offset=".72" stop-color="#fff0b3"/><stop offset="1" stop-color="#a6781d"/>
+    </linearGradient>
+    <g id="rb-corner" fill="none" stroke="url(#rb-gold)" stroke-linecap="round">
+      <path d="M6 114V34Q6 6 34 6h80" stroke-width="2.2"/>
+      <path d="M15 114V42Q15 15 42 15h72" stroke-width="1"/>
+      <path d="M30 30c22 0 30 14 22 24-6 7-16 2-12-6 3-6 11-4 9 2" stroke-width="1.4"/>
+      <path d="M30 30c10-12 28-12 36-6-10 2-22 4-36 6Zm0 0c-12 10-12 28-6 36 2-10 4-22 6-36Z" fill="url(#rb-gold)" stroke="none" opacity=".9"/>
+      <circle cx="114" cy="6" r="2.6" fill="url(#rb-gold)" stroke="none"/><circle cx="6" cy="114" r="2.6" fill="url(#rb-gold)" stroke="none"/>
+    </g>
+    <path id="rb-petal" d="M100 18c13 18 13 38 0 54-13-16-13-36 0-54Z"/>
+    <path id="rb-leaf" d="M100 40c8 10 8 22 0 30-8-8-8-20 0-30Z"/>
+  </defs>
+</svg>
+
+<main class="book">
+
+  <!-- ═══════════════ Cover ═══════════════ -->
+  <section class="sheet cover" aria-label="Cover">
+    <div class="velvet-frame">
+      <svg class="corner tl" viewBox="0 0 120 120"><use href="#rb-corner"/></svg>
+      <svg class="corner tr" viewBox="0 0 120 120"><use href="#rb-corner"/></svg>
+      <svg class="corner bl" viewBox="0 0 120 120"><use href="#rb-corner"/></svg>
+      <svg class="corner br" viewBox="0 0 120 120"><use href="#rb-corner"/></svg>
+
+      <p class="invocation" lang="hi">॥ श्री गणेशाय नमः ॥</p>
+
+      <div class="shubh-labh">
+        <span lang="hi">शुभ</span>
+        <svg class="mandala" viewBox="0 0 200 200" aria-hidden="true">
+          <g fill="none" stroke="url(#rb-gold)" stroke-width="1.3">
+            <circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="90" stroke-dasharray="1 4"/>
+            <use href="#rb-petal"/><use href="#rb-petal" transform="rotate(22.5 100 100)"/><use href="#rb-petal" transform="rotate(45 100 100)"/>
+            <use href="#rb-petal" transform="rotate(67.5 100 100)"/><use href="#rb-petal" transform="rotate(90 100 100)"/><use href="#rb-petal" transform="rotate(112.5 100 100)"/>
+            <use href="#rb-petal" transform="rotate(135 100 100)"/><use href="#rb-petal" transform="rotate(157.5 100 100)"/><use href="#rb-petal" transform="rotate(180 100 100)"/>
+            <use href="#rb-petal" transform="rotate(202.5 100 100)"/><use href="#rb-petal" transform="rotate(225 100 100)"/><use href="#rb-petal" transform="rotate(247.5 100 100)"/>
+            <use href="#rb-petal" transform="rotate(270 100 100)"/><use href="#rb-petal" transform="rotate(292.5 100 100)"/><use href="#rb-petal" transform="rotate(315 100 100)"/>
+            <use href="#rb-petal" transform="rotate(337.5 100 100)"/>
+            <circle cx="100" cy="100" r="30" stroke-width="2"/><circle cx="100" cy="100" r="25"/>
+          </g>
+          <g fill="url(#rb-gold)" opacity=".85">
+            <use href="#rb-leaf" transform="rotate(11.25 100 100)"/><use href="#rb-leaf" transform="rotate(56.25 100 100)"/>
+            <use href="#rb-leaf" transform="rotate(101.25 100 100)"/><use href="#rb-leaf" transform="rotate(146.25 100 100)"/>
+            <use href="#rb-leaf" transform="rotate(191.25 100 100)"/><use href="#rb-leaf" transform="rotate(236.25 100 100)"/>
+            <use href="#rb-leaf" transform="rotate(281.25 100 100)"/><use href="#rb-leaf" transform="rotate(326.25 100 100)"/>
+          </g>
+        </svg>
+        <span lang="hi">लाभ</span>
+      </div>
+      <p class="monogram" aria-hidden="true"><b data-m1></b><i data-amp>&amp;</i><b data-m2></b></p>
+
+      <h1 class="foil title">Shagun Bahi</h1>
+      <p class="subtitle">The Book of Blessings</p>
+      <div class="rule"><span></span><i>✦</i><span></span></div>
+      <p class="couple foil">{{wedding.name}}</p>
+      {{#wedding.dateText}}<p class="date">{{wedding.dateText}}</p>{{/wedding.dateText}}
+      {{#wedding.ceremoniesText}}<p class="ceremonies">{{wedding.ceremoniesText}}</p>{{/wedding.ceremoniesText}}
+
+      <p class="cover-foot">Samvat of joy · {{wedding.year}}</p>
+      {{#isSample}}<p class="sample-ribbon">Preview with sample blessings</p>{{/isSample}}
+    </div>
+  </section>
+
+  <!-- ═══════════════ Summary ═══════════════ -->
+  <section class="sheet parchment summary flow" aria-label="Summary of blessings">
+    <header class="page-head">
+      <span lang="hi">शुभ</span>
+      <div>
+        <p class="kicker" lang="hi">आशीर्वाद सार</p>
+        <h2>Summary of Blessings</h2>
+      </div>
+      <span lang="hi">लाभ</span>
+    </header>
+
+    <div class="grand">
+      <p class="label">Total Shagun Received</p>
+      <p class="amount" data-count="{{totals.cash}}">{{totals.cashText}}</p>
+      <p class="words">{{totals.cashWords}}</p>
+    </div>
+
+    <div class="stats">
+      <div><b>{{totals.entries}}</b><span>Blessings</span></div>
+      <div><b>{{totals.families}}</b><span>Families</span></div>
+      <div><b>{{totals.gifts}}</b><span>Gifts</span></div>
+      <div><b>{{totals.highestText}}</b><span>Highest</span></div>
+      <div><b>{{totals.averageText}}</b><span>Average</span></div>
+    </div>
+
+    {{#hasCeremonies}}
+    <h3 class="section-title">By Ceremony</h3>
+    <ol class="bars">
+      {{#ceremonies}}
+      <li>
+        <div class="bar-head"><strong>{{title}}</strong><em>{{dateText}}{{#location}} · {{location}}{{/location}}</em><b>{{cashText}}</b></div>
+        <div class="bar"><span style="--w:{{share}}%"></span></div>
+        <small>{{entries}} blessings · {{share}}% of all shagun</small>
+      </li>
+      {{/ceremonies}}
+    </ol>
+    {{/hasCeremonies}}
+
+    {{#hasRelations}}
+    <h3 class="section-title">By Relation</h3>
+    <ul class="relations">
+      {{#relations}}<li><span>{{name}}</span><i></i><b>{{cashText}}</b><small>{{entries}}</small></li>{{/relations}}
+    </ul>
+    {{/hasRelations}}
+
+    <footer class="folio"><span>{{wedding.name}}</span><span>Prepared on {{wedding.preparedOn}}</span></footer>
+  </section>
+
+  <!-- ═══════════════ Most generous ═══════════════ -->
+  {{#hasTop}}
+  <section class="sheet parchment honours" aria-label="Most generous blessings">
+    <header class="page-head">
+      <span lang="hi">शुभ</span>
+      <div>
+        <p class="kicker" lang="hi">प्रथम आशीर्वाद</p>
+        <h2>Most Generous Blessings</h2>
+      </div>
+      <span lang="hi">लाभ</span>
+    </header>
+    <p class="quote"><span lang="hi">“आशीर्वाद ही सबसे बड़ा शगुन है।”</span><br><em>A blessing is the greatest shagun of all.</em></p>
+
+    <ol class="podium">
+      {{#top}}
+      <li>
+        <span class="medal">{{rank}}</span>
+        <div class="who"><strong>{{name}}</strong><em>{{#relation}}{{relation}}{{/relation}}{{#city}} · {{city}}{{/city}}</em>{{#gifts}}<small>with {{gifts}}</small>{{/gifts}}</div>
+        <b class="sum">{{cashText}}</b>
+      </li>
+      {{/top}}
+    </ol>
+
+    <div class="seal" aria-hidden="true"><span>Shagun</span><b>{{wedding.year}}</b></div>
+    <footer class="folio"><span>{{wedding.name}}</span><span>With gratitude</span></footer>
+  </section>
+  {{/hasTop}}
+
+  <!-- ═══════════════ Ledger ═══════════════ -->
+  {{#ledgerPages}}
+  <section class="sheet parchment ledger" aria-label="Ledger page {{page}}">
+    <header class="ledger-head">
+      <p class="invocation small" lang="hi">॥ श्री ॥</p>
+      <div class="ledger-title">
+        <span lang="hi">शुभ</span>
+        <h2>Shagun Bahi</h2>
+        <span lang="hi">लाभ</span>
+      </div>
+      <p class="ledger-sub">{{wedding.name}} · Patra {{page}} of {{totals.pages}}</p>
+    </header>
+
+    <div class="cols"><span>No.</span><span>Name &amp; Relation</span><span>Ceremony</span><span>Gift</span><span class="r">Shagun ₹</span></div>
+    {{#broughtForwardText}}<div class="carry top"><span>Brought forward</span><b>{{broughtForwardText}}</b></div>{{/broughtForwardText}}
+
+    <div class="lines">
+      {{#entries}}
+      <div class="line">
+        <span class="no">{{no}}</span>
+        <span class="who"><strong>{{name}}</strong><em>{{#relation}}{{relation}}{{/relation}}{{#city}} · {{city}}{{/city}}</em></span>
+        <span class="cer"><strong>{{ceremony}}</strong><em>{{dateText}}</em></span>
+        <span class="gift">{{gifts}}</span>
+        <span class="amt">{{cashText}}</span>
+      </div>
+      {{/entries}}
+    </div>
+
+    <div class="carry"><span>Total of this patra</span><b>{{pageTotalText}}</b></div>
+    <div class="carry strong">
+      <span>{{#isLast}}Grand total of all blessings{{/isLast}}{{^isLast}}Carried forward{{/isLast}}</span>
+      <b>{{carriedForwardText}}</b>
+    </div>
+    <footer class="folio"><span lang="hi">॥ शुभ लाभ ॥</span><span>Patra {{page}}</span></footer>
+  </section>
+  {{/ledgerPages}}
+
+  {{^hasEntries}}
+  <section class="sheet parchment ledger empty" aria-label="Ledger">
+    <header class="ledger-head">
+      <p class="invocation small" lang="hi">॥ श्री ॥</p>
+      <div class="ledger-title"><span lang="hi">शुभ</span><h2>Shagun Bahi</h2><span lang="hi">लाभ</span></div>
+    </header>
+    <p class="empty-note">The first blessings will be written here as soon as they are recorded in Shagun.</p>
+  </section>
+  {{/hasEntries}}
+
+  <!-- ═══════════════ Gift register ═══════════════ -->
+  {{#hasGifts}}
+  <section class="sheet parchment gifts flow" aria-label="Register of gifts">
+    <header class="page-head">
+      <span lang="hi">शुभ</span>
+      <div>
+        <p class="kicker" lang="hi">उपहार सूची</p>
+        <h2>Register of Gifts</h2>
+      </div>
+      <span lang="hi">लाभ</span>
+    </header>
+    <ol class="gift-list">
+      {{#giftEntries}}
+      <li><span class="no">{{no}}</span><div><strong>{{gifts}}</strong><em>from {{name}}{{#relation}} · {{relation}}{{/relation}}</em></div><time>{{dateText}}</time></li>
+      {{/giftEntries}}
+    </ol>
+  </section>
+  {{/hasGifts}}
+
+  <!-- ═══════════════ Back cover ═══════════════ -->
+  <section class="sheet cover back" aria-label="Thank you">
+    <div class="velvet-frame">
+      <svg class="corner tl" viewBox="0 0 120 120"><use href="#rb-corner"/></svg>
+      <svg class="corner tr" viewBox="0 0 120 120"><use href="#rb-corner"/></svg>
+      <svg class="corner bl" viewBox="0 0 120 120"><use href="#rb-corner"/></svg>
+      <svg class="corner br" viewBox="0 0 120 120"><use href="#rb-corner"/></svg>
+      <p class="invocation" lang="hi">॥ शुभमस्तु ॥</p>
+      <h2 class="foil thanks">Dhanyavaad</h2>
+      <div class="rule"><span></span><i>✦</i><span></span></div>
+      <p class="letter">
+        Every name in this book travelled with love to bless <strong>{{wedding.name}}</strong>.
+        {{totals.families}} families, {{totals.entries}} blessings and countless prayers —
+        each one remembered here, with folded hands and full hearts.
+      </p>
+      <div class="signs"><span>On behalf of the family</span><span>With love &amp; gratitude</span></div>
+      <p class="cover-foot">Prepared on {{wedding.preparedOn}} · Shagun</p>
+    </div>
+  </section>
+</main>

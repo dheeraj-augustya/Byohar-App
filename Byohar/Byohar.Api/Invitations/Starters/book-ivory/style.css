@@ -1,0 +1,144 @@
+@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;1,6..96,400&family=Pinyon+Script&family=Jost:wght@300;400;500&display=swap');
+
+/* ───────── Ivory Heirloom · A4 ───────── */
+:root {
+  --ivory: #fbf7ee;
+  --ivory-2: #f4ecdb;
+  --ink: #2b2620;
+  --muted: #847a6b;
+  --gold: #b08a3e;
+  --gold-soft: #d9c391;
+  --hair: #e4d7b8;
+  --fit: 1;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: #e9e3d6 radial-gradient(ellipse at top, #f3eee3, #d9d1c0);
+  color: var(--ink);
+  font-family: 'Bodoni Moda', 'Didot', Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.book { display: flex; flex-direction: column; align-items: center; gap: 26px; padding: 28px 12px 110px; }
+
+.sheet {
+  position: relative;
+  width: 210mm;
+  height: 296.5mm;
+  overflow: hidden;
+  zoom: var(--fit);
+  background:
+    radial-gradient(ellipse at 30% 0%, rgba(255, 255, 255, .9), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .47 0 0 0 0 .33 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    var(--ivory);
+  box-shadow: 0 1px 2px rgba(60, 45, 20, .12), 0 24px 60px rgba(60, 45, 20, .22);
+}
+.sheet.flow { height: auto; min-height: 296.5mm; overflow: visible; }
+.sheet.flow .folio { bottom: 12mm; }
+
+.eyebrow { margin: 0; font-family: 'Jost', sans-serif; font-weight: 400; font-size: 8pt; letter-spacing: .45em; text-transform: uppercase; color: var(--gold); }
+
+/* Cover */
+.cover .frame {
+  position: absolute; inset: 12mm;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  border: .25mm solid var(--gold);
+  outline: .25mm solid var(--gold-soft); outline-offset: -3mm;
+}
+.crest { position: relative; width: 74mm; height: 74mm; margin: 12mm 0 8mm; }
+.crest svg { width: 100%; height: 100%; }
+.initials { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; gap: 1mm; font-family: 'Pinyon Script', cursive; font-size: 46pt; color: var(--gold); }
+.initials i { font-family: 'Bodoni Moda', serif; font-size: 18pt; font-style: italic; color: var(--muted); }
+.names { margin: 0; max-width: 150mm; font-family: 'Pinyon Script', cursive; font-weight: 400; font-size: 44pt; line-height: 1.15; color: var(--ink); }
+.hair { display: flex; align-items: center; gap: 4mm; width: 70mm; margin: 6mm auto; color: var(--gold); font-size: 6pt; }
+.hair span { flex: 1; height: .25mm; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+.tag { margin: 0; font-style: italic; font-size: 14pt; color: var(--muted); }
+.when { margin: 4mm 0 0; font-family: 'Jost', sans-serif; font-size: 9pt; letter-spacing: .32em; text-transform: uppercase; }
+.foot { position: absolute; bottom: 12mm; margin: 0; font-family: 'Jost', sans-serif; font-weight: 300; font-size: 8pt; letter-spacing: .25em; text-transform: uppercase; color: var(--muted); }
+.sample { position: absolute; top: 10mm; margin: 0; padding: 1mm 4mm; border: .25mm solid var(--gold); font-family: 'Jost', sans-serif; font-size: 7pt; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); }
+
+.closing .sprig { width: 40mm; margin-bottom: 6mm; }
+.note { max-width: 120mm; margin: 0; font-style: italic; font-size: 15pt; line-height: 1.6; color: var(--muted); }
+.sign { margin: 14mm 0 0; font-family: 'Pinyon Script', cursive; font-size: 24pt; color: var(--gold); }
+
+/* Paper pages */
+.paper { padding: 17mm 20mm 24mm; }
+.paper::before { content: ''; position: absolute; inset: 9mm; border: .2mm solid var(--hair); pointer-events: none; }
+.head { text-align: center; margin-bottom: 5mm; }
+.head h2 { margin: 1.5mm 0 0; font-weight: 400; font-size: 23pt; letter-spacing: .02em; }
+.head.small { margin-bottom: 5mm; }
+.head.small h2 { font-size: 18pt; }
+.lede { max-width: 140mm; margin: 0 auto 5mm; text-align: center; font-size: 13pt; line-height: 1.6; color: var(--muted); }
+.lede em { color: var(--ink); }
+
+.total { text-align: center; padding: 5mm 0; border-top: .25mm solid var(--gold); border-bottom: .25mm solid var(--gold); }
+.cap { margin: 0; font-family: 'Jost', sans-serif; font-size: 8pt; letter-spacing: .4em; text-transform: uppercase; color: var(--muted); }
+.figure { margin: 1mm 0; font-weight: 500; font-size: 36pt; letter-spacing: .01em; }
+.total .words { margin: 0; font-style: italic; font-size: 12pt; color: var(--gold); }
+
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); margin: 5mm 0 0; }
+.facts div { text-align: center; border-left: .2mm solid var(--hair); }
+.facts div:first-child { border-left: 0; }
+.facts dt { font-family: 'Jost', sans-serif; font-size: 7.5pt; letter-spacing: .25em; text-transform: uppercase; color: var(--muted); }
+.facts dd { margin: 1.5mm 0 0; font-size: 15pt; }
+
+.sub { margin: 6mm 0 2mm; font-family: 'Jost', sans-serif; font-weight: 500; font-size: 8pt; letter-spacing: .4em; text-transform: uppercase; color: var(--gold); }
+.ceremony-table { width: 100%; border-collapse: collapse; }
+.ceremony-table th, .ceremony-table td { padding: 1.6mm 0; border-bottom: .2mm solid var(--hair); text-align: left; font-weight: 400; vertical-align: middle; }
+.ceremony-table th { font-size: 12.5pt; }
+.ceremony-table small { display: block; font-family: 'Jost', sans-serif; font-size: 8pt; color: var(--muted); }
+.meter { width: 40mm; padding: 0 4mm !important; }
+.meter span { display: block; width: var(--w); height: 1.2mm; background: linear-gradient(90deg, var(--gold-soft), var(--gold)); }
+.num { text-align: right !important; white-space: nowrap; }
+.ceremony-table .num { width: 14mm; font-family: 'Jost', sans-serif; font-size: 9.5pt; color: var(--muted); }
+.ceremony-table .strong { width: 32mm; font-family: 'Bodoni Moda', serif; font-size: 12.5pt; color: var(--ink); }
+
+.thanks-list { list-style: none; margin: 0; padding: 0; }
+.thanks-list li { display: flex; align-items: baseline; gap: 4mm; padding: 1.5mm 0; border-bottom: .2mm solid var(--hair); }
+.rank { width: 6mm; font-style: italic; color: var(--gold); }
+.nm { flex: 1; font-size: 12.5pt; }
+.nm em { margin-left: 2.5mm; font-family: 'Jost', sans-serif; font-style: normal; font-size: 8.5pt; color: var(--muted); }
+.am { font-size: 12.5pt; }
+
+.folio { position: absolute; left: 20mm; right: 20mm; bottom: 12mm; display: flex; justify-content: space-between; font-family: 'Jost', sans-serif; font-weight: 300; font-size: 7pt; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); }
+
+/* Register */
+.entries { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.entries th { padding: 0 1.5mm 2mm; border-bottom: .3mm solid var(--gold); text-align: left; font-family: 'Jost', sans-serif; font-weight: 500; font-size: 7pt; letter-spacing: .25em; text-transform: uppercase; color: var(--gold); }
+.entries th:nth-child(2) { width: 58mm; }
+.entries th:nth-child(3) { width: 32mm; }
+.entries th:nth-child(5) { width: 26mm; }
+.c-no { width: 10mm; text-align: center !important; }
+.entries td { height: 11.2mm; padding: 0 1.5mm; border-bottom: .2mm solid var(--hair); font-size: 10.5pt; vertical-align: middle; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.entries td b { display: block; font-weight: 500; font-size: 11.5pt; overflow: hidden; text-overflow: ellipsis; }
+.entries td small { display: block; font-family: 'Jost', sans-serif; font-size: 7.5pt; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.entries td.c-no { font-style: italic; color: var(--gold); }
+.entries td.gift { font-style: italic; font-size: 9.5pt; color: var(--muted); white-space: normal; line-height: 1.2; }
+.entries td.num { font-size: 11.5pt; }
+.entries .carry td, .entries tfoot td { height: 8.5mm; font-family: 'Jost', sans-serif; font-size: 8pt; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.entries .carry td.num, .entries tfoot td.num { font-family: 'Bodoni Moda', serif; font-size: 11.5pt; letter-spacing: 0; color: var(--ink); }
+.entries tfoot .grand td { border-top: .3mm solid var(--gold); border-bottom: .8mm double var(--gold); color: var(--ink); }
+.entries tfoot .grand td.num { font-weight: 600; font-size: 13pt; }
+.empty { margin-top: 60mm; text-align: center; font-style: italic; font-size: 15pt; color: var(--muted); }
+
+/* Gifts */
+.gift-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 4mm; }
+.gift-grid li { padding: 5mm 6mm; border: .2mm solid var(--hair); background: rgba(255, 255, 255, .5); break-inside: avoid; }
+.g { margin: 0; font-size: 13pt; }
+.from { margin: 1.5mm 0 0; font-family: 'Jost', sans-serif; font-size: 8pt; letter-spacing: .08em; color: var(--muted); }
+
+@media screen {
+  .sheet { transition: opacity .8s ease, transform .8s ease; }
+  .js .sheet:not(:first-child):not(.is-in) { opacity: 0; transform: translateY(16px); }
+}
+@media (prefers-reduced-motion: reduce) { .sheet { transition: none; } }
+
+@page { size: A4; margin: 0; }
+@media print {
+  body { background: none; }
+  .book { display: block; padding: 0; }
+  .sheet { zoom: 1; box-shadow: none; break-after: page; page-break-after: always; opacity: 1 !important; transform: none !important; }
+  .sheet:last-child { break-after: auto; page-break-after: auto; }
+}

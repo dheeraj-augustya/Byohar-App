@@ -1,0 +1,37 @@
+<section class="sheet outside">
+  <div class="panel l">
+    <svg class="orn foil" viewBox="0 0 220 30"><path d="M0 15H82M138 15H220M110 4Q121 15 110 26Q99 15 110 4ZM98 15Q91 8 84 15Q91 22 98 15ZM122 15Q129 8 136 15Q129 22 122 15Z"/></svg>
+    {{#wedding.contact}}<p class="caps gold">{{t.contact}}</p><p class="contact">{{wedding.contact}}</p>{{/wedding.contact}}
+  </div>
+  <div class="panel r">
+    <div class="frame foil"></div>
+    <p class="blessing foil">{{t.blessing}}</p>
+    <p class="caps">{{t.together}}</p>
+    <h1 class="names foil" data-fit-names>{{wedding.name}}</h1>
+    <svg class="orn foil" viewBox="0 0 220 30"><path d="M0 15H82M138 15H220M110 4Q121 15 110 26Q99 15 110 4ZM98 15Q91 8 84 15Q91 22 98 15ZM122 15Q129 8 136 15Q129 22 122 15Z"/></svg>
+    <p class="date">{{ceremony.day}} {{ceremony.month}} {{ceremony.year}}</p>
+  </div>
+</section>
+<section class="sheet inside">
+  <div class="panel l">
+    <div class="guest"><p class="caps">{{t.speciallyFor}}</p><div class="line"></div></div>
+    <p class="msg">{{t.message}}</p>
+    <svg class="orn foil" viewBox="0 0 220 30"><path d="M0 15H82M138 15H220M110 4Q121 15 110 26Q99 15 110 4ZM98 15Q91 8 84 15Q91 22 98 15ZM122 15Q129 8 136 15Q129 22 122 15Z"/></svg>
+    <p class="regards">{{t.regards}}</p>
+    <p class="host">{{#wedding.hostFamily}}{{wedding.hostFamily}}{{/wedding.hostFamily}}{{^wedding.hostFamily}}{{t.theFamily}}{{/wedding.hostFamily}}</p>
+  </div>
+  <div class="panel r">
+    <div class="frame foil"></div>
+    <h2>{{t.celebrations}}</h2>
+    <div class="events" data-fit-height>
+      {{#events}}
+      <div class="ev">
+        <h3>{{title}}</h3>
+        <p class="when">{{dateText}}{{#timeText}}, {{timeText}}{{/timeText}}</p>
+        {{#location}}<p>{{location}}</p>{{/location}}
+        {{#description}}<p class="desc">{{description}}</p>{{/description}}
+      </div>
+      {{/events}}
+    </div>
+  </div>
+</section>

@@ -1,4 +1,5 @@
-﻿using Byohar.Application.Interfaces.Identity;
+﻿using Byohar.Application.Extensions;
+using Byohar.Application.Interfaces.Identity;
 using Byohar.Application.Requests.Identity;
 using Byohar.Application.Responses.Identity;
 using Byohar.Domain.Entities.Identity;
@@ -53,7 +54,7 @@ public class OwnerAuthService : IOwnerAuthService
         var tenant = new Tenant
         {
             Id = Guid.NewGuid(),
-            Name = request.TenantName,
+            Name = TextTidy.Line(request.TenantName),
             CreatedOn = now,
             PlanId = trial?.Id,
             PlanEndsOn = trial == null ? null : now.AddDays(trial.DurationDays),
@@ -88,8 +89,8 @@ public class OwnerAuthService : IOwnerAuthService
         {
             Id = Guid.NewGuid(),
             TenantId = tenant.Id,
-            FirstName = request.FirstName,
-            LastName = request.LastName,
+            FirstName = TextTidy.Line(request.FirstName),
+            LastName = TextTidy.Line(request.LastName),
             Email = request.Email,
             UserName = request.Email,
             NormalizedEmail = request.Email.ToUpper(),

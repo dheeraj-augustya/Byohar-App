@@ -1,0 +1,132 @@
+using Byohar.Domain.Entities.Invitations;
+
+namespace Byohar.Domain.Entities.PrintOrders;
+
+public enum PrintOrderStatus
+{
+    AwaitingPayment = 0,
+
+    /// <summary>Never paid, and replaced by a newer order.</summary>
+    Cancelled = 1,
+
+    Paid = 2,
+    Printing = 3,
+    Shipped = 4,
+    Delivered = 5,
+}
+
+/// <summary>
+/// An order for paper cards. Everything about it (texts, prices, address, PDFs) is a copy made when the
+/// owner confirmed, so later changes to the wedding, the design or the prices never reach it.
+/// </summary>
+public class PrintOrder
+{
+    public Guid Id { get; set; }
+
+    /// <summary>Counted by the database; see <see cref="Number"/>.</summary>
+    public int Sequence { get; set; }
+
+    /// <summary>What the customer and the printer see, e.g. "SH10001".</summary>
+    public string Number => $"SH{10000 + Sequence}";
+
+    public Guid TenantId { get; set; }
+
+    /// <summary>Made by the app for each confirmation, so a double tap can't create two orders.</summary>
+    public Guid RequestId { get; set; }
+
+    public string WeddingName { get; set; } = string.Empty;
+    public Guid DesignId { get; set; }
+    public string DesignName { get; set; } = string.Empty;
+    public PrintFinish Finish { get; set; }
+    public PrintOrderStatus Status { get; set; }
+
+    public decimal SubtotalInr { get; set; }
+    public decimal DeliveryInr { get; set; }
+    public decimal GstPercent { get; set; }
+    public bool PricesIncludeGst { get; set; }
+
+    /// <summary>The GST inside <see cref="TotalInr"/>.</summary>
+    public decimal GstInr { get; set; }
+
+    public decimal TotalInr { get; set; }
+    public int DeliveryDays { get; set; }
+
+    public string DeliveryName { get; set; } = string.Empty;
+    public string DeliveryMobile { get; set; } = string.Empty;
+    public string DeliveryAddress { get; set; } = string.Empty;
+    public string DeliveryPin { get; set; } = string.Empty;
+
+    /// <summary>The main date on the cards.</summary>
+    public DateOnly WeddingDate { get; set; }
+
+    public DateTime CreatedOn { get; set; }
+
+    /// <summary>Set only by a payment message whose signature the server verified.</summary>
+    public DateTime? PaidOn { get; set; }
+
+    public DateOnly? ExpectedOn { get; set; }
+    public string? TrackingNumber { get; set; }
+    public DateTime? StatusUpdatedOn { get; set; }
+    public string? StatusUpdatedBy { get; set; }
+
+    public List<PrintOrderItem> Items { get; set; } = new();
+    public List<PrintPayment> Payments { get; set; } = new();
+}
+
+/// <summary>The cards of one language in an order.</summary>
+public class PrintOrderItem
+{
+    public Guid Id { get; set; }
+    public Guid OrderId { get; set; }
+    public CardLanguage Language { get; set; }
+    public int Quantity { get; set; }
+    public decimal PricePerCardInr { get; set; }
+    public decimal AmountInr { get; set; }
+
+    /// <summary>Exactly what was printed on the card (PrintCardDetails as JSON).</summary>
+    public string DetailsJson { get; set; } = string.Empty;
+
+    public List<PrintOrderFile> Files { get; set; } = new();
+}
+
+public enum PrintFileKind
+{
+    /// <summary>The whole card.</summary>
+    Card = 0,
+
+    /// <summary>Gold foil orders: everything except the foil.</summary>
+    Colour = 1,
+
+    /// <summary>Gold foil orders: the foil areas in black.</summary>
+    Foil = 2,
+}
+
+/// <summary>A locked PDF. Written once with the order and never changed.</summary>
+public class PrintOrderFile
+{
+    public Guid Id { get; set; }
+    public Guid ItemId { get; set; }
+    public PrintFileKind Kind { get; set; }
+    public byte[] Content { get; set; } = [];
+}
+
+/// <summary>One payment page made for an order. A new one is made when the last has expired.</summary>
+public class PrintPayment
+{
+    public Guid Id { get; set; }
+    public Guid OrderId { get; set; }
+    public PrintOrder? Order { get; set; }
+
+    /// <summary>The payment company's id for the page.</summary>
+    public string LinkId { get; set; } = string.Empty;
+
+    public string Url { get; set; } = string.Empty;
+    public long AmountPaise { get; set; }
+    public DateTime CreatedOn { get; set; }
+    public DateTime ExpiresOn { get; set; }
+
+    /// <summary>The payment company's id for the money received.</summary>
+    public string? PaymentId { get; set; }
+
+    public DateTime? PaidOn { get; set; }
+}

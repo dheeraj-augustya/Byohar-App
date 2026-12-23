@@ -1,0 +1,8 @@
+/* Admin preview only: never part of a PDF. Pink = cut here, blue = fold here. */
+html { overflow: hidden; background: #e7e2da; }
+body[data-preview] { position: relative; width: 260mm; padding: 0; margin: 0; transform-origin: 0 0; visibility: hidden; }
+body[data-preview][data-ready] { visibility: visible; }
+body[data-preview] .sheet + .sheet { margin-top: 8mm; }
+body[data-preview] .sheet::before, body[data-preview] .sheet::after { content: ''; position: absolute; z-index: 2147483647; pointer-events: none; }
+body[data-preview] .sheet::before { inset: 3mm; border: .6mm dashed #ff2d87; }
+body[data-preview] .sheet::after { top: 0; bottom: 0; left: 130mm; border-left: .6mm dashed #1f8fff; }

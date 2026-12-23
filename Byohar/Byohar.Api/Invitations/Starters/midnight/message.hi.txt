@@ -1,0 +1,15 @@
+✨ *एक यादगार शाम* ✨
+
+आदरणीय *{{guest.name}}*,
+
+*{{wedding.name}}* के विवाह समारोह में {{guest.youText}} सादर आमंत्रित हैं।
+
+🥂 *{{ceremony.title}}*
+📅 {{ceremony.dateText}}
+{{#ceremony.time}}⏰ {{ceremony.timeText}}
+{{/ceremony.time}}{{#ceremony.location}}📍 {{ceremony.location}}
+{{/ceremony.location}}
+🎟️ आपका निमंत्रण कार्ड:
+{{links.invitation}}
+
+{{guest.youText}} पधारें, हमें आपका इंतज़ार रहेगा।

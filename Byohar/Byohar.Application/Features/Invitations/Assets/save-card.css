@@ -1,0 +1,62 @@
+/* The "Download card" button and the save sheet, added to every invitation page.
+   Ids are prefixed so a design's own CSS can't clash with them. */
+#inv-save, #inv-sheet, #inv-sheet * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; letter-spacing: normal; text-transform: none; }
+
+#inv-save {
+  position: fixed; z-index: 2147483000;
+  right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
+  display: inline-flex; align-items: center; gap: 8px; height: 46px; margin: 0; padding: 0 18px 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 999px;
+  background: rgba(18, 12, 10, 0.72); color: #fff; font-size: 14px; font-weight: 600; line-height: 1;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); cursor: pointer;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+#inv-save:hover { transform: translateY(-2px); background: rgba(18, 12, 10, 0.86); }
+#inv-save:focus-visible { outline: 3px solid #f4c04e; outline-offset: 3px; }
+#inv-save svg { width: 20px; height: 20px; flex: none; }
+#inv-save[aria-busy="true"] { cursor: progress; }
+#inv-save[aria-busy="true"] svg { animation: inv-spin 0.9s linear infinite; }
+@keyframes inv-spin { to { transform: rotate(360deg); } }
+
+#inv-sheet {
+  position: fixed; inset: 0; z-index: 2147483001; display: flex; align-items: flex-end; justify-content: center;
+  padding: 16px; background: rgba(0, 0, 0, 0.6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+#inv-sheet[hidden] { display: none !important; }
+#inv-sheet .inv-panel {
+  width: 100%; max-width: 420px; max-height: 100%; display: flex; flex-direction: column; gap: 14px;
+  padding: 18px; border-radius: 24px; background: #fff; color: #1c1412;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); animation: inv-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes inv-up { from { transform: translateY(40px); opacity: 0; } }
+#inv-sheet .inv-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#inv-sheet h2 { margin: 0; font-size: 17px; font-weight: 700; color: #1c1412; }
+#inv-sheet .inv-close { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #f2ece9; color: #1c1412; font-size: 20px; line-height: 1; cursor: pointer; }
+#inv-sheet .inv-shot { flex: 1 1 auto; min-height: 0; overflow: auto; border-radius: 14px; background: #f2ece9; }
+#inv-sheet .inv-shot img { display: block; width: 100%; height: auto; }
+#inv-sheet .inv-hint { margin: 0; font-size: 12.5px; color: #6c5f5a; text-align: center; }
+#inv-sheet .inv-actions { display: flex; gap: 10px; }
+#inv-sheet .inv-btn {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 14px;
+  border: 0; border-radius: 14px; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer;
+}
+#inv-sheet .inv-btn.primary { background: #8a1c2b; color: #fff; }
+#inv-sheet .inv-btn.secondary { background: #f2ece9; color: #1c1412; }
+#inv-sheet .inv-btn[hidden] { display: none !important; }
+#inv-sheet .inv-btn svg { width: 18px; height: 18px; }
+#inv-sheet .inv-error { margin: 0; padding: 12px; border-radius: 12px; background: #fdecec; color: #8a1c2b; font-size: 14px; }
+
+@media (min-width: 640px) { #inv-sheet { align-items: center; } }
+@media (prefers-reduced-motion: reduce) { #inv-save, #inv-sheet .inv-panel { transition: none; animation: none; } }
+@media print { #inv-save, #inv-sheet { display: none !important; } }
+
+/* While the card is photographed: no motion, so every element is drawn in its final state. */
+html.inv-capturing *, html.inv-capturing *::before, html.inv-capturing *::after {
+  animation: none !important; transition: none !important; caret-color: transparent !important;
+}
+/* Left-out buttons take no space, and a short card isn't stretched to the height of the screen. */
+.inv-capturing [data-capture="hide"] { display: none !important; }
+html.inv-capturing body { min-height: 0 !important; }
+/* On a wide screen the card is drawn at phone width, so the image isn't mostly empty background. */
+html.inv-capturing.inv-narrow body { width: 430px !important; max-width: 430px !important; margin-left: auto !important; margin-right: auto !important; }

@@ -49,6 +49,9 @@ internal static class GalleryRules
 
 public class GetPhotosQuery : IRequest<Result<List<PhotoResponse>>>
 {
+    // Pass the previous page's last photo ID to continue.
+    public Guid? AfterId { get; set; }
+    public int PageSize { get; set; } = 500;
     public GalleryAlbum? Album { get; set; }
     public string? CardCode { get; set; }
 }
@@ -73,9 +76,16 @@ public class GetPhotosQueryHandler : IRequestHandler<GetPhotosQuery, Result<List
         var query = _uow.Repository<GalleryPhoto>().Entities().AsNoTracking();
         if (request.Album != null) query = query.Where(p => p.Album == request.Album);
 
+        if (request.AfterId is Guid after)
+        {
+            var cursor = await query.Where(p => p.Id == after).Select(p => new { p.CreatedOn }).SingleOrDefaultAsync(ct);
+            if (cursor == null) return Result<List<PhotoResponse>>.Fail("Photo cursor expired. Refresh the album.");
+            query = query.Where(p => p.CreatedOn < cursor.CreatedOn ||
+                (p.CreatedOn == cursor.CreatedOn && p.Id.CompareTo(after) < 0));
+        }
         var photos = await query
-            .OrderByDescending(p => p.CreatedOn)
-            .Take(500)
+            .OrderByDescending(p => p.CreatedOn).ThenByDescending(p => p.Id)
+            .Take(Math.Clamp(request.PageSize, 1, 500))
             .Select(p => new PhotoResponse
             {
                 Id = p.Id,
@@ -138,6 +148,7 @@ public class UploadPhotoCommandHandler : IRequestHandler<UploadPhotoCommand, Res
         var caption = request.Caption?.Trim();
         if (caption?.Length > 300) return Result<PhotoResponse>.Fail("Caption is too long (300 characters max).");
 
+        await using var capacity = await _uow.LockWeddingAsync(tenantId, ct);
         var photos = _uow.Repository<GalleryPhoto>();
         if (guest != null)
         {
