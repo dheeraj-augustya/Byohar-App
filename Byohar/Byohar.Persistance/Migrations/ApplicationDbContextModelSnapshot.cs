@@ -641,6 +641,62 @@ namespace Byohar.Persistance.Migrations
                     b.ToTable("Guests", (string)null);
                 });
 
+            modelBuilder.Entity("Byohar.Domain.Entities.HelpDesk.HelpDeskSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FirebaseAccountEmail")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FirebaseAccountSecret")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FirebaseApiKey")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FirebaseAppId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FirebaseProjectId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FirebaseSenderId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HoursEn")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("HoursHi")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("MapsKeySecret")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("WhatsAppNumber")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("HelpDesk", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1
+                        });
+                });
+
             modelBuilder.Entity("Byohar.Domain.Entities.Identity.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1505,6 +1561,75 @@ namespace Byohar.Persistance.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.DeliveryPlan", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StepDays")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DeliveryPlan", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            StepDays = "0,1,2,5,6,9,10"
+                        });
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.OrderProblem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Photos")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SolvedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("SolvedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId", "RequestId")
+                        .IsUnique();
+
+                    b.ToTable("OrderProblems", (string)null);
+                });
+
             modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintOrder", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1515,6 +1640,10 @@ namespace Byohar.Persistance.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("CourierName")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
                     b.Property<DateTime>("CreatedOn")
                         .HasColumnType("datetime2");
 
@@ -1523,12 +1652,28 @@ namespace Byohar.Persistance.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("DeliveryArea")
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)");
+
+                    b.Property<string>("DeliveryCity")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
                     b.Property<int>("DeliveryDays")
                         .HasColumnType("int");
+
+                    b.Property<string>("DeliveryHouse")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<decimal>("DeliveryInr")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("DeliveryLandmark")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
 
                     b.Property<string>("DeliveryMobile")
                         .IsRequired()
@@ -1544,6 +1689,10 @@ namespace Byohar.Persistance.Migrations
                         .IsRequired()
                         .HasMaxLength(6)
                         .HasColumnType("nvarchar(6)");
+
+                    b.Property<string>("DeliveryState")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<Guid>("DesignId")
                         .HasColumnType("uniqueidentifier");
@@ -1609,6 +1758,9 @@ namespace Byohar.Persistance.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Sequence"));
 
+                    b.Property<int>("State")
+                        .HasColumnType("int");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -1618,6 +1770,13 @@ namespace Byohar.Persistance.Migrations
 
                     b.Property<DateTime?>("StatusUpdatedOn")
                         .HasColumnType("datetime2");
+
+                    b.Property<int>("Step")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StepDays")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
 
                     b.Property<decimal>("SubtotalInr")
                         .HasPrecision(12, 2)
@@ -1633,6 +1792,10 @@ namespace Byohar.Persistance.Migrations
                     b.Property<string>("TrackingNumber")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("TrackingUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<DateOnly>("WeddingDate")
                         .HasColumnType("date");
@@ -1653,6 +1816,53 @@ namespace Byohar.Persistance.Migrations
                         .IsUnique();
 
                     b.ToTable("PrintOrders", (string)null);
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintOrderEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("By")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly?>("NewDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("NoteHi")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("OccurredOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("Reason")
+                        .HasColumnType("int");
+
+                    b.Property<int>("State")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Step")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId", "OccurredOn");
+
+                    b.ToTable("PrintOrderEvents", (string)null);
                 });
 
             modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintOrderFile", b =>
@@ -2469,6 +2679,24 @@ namespace Byohar.Persistance.Migrations
                     b.Navigation("Guest");
                 });
 
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.OrderProblem", b =>
+                {
+                    b.HasOne("Byohar.Domain.Entities.PrintOrders.PrintOrder", null)
+                        .WithMany("Problems")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintOrderEvent", b =>
+                {
+                    b.HasOne("Byohar.Domain.Entities.PrintOrders.PrintOrder", null)
+                        .WithMany("Events")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintOrderFile", b =>
                 {
                     b.HasOne("Byohar.Domain.Entities.PrintOrders.PrintOrderItem", null)
@@ -2597,9 +2825,13 @@ namespace Byohar.Persistance.Migrations
 
             modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintOrder", b =>
                 {
+                    b.Navigation("Events");
+
                     b.Navigation("Items");
 
                     b.Navigation("Payments");
+
+                    b.Navigation("Problems");
                 });
 
             modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintOrderItem", b =>

@@ -68,6 +68,9 @@ public class BookOrderService(ApplicationDbContext db, ShagunBookService books, 
     private async Task<DateTime?> LastFunctionAsync(Guid tenantId, CancellationToken ct) =>
         await db.Events.Where(e => e.TenantId == tenantId && e.IsActive).MaxAsync(e => (DateTime?)e.Date, ct);
 
+    private Task<string> StepDaysAsync(CancellationToken ct) => db.DeliveryPlans.Select(p => p.StepDays).FirstAsync(ct);
+    private async Task<int> PromiseAsync(CancellationToken ct) => BookTracking.Days(await StepDaysAsync(ct))[^1];
+
     private static DateTime Today => PrintOrderService.Today.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 
     public async Task<BookOffer> OfferAsync(Guid tenantId, CancellationToken ct)
@@ -85,9 +88,10 @@ public class BookOrderService(ApplicationDbContext db, ShagunBookService books, 
         if (editions.Count == 0) return Result<BookStart>.Fail(NotSold);
         if (await EntriesAsync(tenantId, ct) == 0) return Result<BookStart>.Fail(NoEntries);
         var wedding = await db.Tenants.AsNoTracking().FirstAsync(t => t.Id == tenantId, ct);
+        var promise = await PromiseAsync(ct);
         return Result<BookStart>.Success(new BookStart(
             editions.Select(e => new BookEditionDto(e.Id, e.NameEn, e.NameHi, e.DescriptionEn, e.DescriptionHi, e.PriceInr, e.IncludedPages,
-                e.ExtraPageInr, e.DeliveryInr, e.DeliveryDays, e.SelectedFirst, e.MostPopular)).ToList(),
+                e.ExtraPageInr, e.DeliveryInr, promise, e.SelectedFirst, e.MostPopular)).ToList(),
             wedding.ShagunBookLanguage ?? wedding.CardLanguage, wedding.ShagunBookTemplateId, await orders.DeliveryAsync(tenantId, userId, ct),
             await LastFunctionAsync(tenantId, ct) is { } last && last.Date >= Today, BookQuotes.MaxCopies));
     }
@@ -165,7 +169,7 @@ public class BookOrderService(ApplicationDbContext db, ShagunBookService books, 
         if (previews.Find(tenantId, request.Version) is not { } book) return Result<BookQuoteDto>.Fail(LookAgain);
         var quote = BookQuotes.For(edition, book.OwnPages, request.Copies);
         return quote.Succeeded
-            ? Result<BookQuoteDto>.Success(new BookQuoteDto(quote.Data, PrintOrderService.Today.AddDays(edition.DeliveryDays)))
+            ? Result<BookQuoteDto>.Success(new BookQuoteDto(quote.Data, PrintOrderService.Today.AddDays(await PromiseAsync(ct))))
             : Result<BookQuoteDto>.Fail(quote.Messages);
     }
 
@@ -194,6 +198,7 @@ public class BookOrderService(ApplicationDbContext db, ShagunBookService books, 
 
         if (await orders.CloseUnpaidAsync(tenantId, PrintOrderKind.Book, request.RequestId, ct) is { } stop) return Result<PlacedPrintOrder>.Fail(stop);
 
+        var plan = await StepDaysAsync(ct);
         var order = new PrintOrder
         {
             Id = Guid.NewGuid(), Kind = PrintOrderKind.Book, TenantId = tenantId, RequestId = request.RequestId, WeddingName = book.Wedding.Name,
@@ -201,8 +206,7 @@ public class BookOrderService(ApplicationDbContext db, ShagunBookService books, 
             EditionName = edition.NameEn, EditionNameHi = edition.NameHi, Pages = quote.Pages, PrintedPages = drawing.PrintedPages, IncludedPages = quote.IncludedPages,
             BookPriceInr = quote.PriceInr, ExtraPageInr = quote.ExtraPageInr, SubtotalInr = quote.SubtotalInr, DeliveryInr = quote.DeliveryInr,
             GstPercent = quote.GstPercent, PricesIncludeGst = quote.PricesIncludeGst, GstInr = quote.GstInr, TotalInr = quote.TotalInr,
-            DeliveryDays = edition.DeliveryDays, DeliveryName = delivery.Name!, DeliveryMobile = delivery.Mobile!, DeliveryAddress = delivery.Address!,
-            DeliveryPin = delivery.Pin!, WeddingDate = DateOnly.FromDateTime(await LastFunctionAsync(tenantId, ct) ?? Today), CreatedOn = DateTime.UtcNow,
+            DeliveryDays = BookTracking.Days(plan)[^1], StepDays = plan, WeddingDate = DateOnly.FromDateTime(await LastFunctionAsync(tenantId, ct) ?? Today), CreatedOn = DateTime.UtcNow,
             Items =
             [
                 new PrintOrderItem
@@ -212,10 +216,12 @@ public class BookOrderService(ApplicationDbContext db, ShagunBookService books, 
                     [
                         new PrintOrderFile { Id = Guid.NewGuid(), Kind = PrintFileKind.BookInside, Content = drawing.Inside },
                         new PrintOrderFile { Id = Guid.NewGuid(), Kind = PrintFileKind.BookCover, Content = drawing.Cover },
+                        new PrintOrderFile { Id = Guid.NewGuid(), Kind = PrintFileKind.BookPhoto, Content = drawing.Pages[0] },
                     ],
                 },
             ],
         };
+        delivery.CopyTo(order);
         await using (await db.LockWeddingAsync(tenantId, ct))
         {
             if (await orders.RepeatedAsync(tenantId, request.RequestId, ct) == null)

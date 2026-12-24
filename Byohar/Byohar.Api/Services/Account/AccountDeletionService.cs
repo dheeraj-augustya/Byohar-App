@@ -79,6 +79,8 @@ public class AccountDeletionService
         // Cards they paid for couldn't be delivered without the name and address on the order.
         if (await _db.PrintOrders.AnyAsync(o => o.TenantId == tenantId && o.Status >= PrintOrderStatus.Paid && o.Status < PrintOrderStatus.Delivered, ct))
             return await Result.FailAsync("Your printed order is on its way. You can delete your account once it is delivered.");
+        if (await _db.PrintOrders.AnyAsync(o => o.TenantId == tenantId && o.State == BookState.Cancelled, ct))
+            return await Result.FailAsync("Your refund isn't finished yet. You can delete your account after it.");
         var photoFiles = await _db.GalleryPhotos.Where(p => p.TenantId == tenantId)
             .Select(p => new { p.FileName, p.ThumbFileName }).ToListAsync(ct);
 
@@ -105,13 +107,19 @@ public class AccountDeletionService
                 .ExecuteUpdateAsync(s => s.SetProperty(p => p.Note, (string?)null), ct);
 
             // Delivered print orders stay for the accounts, without anything about the family or their address.
-            await _db.PrintOrders.Where(x => x.TenantId == tenantId && x.Status < PrintOrderStatus.Paid).ExecuteDeleteAsync(ct);
+            await _db.PrintOrders.Where(x => x.TenantId == tenantId && x.PaidOn == null).ExecuteDeleteAsync(ct);
             await _db.PrintOrders.Where(x => x.TenantId == tenantId).SelectMany(x => x.Items).SelectMany(x => x.Files).ExecuteDeleteAsync(ct);
             await _db.PrintOrders.Where(x => x.TenantId == tenantId).SelectMany(x => x.Items)
                 .ExecuteUpdateAsync(s => s.SetProperty(i => i.DetailsJson, "{}"), ct);
+            // Their photos go with the wedding's photo folder.
+            await _db.PrintOrders.Where(x => x.TenantId == tenantId).SelectMany(x => x.Problems).ExecuteDeleteAsync(ct);
+            await _db.PrintOrders.Where(x => x.TenantId == tenantId).SelectMany(x => x.Events)
+                .ExecuteUpdateAsync(s => s.SetProperty(e => e.Note, (string)null).SetProperty(e => e.NoteHi, (string)null), ct);
             await _db.PrintOrders.Where(x => x.TenantId == tenantId).ExecuteUpdateAsync(s => s
                 .SetProperty(o => o.WeddingName, "Deleted wedding").SetProperty(o => o.DeliveryName, "").SetProperty(o => o.DeliveryMobile, "")
-                .SetProperty(o => o.DeliveryAddress, "").SetProperty(o => o.DeliveryPin, ""), ct);
+                .SetProperty(o => o.DeliveryAddress, "").SetProperty(o => o.DeliveryPin, "")
+                .SetProperty(o => o.DeliveryHouse, (string)null).SetProperty(o => o.DeliveryArea, (string)null).SetProperty(o => o.DeliveryLandmark, (string)null)
+                .SetProperty(o => o.DeliveryCity, (string)null).SetProperty(o => o.DeliveryState, (string)null), ct);
 
             // These have no foreign key to the wedding, so they would stay behind.
             await _db.DrivePhotoCopies.Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);

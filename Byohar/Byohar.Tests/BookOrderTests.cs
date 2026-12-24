@@ -94,6 +94,7 @@ public sealed class BookDb : IAsyncLifetime
     public sealed class FakePayments : IPaymentPages
     {
         public Dictionary<string, (long Paise, PaymentPageState State)> Pages { get; } = [];
+        public DateTime? PaidOn { get; set; }
         public bool IsConfigured => true;
         public Task<PaymentPage?> CreateAsync(Guid reference, long amountPaise, string description, string name, string mobile, DateTime expiresOn, CancellationToken ct)
         {
@@ -103,7 +104,7 @@ public sealed class BookDb : IAsyncLifetime
         }
         public Task<PaymentPageState?> StateAsync(string pageId, CancellationToken ct) => Task.FromResult<PaymentPageState?>(Pages[pageId].State);
         public Task<ReceivedPayment?> PaidAsync(string pageId, CancellationToken ct) => Task.FromResult(
-            Pages[pageId].State == PaymentPageState.Paid ? new ReceivedPayment(pageId, "pay_" + pageId, Pages[pageId].Paise, "INR") : null);
+            Pages[pageId].State == PaymentPageState.Paid ? new ReceivedPayment(pageId, "pay_" + pageId, Pages[pageId].Paise, "INR", PaidOn) : null);
         public Task<bool> CloseAsync(string pageId, CancellationToken ct)
         {
             if (Pages[pageId].State == PaymentPageState.Open) Pages[pageId] = Pages[pageId] with { State = PaymentPageState.Closed };
@@ -118,7 +119,13 @@ public sealed class BookDb : IAsyncLifetime
     public class FakePhotos : GoogleDb.Quiet
     {
         protected override object? Invoke(MethodInfo? m, object?[]? args) =>
-            m!.Name == nameof(IPhotoStorage.Open) ? args![1] is "gone.jpg" ? null : new MemoryStream([1]) : base.Invoke(m, args);
+            m!.Name switch
+            {
+                nameof(IPhotoStorage.Open) => args![1] is "gone.jpg" ? null : new MemoryStream([1]),
+                // Anything longer than one byte is a picture.
+                nameof(IPhotoStorage.SaveAsync) => Task.FromResult(((Stream)args![1]!).Length > 1 ? new StoredPhoto($"{Guid.NewGuid():N}.jpg", "t.jpg", 1, 1) : null),
+                _ => base.Invoke(m, args),
+            };
     }
 
     /// <summary>Draws 50 pages: 46 with shagun, 2 more and two covers.</summary>
@@ -128,6 +135,7 @@ public sealed class BookDb : IAsyncLifetime
         public BookPress Press = null!;
         protected override object? Invoke(MethodInfo? m, object?[]? args)
         {
+            if (m!.Name == nameof(IPrintPdfRenderer.RenderBookAsync)) return Task.FromResult(Result<byte[]>.Success(Encoding.UTF8.GetBytes((string)args![0]!)));
             if (m!.Name != nameof(IPrintPdfRenderer.DrawBookAsync)) return base.Invoke(m, args);
             Interlocked.Increment(ref Drawn);
             Press = (BookPress)args![1]!;
@@ -161,7 +169,7 @@ public sealed class BookDb : IAsyncLifetime
         s.AddSingleton(_ => Nothing<Byohar.Application.Interfaces.Messaging.IInvitationLinks>());
         s.AddSingleton(_ => Nothing<Byohar.Application.Features.Invitations.Themes.IDesignFiles>());
         s.AddScoped<ShagunBookService>().AddScoped<PrintPaymentService>().AddScoped<PrintOrderService>().AddScoped<BookOrderService>().AddScoped<BookAdminService>();
-        s.AddScoped<PrintAdminService>();
+        s.AddScoped<PrintAdminService>().AddScoped<BookTrackingService>().AddScoped<OrderProblemService>().AddSingleton<IBookCourier, ManualCourier>();
         Services = s.BuildServiceProvider();
         await using var scope = Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -247,6 +255,12 @@ public class BookOrderTests(BookDb fixture) : IClassFixture<BookDb>
         Assert.NotNull(paid.ExpectedOn);
         var pdf = await Orders(o => o.PdfAsync(wedding, order.Id, order.Items[0].Id, default));
         Assert.Equal("%PDF inside", Encoding.UTF8.GetString(pdf!.Content));
+        // The front cover for the list of orders, and the receipt: only for this owner.
+        Assert.Equal([0], await Orders(o => o.PhotoAsync(wedding, order.Id, default)));
+        Assert.Null(await Orders(o => o.PhotoAsync(Guid.NewGuid(), order.Id, default)));
+        var receipt = Encoding.UTF8.GetString((await Orders(o => o.ReceiptAsync(wedding, order.Id, false, default)))!.Data.Content);
+        foreach (var text in new[] { order.Number, "Premium hardcover × 1", "Extra pages: 6 × 1", "₹2,089", "12 MG Road, Noida", "pay_plink_" }) Assert.Contains(text, WebUtility.HtmlDecode(receipt));
+        Assert.Null(await Orders(o => o.ReceiptAsync(Guid.NewGuid(), order.Id, false, default)));
         // Paying again gives no second page, and the owner's list shows it once.
         Assert.Null((await Orders(o => o.PayAsync(wedding, order.Id, default))).Data.PaymentUrl);
         Assert.Single(await Orders(o => o.ListAsync(wedding, default)));

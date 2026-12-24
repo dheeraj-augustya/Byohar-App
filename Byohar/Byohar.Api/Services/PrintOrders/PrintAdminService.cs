@@ -59,19 +59,38 @@ public class PrintAdminService(ApplicationDbContext db, IPaymentPages pages)
     {
         var orders = db.PrintOrders.AsNoTracking();
         // Without a filter: real orders only, not unfinished ones.
-        orders = request.Status is { } status ? orders.Where(o => o.Status == status) : orders.Where(o => o.Status >= PrintOrderStatus.Paid);
+        orders = request.Status is not { } status ? orders.Where(o => o.PaidOn != null)
+            : status == PrintOrderStatus.Cancelled ? orders.Where(o => o.Status == status && o.PaidOn == null) : orders.Where(o => o.Status == status);
+        if (request.Kind is { } kind) orders = orders.Where(o => o.Kind == kind);
+        if (request.Step is { } step) orders = orders.Where(o => o.Step == step && o.State == BookState.Normal);
+        if (request.State is { } state) orders = orders.Where(o => o.Step != BookStep.None && o.State == state);
+        if (request.Urgent) orders = orders.Where(Urgent());
+        if (request.Problem) orders = orders.Where(o => o.Problems.Any(p => p.SolvedOn == null));
         if (request.Search?.Trim() is { Length: > 0 } search)
         {
             var sequence = int.TryParse(search.TrimStart('S', 'H', 's', 'h'), out var number) ? number - 10000 : -1;
             orders = orders.Where(o => o.Sequence == sequence || o.WeddingName.Contains(search) || o.DeliveryName.Contains(search)
-                || o.DeliveryMobile.Contains(search) || (o.TrackingNumber != null && o.TrackingNumber.Contains(search)));
+                || o.DeliveryMobile.Contains(search) || (o.CourierName != null && o.CourierName.Contains(search)) || (o.TrackingNumber != null && o.TrackingNumber.Contains(search)));
         }
         var size = Math.Clamp(request.PageSize, 1, 100);
-        var page = await orders.Include(o => o.Items).OrderByDescending(o => o.PaidOn ?? o.CreatedOn)
+        var page = await (request.Urgent ? orders.OrderBy(o => o.ExpectedOn).ThenBy(o => o.Sequence) : orders.OrderByDescending(o => o.PaidOn ?? o.CreatedOn).ThenBy(o => o.Sequence))
+            .Include(o => o.Items).Include(o => o.Events).Include(o => o.Problems).AsSplitQuery()
             .Skip((Math.Max(1, request.Page) - 1) * size).Take(size).ToListAsync(ct);
         return new AdminPrintOrderList(page.Select(Row).ToList(), await orders.CountAsync(ct),
-            await db.PrintOrders.CountAsync(o => o.Status == PrintOrderStatus.Paid, ct));
+            await db.PrintOrders.CountAsync(o => o.Status == PrintOrderStatus.Paid, ct), await db.PrintOrders.CountAsync(Urgent(), ct),
+            await db.PrintOrders.CountAsync(o => o.State == BookState.Cancelled || o.State == BookState.Returned, ct),
+            await db.PrintOrders.CountAsync(o => o.Problems.Any(p => p.SolvedOn == null), ct));
     }
+
+    private static System.Linq.Expressions.Expression<Func<PrintOrder, bool>> Urgent()
+    {
+        var until = PrintOrderService.Today.AddDays(BookTracking.UrgentDays);
+        return o => o.Step != BookStep.None && o.Step < BookStep.Delivered && o.State == BookState.Normal && o.ExpectedOn <= until;
+    }
+
+    public async Task<AdminPrintOrder?> OrderAsync(Guid id, CancellationToken ct) =>
+        await db.PrintOrders.AsNoTracking().Include(o => o.Items).Include(o => o.Events).Include(o => o.Problems).AsSplitQuery().FirstOrDefaultAsync(o => o.Id == id, ct) is { } order
+            ? Row(order) : null;
 
     private static AdminPrintOrder Row(PrintOrder o)
     {
@@ -80,13 +99,19 @@ public class PrintAdminService(ApplicationDbContext db, IPaymentPages pages)
             : o.Finish == PrintFinish.GoldFoil ? [PrintFileKind.Card, PrintFileKind.Colour, PrintFileKind.Foil] : [PrintFileKind.Card];
         return new AdminPrintOrder(PrintOrderDto.From(o), o.TenantId, o.WeddingName,
             o.Items.SelectMany(i => kinds.Select(k => new AdminPrintFile(i.Id, k, PrintOrderService.FileName(o, i, k)))).ToList(),
-            o.StatusUpdatedOn, o.StatusUpdatedBy);
+            o.StatusUpdatedOn, o.StatusUpdatedBy,
+            o.Events.OrderByDescending(e => e.OccurredOn).Select(e => new AdminOrderEvent(e.Kind, e.Step, e.State, e.OccurredOn, e.By, e.Note, e.NoteHi, e.NewDate, e.Reason)).ToList(),
+            o.TrackingNumber == null ? null : new Shipment(o.CourierName, o.TrackingNumber, o.TrackingUrl),
+            o.Problems.OrderByDescending(p => p.CreatedOn)
+                .Select(p => new AdminOrderProblem(p.Id, p.Text, OrderProblemService.PhotoNames(p.Photos).Length, p.CreatedOn, p.SolvedOn, p.SolvedBy)).ToList());
     }
 
     public async Task<Result<AdminPrintOrder>> UpdateAsync(Guid id, PrintOrderUpdate update, string admin, CancellationToken ct)
     {
         var order = await db.PrintOrders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id, ct);
         if (order == null) return Result<AdminPrintOrder>.Fail("Order not found.");
+        // Books have their own steps, each written down: see BookTrackingService.
+        if (order.Kind == PrintOrderKind.Book) return Result<AdminPrintOrder>.Fail("Use the steps to change a book order.");
         if (order.Status < PrintOrderStatus.Paid) return Result<AdminPrintOrder>.Fail("This order isn't paid, so it can't be printed.");
         if (!Enum.IsDefined(update.Status) || update.Status < PrintOrderStatus.Paid)
             return Result<AdminPrintOrder>.Fail("Choose Paid, Printing, Shipped or Delivered.");
@@ -104,7 +129,7 @@ public class PrintAdminService(ApplicationDbContext db, IPaymentPages pages)
     public async Task<PrintPdf?> FileAsync(Guid orderId, Guid itemId, PrintFileKind kind, CancellationToken ct)
     {
         var order = await db.PrintOrders.AsNoTracking().Include(o => o.Items)
-            .FirstOrDefaultAsync(o => o.Id == orderId && o.Status >= PrintOrderStatus.Paid, ct);
+            .FirstOrDefaultAsync(o => o.Id == orderId && o.PaidOn != null, ct);
         return order?.Items.FirstOrDefault(i => i.Id == itemId) is { } item ? await PrintOrderService.FileAsync(db, order, item, kind, ct) : null;
     }
 }

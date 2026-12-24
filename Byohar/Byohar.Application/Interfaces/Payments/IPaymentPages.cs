@@ -6,7 +6,8 @@ public sealed record PaymentPage(string Id, string Url);
 public enum PaymentPageState { Open, Paid, Closed }
 
 /// <summary>A payment message the payment company sent, after its signature was checked.</summary>
-public sealed record ReceivedPayment(string PageId, string PaymentId, long AmountPaise, string Currency);
+/// <param name="PaidOn">When the customer paid (UTC). Null when the message doesn't say.</param>
+public sealed record ReceivedPayment(string PageId, string PaymentId, long AmountPaise, string Currency, DateTime? PaidOn = null);
 
 /// <summary>Payment pages hosted by the payment company, so card and UPI details never reach our server.</summary>
 public interface IPaymentPages

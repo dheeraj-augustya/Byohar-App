@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Byohar.Api.Services.Addresses;
 using Byohar.Application.Extensions;
 using Byohar.Application.Features.Invitations;
 using Byohar.Application.Features.Invitations.Themes;
@@ -122,7 +123,8 @@ public partial class PrintOrderService
     internal async Task<PrintDelivery> DeliveryAsync(Guid tenantId, Guid userId, CancellationToken ct)
     {
         var last = await _db.PrintOrders.AsNoTracking().Where(o => o.TenantId == tenantId).OrderByDescending(o => o.CreatedOn)
-            .Select(o => new PrintDelivery(o.DeliveryName, o.DeliveryMobile, o.DeliveryAddress, o.DeliveryPin)).FirstOrDefaultAsync(ct);
+            .Select(o => new PrintDelivery(o.DeliveryName, o.DeliveryMobile, o.DeliveryAddress, o.DeliveryPin, o.DeliveryHouse, o.DeliveryArea,
+                o.DeliveryLandmark, o.DeliveryCity, o.DeliveryState)).FirstOrDefaultAsync(ct);
         if (last == null)
         {
             var user = await _db.Users.AsNoTracking().Where(u => u.Id == userId)
@@ -251,8 +253,7 @@ public partial class PrintOrderService
             DesignId = shop.Design.Id, DesignName = shop.Design.Name, DesignVersion = shop.Design.Version, Finish = request.Finish, Status = PrintOrderStatus.AwaitingPayment,
             SubtotalInr = quote.SubtotalInr, DeliveryInr = quote.DeliveryInr, GstPercent = quote.GstPercent,
             PricesIncludeGst = quote.PricesIncludeGst, GstInr = quote.GstInr, TotalInr = quote.TotalInr,
-            DeliveryDays = shop.Settings.DeliveryDays, DeliveryName = delivery.Name!, DeliveryMobile = delivery.Mobile!,
-            DeliveryAddress = delivery.Address!, DeliveryPin = delivery.Pin!, WeddingDate = items[0].Details.MainDate!.Value, CreatedOn = Now,
+            DeliveryDays = shop.Settings.DeliveryDays, WeddingDate = items[0].Details.MainDate!.Value, CreatedOn = Now,
             Items = items.Select((item, n) => new PrintOrderItem
             {
                 Id = Guid.NewGuid(), Language = item.Language, Quantity = item.Quantity,
@@ -262,6 +263,7 @@ public partial class PrintOrderService
                     .Select(m => new PrintOrderFile { Id = Guid.NewGuid(), Kind = m.kind, Content = m.Pdf.Data }).ToList(),
             }).ToList(),
         };
+        delivery.CopyTo(order);
 
         await using (await _db.LockWeddingAsync(tenantId, ct))
         {
@@ -326,7 +328,25 @@ public partial class PrintOrderService
         var errors = new List<string>();
         if (tidy.Name == null || tidy.Name.Length > 100) errors.Add("Enter the name for delivery.");
         if (tidy.Mobile == null) errors.Add("Enter a 10-digit Indian mobile number for delivery.");
-        if (tidy.Address == null || tidy.Address.Length is < 10 or > 500) errors.Add("Enter the full delivery address.");
+        // An app with one address box sends none of the parts.
+        if (new[] { typed?.House, typed?.Area, typed?.City, typed?.State }.All(p => p == null))
+        {
+            if (tidy.Address == null || tidy.Address.Length is < 10 or > 500) errors.Add("Enter the full delivery address.");
+        }
+        else
+        {
+            tidy = tidy with
+            {
+                House = TextTidy.LineOrNull(typed!.House), Area = TextTidy.LineOrNull(typed.Area), Landmark = TextTidy.LineOrNull(typed.Landmark),
+                City = TextTidy.LineOrNull(typed.City), State = IndianStates.Find(typed.State),
+            };
+            if (tidy.House == null || tidy.House.Length > 100) errors.Add("Enter the house or flat number.");
+            if (tidy.Area == null || tidy.Area.Length > 180) errors.Add("Enter the street or area.");
+            if (tidy.Landmark?.Length > 80) errors.Add("The landmark is too long (80 characters max).");
+            if (tidy.City == null || tidy.City.Length > 80) errors.Add("Enter the city or village.");
+            if (tidy.State == null) errors.Add("Choose the state.");
+            tidy = tidy with { Address = string.Join(", ", new[] { tidy.House, tidy.Area, tidy.Landmark, tidy.City, tidy.State }.Where(p => p != null)) };
+        }
         if (!PinCode().IsMatch(tidy.Pin ?? "")) errors.Add("Enter a 6-digit PIN code.");
         return (tidy, errors);
     }
@@ -377,10 +397,10 @@ public partial class PrintOrderService
 
     // ───────────── Orders ─────────────
 
-    private IQueryable<PrintOrder> Orders(Guid tenantId) => _db.PrintOrders.Include(o => o.Items).Where(o => o.TenantId == tenantId);
+    private IQueryable<PrintOrder> Orders(Guid tenantId) => _db.PrintOrders.Include(o => o.Items).Include(o => o.Events).Include(o => o.Problems).AsSplitQuery().Where(o => o.TenantId == tenantId);
 
     public async Task<List<PrintOrderDto>> ListAsync(Guid tenantId, CancellationToken ct) =>
-        (await Orders(tenantId).AsNoTracking().Where(o => o.Status != PrintOrderStatus.Cancelled)
+        (await Orders(tenantId).AsNoTracking().Where(o => o.Status != PrintOrderStatus.Cancelled || o.PaidOn != null)
             .OrderByDescending(o => o.CreatedOn).ToListAsync(ct)).Select(PrintOrderDto.From).ToList();
 
     public async Task<Result<PrintOrderDto>> GetAsync(Guid tenantId, Guid orderId, CancellationToken ct)
@@ -400,6 +420,23 @@ public partial class PrintOrderService
         return order?.Items.FirstOrDefault(i => i.Id == itemId) is { } item
             ? await FileAsync(_db, order, item, order.Kind != PrintOrderKind.Book ? PrintFileKind.Card
                 : order.PrintedPages > 0 ? PrintFileKind.BookInside : PrintFileKind.Book, ct) : null;
+    }
+
+    /// <summary>The front cover of an ordered book. Null for cards and for orders made before pictures were kept.</summary>
+    public async Task<byte[]?> PhotoAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
+        await _db.PrintOrders.Where(o => o.Id == orderId && o.TenantId == tenantId).SelectMany(o => o.Items).SelectMany(i => i.Files)
+            .Where(f => f.Kind == PrintFileKind.BookPhoto).Select(f => f.Content).FirstOrDefaultAsync(ct);
+
+    /// <summary>The payment receipt. Null for anyone else's order, or one that isn't paid.</summary>
+    public async Task<Result<PrintPdf>?> ReceiptAsync(Guid tenantId, Guid orderId, bool hindi, CancellationToken ct)
+    {
+        var order = await _db.PrintOrders.AsNoTracking().Include(o => o.Items).Include(o => o.Payments)
+            .FirstOrDefaultAsync(o => o.Id == orderId && o.TenantId == tenantId && o.PaidOn != null, ct);
+        if (order == null) return null;
+        var made = await _renderer.RenderBookAsync(OrderReceipt.Html(order, order.Payments.FirstOrDefault(p => p.PaidOn != null)?.PaymentId, hindi), ct);
+        if (made.Succeeded) return Result<PrintPdf>.Success(new PrintPdf(made.Data, $"{order.Number}-receipt.pdf"));
+        _logger.LogError("No receipt for order {Order}: {Why}", order.Number, string.Join(" ", made.Messages));
+        return Result<PrintPdf>.Fail("Couldn't make the receipt. Please try again.");
     }
 
     internal static async Task<PrintPdf?> FileAsync(ApplicationDbContext db, PrintOrder order, PrintOrderItem item, PrintFileKind kind, CancellationToken ct) =>

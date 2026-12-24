@@ -6,7 +6,7 @@ public enum PrintOrderStatus
 {
     AwaitingPayment = 0,
 
-    /// <summary>Never paid, and replaced by a newer order.</summary>
+    /// <summary>Never paid and replaced by a newer order; or, with <see cref="PrintOrder.PaidOn"/>, a book cancelled after payment.</summary>
     Cancelled = 1,
 
     Paid = 2,
@@ -80,6 +80,13 @@ public class PrintOrder
     public string DeliveryAddress { get; set; } = string.Empty;
     public string DeliveryPin { get; set; } = string.Empty;
 
+    // The parts of DeliveryAddress, as couriers ask for them. Null: ordered with an app that had one address box.
+    public string? DeliveryHouse { get; set; }
+    public string? DeliveryArea { get; set; }
+    public string? DeliveryLandmark { get; set; }
+    public string? DeliveryCity { get; set; }
+    public string? DeliveryState { get; set; }
+
     /// <summary>The main date on the cards.</summary>
     public DateOnly WeddingDate { get; set; }
 
@@ -88,13 +95,26 @@ public class PrintOrder
     /// <summary>Set only by a payment message whose signature the server verified.</summary>
     public DateTime? PaidOn { get; set; }
 
+    /// <summary>Promised first from the day of payment; the admin can give a new date with a reason.</summary>
     public DateOnly? ExpectedOn { get; set; }
+
+    // Books only. Status follows these for older apps.
+    public BookStep Step { get; set; }
+    public BookState State { get; set; }
+
+    /// <summary>The delivery plan the book was bought with (<see cref="DeliveryPlan.StepDays"/>). Null: ordered before there was one.</summary>
+    public string? StepDays { get; set; }
+
+    public string? CourierName { get; set; }
     public string? TrackingNumber { get; set; }
+    public string? TrackingUrl { get; set; }
     public DateTime? StatusUpdatedOn { get; set; }
     public string? StatusUpdatedBy { get; set; }
 
     public List<PrintOrderItem> Items { get; set; } = new();
     public List<PrintPayment> Payments { get; set; } = new();
+    public List<PrintOrderEvent> Events { get; set; } = new();
+    public List<OrderProblem> Problems { get; set; } = new();
 }
 
 /// <summary>The cards, or the copies of the book, of one language in an order.</summary>
@@ -135,6 +155,9 @@ public enum PrintFileKind
 
     /// <summary>The front and back cover of a Shagun book, with bleed.</summary>
     BookCover = 5,
+
+    /// <summary>A JPEG of the front cover, for the owner's list of orders. Older orders have none.</summary>
+    BookPhoto = 6,
 }
 
 /// <summary>A locked PDF. Written once with the order and never changed.</summary>

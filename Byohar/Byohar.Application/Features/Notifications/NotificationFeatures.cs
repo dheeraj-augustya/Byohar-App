@@ -27,6 +27,10 @@ public static class WeddingClock
 
     public static DateTime Now => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, India);
 
+    /// <summary>The calendar day in India at a moment given in UTC.</summary>
+    public static DateOnly DateOf(DateTime utc) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), India));
+
     /// <summary>Ceremony dates are stored as UTC midnight of the calendar day.</summary>
     public static DateTime TodayAsStoredDate
     {

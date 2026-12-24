@@ -67,7 +67,16 @@ builder.Services.AddHostedService<Byohar.Api.Services.PrintOrders.PaymentCheckJo
 builder.Services.AddSingleton<Byohar.Api.Services.PrintOrders.BookPreviews>();
 builder.Services.AddScoped<Byohar.Api.Services.PrintOrders.BookOrderService>();
 builder.Services.AddScoped<Byohar.Api.Services.PrintOrders.BookAdminService>();
+builder.Services.AddScoped<Byohar.Api.Services.PrintOrders.BookTrackingService>();
+builder.Services.AddScoped<Byohar.Api.Services.PrintOrders.OrderProblemService>();
+builder.Services.AddSingleton<Byohar.Api.Services.PrintOrders.IBookCourier, Byohar.Api.Services.PrintOrders.ManualCourier>();
 builder.Services.AddScoped<Byohar.Api.Services.Symbols.SymbolService>();
+
+// Help Desk: how customers reach us, and the Google Maps and Firebase keys the admin saved there.
+builder.Services.AddScoped<Byohar.Api.Services.HelpDesk.HelpDeskService>();
+builder.Services.AddHttpClient<Byohar.Api.Services.HelpDesk.FirebaseCheck>(c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddSingleton<Byohar.Api.Services.Addresses.AddressSearchHealth>();
+builder.Services.AddHttpClient<Byohar.Api.Services.Addresses.AddressSearch>(c => c.Timeout = TimeSpan.FromSeconds(8));
 
 // Admin feature switches (per wedding, or for everyone).
 builder.Services.AddScoped<Byohar.Api.Services.Features.WeddingFeatureService>();
@@ -121,6 +130,15 @@ builder.Services.AddRateLimiter(options =>
             _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
             {
                 PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+            }));
+    // Google charges us for address searches, so one owner can't make endless ones.
+    options.AddPolicy("address", http =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            http.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "unknown",
+            _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 60,
                 Window = TimeSpan.FromMinutes(1),
             }));
     // Gallery thumbnails load many at once, so image files get a larger allowance.

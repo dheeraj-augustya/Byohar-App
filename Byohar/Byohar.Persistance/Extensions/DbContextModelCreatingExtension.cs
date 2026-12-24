@@ -406,6 +406,22 @@ namespace Byohar.Persistence.Extensions
 
             #endregion
 
+            #region Help Desk
+
+            builder.Entity<Byohar.Domain.Entities.HelpDesk.HelpDeskSettings>(b =>
+            {
+                b.ToTable("HelpDesk");
+                b.HasKey(x => x.Id);
+                b.Property(x => x.Id).ValueGeneratedNever();
+                b.Property(x => x.WhatsAppNumber).HasMaxLength(10);
+                b.Property(x => x.HoursEn).HasMaxLength(80);
+                b.Property(x => x.HoursHi).HasMaxLength(80);
+                b.Property(x => x.UpdatedBy).HasMaxLength(256);
+                b.HasData(new Byohar.Domain.Entities.HelpDesk.HelpDeskSettings { Id = Byohar.Domain.Entities.HelpDesk.HelpDeskSettings.OnlyId });
+            });
+
+            #endregion
+
             #region Printed cards
 
             builder.Entity<Byohar.Domain.Entities.PrintOrders.PrintSettings>(b =>
@@ -509,13 +525,54 @@ namespace Byohar.Persistence.Extensions
                 b.Property(x => x.DeliveryMobile).HasMaxLength(10).IsRequired();
                 b.Property(x => x.DeliveryAddress).HasMaxLength(500).IsRequired();
                 b.Property(x => x.DeliveryPin).HasMaxLength(6).IsRequired();
+                b.Property(x => x.DeliveryHouse).HasMaxLength(100);
+                b.Property(x => x.DeliveryArea).HasMaxLength(180);
+                b.Property(x => x.DeliveryLandmark).HasMaxLength(80);
+                b.Property(x => x.DeliveryCity).HasMaxLength(80);
+                b.Property(x => x.DeliveryState).HasMaxLength(50);
                 b.Property(x => x.TrackingNumber).HasMaxLength(100);
                 b.Property(x => x.StatusUpdatedBy).HasMaxLength(256);
+                b.Property(x => x.StepDays).HasMaxLength(40);
+                b.Property(x => x.CourierName).HasMaxLength(60);
+                b.Property(x => x.TrackingUrl).HasMaxLength(500);
+                b.HasMany(x => x.Problems).WithOne().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
+                b.HasMany(x => x.Events).WithOne().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
                 // No foreign key to the wedding: a paid order is kept for the accounts when an owner deletes theirs.
                 b.HasIndex(x => new { x.TenantId, x.RequestId }).IsUnique();
                 b.HasIndex(x => new { x.Status, x.PaidOn });
                 b.HasMany(x => x.Items).WithOne().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
                 b.HasMany(x => x.Payments).WithOne(x => x.Order).HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<Byohar.Domain.Entities.PrintOrders.PrintOrderEvent>(b =>
+            {
+                b.ToTable("PrintOrderEvents");
+                b.HasKey(x => x.Id);
+                b.Property(x => x.By).HasMaxLength(256).IsRequired();
+                b.Property(x => x.Note).HasMaxLength(200);
+                b.Property(x => x.NoteHi).HasMaxLength(200);
+                b.HasIndex(x => new { x.OrderId, x.OccurredOn });
+            });
+
+            builder.Entity<Byohar.Domain.Entities.PrintOrders.OrderProblem>(b =>
+            {
+                b.ToTable("OrderProblems");
+                b.HasKey(x => x.Id);
+                b.Property(x => x.Text).HasMaxLength(1000).IsRequired();
+                b.Property(x => x.Photos).HasMaxLength(200).IsRequired();
+                b.Property(x => x.SolvedBy).HasMaxLength(256);
+                b.HasIndex(x => new { x.OrderId, x.RequestId }).IsUnique();
+            });
+
+            builder.Entity<Byohar.Domain.Entities.PrintOrders.DeliveryPlan>(b =>
+            {
+                b.ToTable("DeliveryPlan");
+                b.HasKey(x => x.Id);
+                b.Property(x => x.Id).ValueGeneratedNever();
+                b.Property(x => x.StepDays).HasMaxLength(40).IsRequired();
+                b.Property(x => x.UpdatedBy).HasMaxLength(256);
+                // Starting values. The admin changes them on "Delivery".
+                b.HasData(new Byohar.Domain.Entities.PrintOrders.DeliveryPlan { Id = Byohar.Domain.Entities.PrintOrders.DeliveryPlan.OnlyId, StepDays = "0,1,2,5,6,9,10" });
             });
 
             builder.Entity<Byohar.Domain.Entities.PrintOrders.PrintOrderItem>(b =>

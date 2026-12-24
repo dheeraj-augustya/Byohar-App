@@ -80,9 +80,10 @@ public class RazorpayPages : IPaymentPages
         var (answer, _) = await SendAsync(HttpMethod.Get, "payment_links/" + Uri.EscapeDataString(pageId), null, ct);
         if (answer is not { } link || Text(link, "id") != pageId || Text(link, "status") != "paid"
             || !link.TryGetProperty("amount_paid", out var amount) || !amount.TryGetInt64(out var paise)) return null;
-        var payment = link.TryGetProperty("payments", out var list) && list.ValueKind == JsonValueKind.Array
-            ? list.EnumerateArray().Select(p => Text(p, "payment_id")).FirstOrDefault(id => id != null) : null;
-        return new ReceivedPayment(pageId, payment ?? pageId, paise, Text(link, "currency") ?? "");
+        JsonElement? payment = link.TryGetProperty("payments", out var list) && list.ValueKind == JsonValueKind.Array
+            ? list.EnumerateArray().Where(p => Text(p, "payment_id") != null).Cast<JsonElement?>().FirstOrDefault() : null;
+        return new ReceivedPayment(pageId, payment is { } p ? Text(p, "payment_id")! : pageId, paise, Text(link, "currency") ?? "",
+            payment is { } made ? Time(made) : null);
     }
 
     public async Task<bool> CloseAsync(string pageId, CancellationToken ct)
@@ -108,7 +109,7 @@ public class RazorpayPages : IPaymentPages
         var link = payload.GetProperty("payment_link").GetProperty("entity");
         var payment = payload.GetProperty("payment").GetProperty("entity");
         return new ReceivedPayment(link.GetProperty("id").GetString()!, payment.GetProperty("id").GetString()!,
-            link.GetProperty("amount_paid").GetInt64(), Text(link, "currency") ?? Text(payment, "currency") ?? "");
+            link.GetProperty("amount_paid").GetInt64(), Text(link, "currency") ?? Text(payment, "currency") ?? "", Time(payment));
     }
 
     /// <summary>The answer, or null when there is none; and whether Razorpay says it has no such page.</summary>
@@ -132,6 +133,10 @@ public class RazorpayPages : IPaymentPages
         }
         return (null, false);
     }
+
+    private static DateTime? Time(JsonElement payment) =>
+        payment.TryGetProperty("created_at", out var at) && at.ValueKind == JsonValueKind.Number && at.TryGetInt64(out var seconds) && seconds is > 0 and < 253402300800
+            ? DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime : null;
 
     private static string? Text(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;

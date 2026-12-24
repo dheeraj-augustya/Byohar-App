@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Byohar.Application.Features.Invitations;
+using Byohar.Application.Features.Notifications;
 using Byohar.Application.Features.PrintOrders;
 using Byohar.Application.Features.ShagunBook;
 using Byohar.Application.Interfaces.Email;
@@ -51,17 +52,25 @@ public class PrintPaymentService(ApplicationDbContext db, IEmailSender email, IO
         }
 
         var now = DateTime.UtcNow;
-        var expected = PrintOrderService.Today.AddDays(order.DeliveryDays);
+        // The promise counts from the day in India on which the customer paid, even if the message comes after midnight.
+        var paidOn = received.PaidOn is { } at && at <= now && at >= order.CreatedOn.AddMinutes(-5) ? at : now;
+        var expected = WeddingClock.DateOf(paidOn).AddDays(order.DeliveryDays);
+        var step = order.Kind == PrintOrderKind.Book ? BookStep.Placed : BookStep.None;
         await using (var tx = await db.Database.BeginTransactionAsync(ct))
         {
             var first = await db.PrintPayments.Where(p => p.Id == payment.Id && p.PaidOn == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(p => p.PaidOn, now).SetProperty(p => p.PaymentId, received.PaymentId), ct);
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.PaidOn, paidOn).SetProperty(p => p.PaymentId, received.PaymentId), ct);
             if (first == 0) return;
             // A cancelled order whose page was paid at the last moment is still paid for.
             var marked = await db.PrintOrders
-                .Where(o => o.Id == order.Id && (o.Status == PrintOrderStatus.AwaitingPayment || o.Status == PrintOrderStatus.Cancelled))
-                .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, PrintOrderStatus.Paid).SetProperty(o => o.PaidOn, now)
-                    .SetProperty(o => o.ExpectedOn, expected), ct);
+                .Where(o => o.Id == order.Id && o.PaidOn == null && (o.Status == PrintOrderStatus.AwaitingPayment || o.Status == PrintOrderStatus.Cancelled))
+                .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, PrintOrderStatus.Paid).SetProperty(o => o.PaidOn, paidOn)
+                    .SetProperty(o => o.ExpectedOn, expected).SetProperty(o => o.Step, step), ct);
+            if (marked > 0 && step != BookStep.None)
+            {
+                db.PrintOrderEvents.Add(new PrintOrderEvent { Id = Guid.NewGuid(), OrderId = order.Id, Step = step, OccurredOn = paidOn, By = "payment" });
+                await db.SaveChangesAsync(ct);
+            }
             await tx.CommitAsync(ct);
             if (marked == 0)
             {

@@ -105,6 +105,10 @@ namespace Byohar.Persistance.Contexts
         public DbSet<Byohar.Domain.Entities.Backup.DriveConnection> DriveConnections { get; set; }
         public DbSet<Byohar.Domain.Entities.Backup.DrivePhotoCopy> DrivePhotoCopies { get; set; }
 
+        public DbSet<Byohar.Domain.Entities.PrintOrders.PrintOrderEvent> PrintOrderEvents { get; set; }
+        public DbSet<Byohar.Domain.Entities.PrintOrders.OrderProblem> OrderProblems { get; set; }
+        public DbSet<Byohar.Domain.Entities.PrintOrders.DeliveryPlan> DeliveryPlans { get; set; }
+        public DbSet<Byohar.Domain.Entities.HelpDesk.HelpDeskSettings> HelpDesk { get; set; }
         public DbSet<Byohar.Domain.Entities.PrintOrders.PrintSettings> PrintSettings { get; set; }
         public DbSet<Byohar.Domain.Entities.PrintOrders.PrintPrice> PrintPrices { get; set; }
         public DbSet<Byohar.Domain.Entities.PrintOrders.BookShop> BookShop { get; set; }
