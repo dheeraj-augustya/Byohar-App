@@ -1,0 +1,39 @@
+# Every push and pull request: build, all tests, a check for packages with known security holes,
+# and a build of the Docker image.
+name: API checks
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: Byohar
+
+jobs:
+  test:
+    # Windows, because the database tests use SQL Server LocalDB.
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build Byohar.Tests --configuration Release
+      - run: sqllocaldb start MSSQLLocalDB
+      - run: dotnet test Byohar.Tests --configuration Release --no-build
+      - name: No packages with known security holes
+        shell: pwsh
+        run: |
+          $report = dotnet list Byohar.Api package --vulnerable --include-transitive
+          $report
+          if ($LASTEXITCODE -ne 0 -or ($report -match 'has the following vulnerable packages')) { exit 1 }
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --tag shagun-api .

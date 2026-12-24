@@ -1,0 +1,9 @@
+**/bin
+**/obj
+**/.vs
+**/App_Data
+**/*.user
+**/appsettings.Development.json
+Byohar.Tests
+*.xlsx
+*.md

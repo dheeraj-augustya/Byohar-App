@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Byohar.Application.Interfaces.Common;
+﻿using Byohar.Application.Interfaces.Common;
 using Byohar.Application.Interfaces.Identity;
 using Byohar.Application.Interfaces.Persistance;
 using Byohar.Application.Interfaces.User;
@@ -19,16 +18,14 @@ namespace Byohar.Application.Features.Tenant.Command.Create;
 public class CreateTenantCommand : IRequestHandler<CreateTenantRequest, Result<string>>
 {
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IMapper _mapper;
     private readonly IUserService _userService;
     private readonly IDatabaseSeeder _databaseSeeder;
     private readonly IHttpContextAccessor _httpContext;
     private readonly ICurrentUserService _currenUserService;
 
-    public CreateTenantCommand(IUnitOfWork unitOfWork, IMapper mapper, IUserService userService, IDatabaseSeeder databaseSeeder, IHttpContextAccessor httpContext, ICurrentUserService currenUserService)
+    public CreateTenantCommand(IUnitOfWork unitOfWork, IUserService userService, IDatabaseSeeder databaseSeeder, IHttpContextAccessor httpContext, ICurrentUserService currenUserService)
     {
         _unitOfWork = unitOfWork;
-        _mapper = mapper;
         _userService = userService;
         _databaseSeeder = databaseSeeder;
         _httpContext = httpContext;
@@ -51,7 +48,7 @@ public class CreateTenantCommand : IRequestHandler<CreateTenantRequest, Result<s
             return Result<string>.Fail(isUserExist.Messages);
         }
 
-        var tenant = _mapper.Map<TenantEntity>(request);
+        var tenant = new TenantEntity();
         tenant.Name = GetTenantName(request.Email);
 
         _unitOfWork.Repository<TenantEntity>().Add(tenant);

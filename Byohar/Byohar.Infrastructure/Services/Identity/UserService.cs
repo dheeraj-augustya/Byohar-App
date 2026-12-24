@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+﻿using Microsoft.Extensions.Logging;
+using Byohar.Application.Mappings;
 using Byohar.Application.Configurations;
 using Byohar.Application.Exceptions;
 using Byohar.Application.Identity;
@@ -42,7 +43,6 @@ public class UserService : IUserService
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<Role> _roleManager;
     private readonly IStringLocalizer<UserService> _localizer;
-    private readonly IMapper _mapper;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUserService _currentUserService;
     //private readonly IEmailSender _mailService;
@@ -53,9 +53,11 @@ public class UserService : IUserService
     //private readonly IEmailPopulateBody _emailPopulateBody;
     private readonly AppConfiguration _appConfig;
 
-    public UserService(
+    private readonly ILogger<UserService> _logger;
+
+        public UserService(
+            ILogger<UserService> logger,
         UserManager<ApplicationUser> userManager,
-        IMapper mapper,
         RoleManager<Role> roleManager,
         IStringLocalizer<UserService> localizer,
         ApplicationDbContext dbContext,
@@ -69,10 +71,10 @@ public class UserService : IUserService
         IHttpContextAccessor httpContextAccessor)
         //IEmailPopulateBody emailPopulateBody)
     {
+            _logger = logger;
         _unitOfWork = unitOfWork;
         _currentUserService = currentUserService;
         _userManager = userManager;
-        _mapper = mapper;
         _roleManager = roleManager;
         _localizer = localizer;
         _dbContext = dbContext;
@@ -89,7 +91,7 @@ public class UserService : IUserService
     {
         var tenantId = GetTenantId();
         var users = await _userManager.Users.Where(x => !x.IsDeleted && x.IsActive && x.TenantId == tenantId).ToListAsync();
-        var result = _mapper.Map<List<UserResponse>>(users);
+        var result = users.Select(u => u.ToResponse()).ToList();
 
         return await Result<List<UserResponse>>.SuccessAsync(result);
     }
@@ -180,7 +182,8 @@ public class UserService : IUserService
         }
         catch (Exception ex)
         {
-            return await Result<UserResponse>.FailAsync(ex.Message);
+            _logger.LogError(ex, "UserService failed");
+            return await Result<UserResponse>.FailAsync("Something went wrong");
         }
 
     }
@@ -279,7 +282,7 @@ public class UserService : IUserService
             return await Result<UserResponse>.FailAsync();
         }
 
-        var usermapped = _mapper.Map<UserResponse>(user);
+        var usermapped = user.ToResponse();
 
         return await Result<UserResponse>.SuccessAsync(usermapped);
     }
@@ -292,7 +295,7 @@ public class UserService : IUserService
         if (user == null)
             return await Result<UserViewProfileResponse>.FailAsync(_localizer["User Not Found"]);
 
-        UserViewProfileResponse usermapped = _mapper.Map<UserViewProfileResponse>(user);
+        UserViewProfileResponse usermapped = user.ToProfileResponse();
 
         return await Result<UserViewProfileResponse>.SuccessAsync(usermapped);
     }
@@ -657,7 +660,7 @@ public class UserService : IUserService
     public async Task<IResult> GetLoginHistory(string userId)
     {
         var userLoginHistroies = await _dbContext.UserLoginDeviceHistories.Where(x => x.UserId.ToString() == userId).OrderByDescending(y => y.DateTime).ToListAsync();
-        List<LoginDeviceInfoResponse> ucl = _mapper.Map<List<LoginDeviceInfoResponse>>(userLoginHistroies);
+        List<LoginDeviceInfoResponse> ucl = userLoginHistroies.Select(h => h.ToResponse()).ToList();
         return await Result<List<LoginDeviceInfoResponse>>.SuccessAsync(ucl);
     }
 
@@ -666,7 +669,7 @@ public class UserService : IUserService
         var tenantId = GetTenantId();
         var users = _userManager.Users.Where(x => x.IsActive && !x.IsDeleted && x.TenantId == tenantId);
 
-        return await Result<List<UserListResponse>>.SuccessAsync(_mapper.Map<List<UserListResponse>>(await users.ToListAsync()));
+        return await Result<List<UserListResponse>>.SuccessAsync((await users.ToListAsync()).Select(u => u.ToListResponse()).ToList());
     }
 
     public async Task<IResult> VerifyResetPasswordToken(VerifyResetPasswordTokenRequest request)
@@ -709,13 +712,14 @@ public class UserService : IUserService
 
         
 
+        usersQuery = usersQuery.OrderBy(x => x.FirstName).ThenBy(x => x.Id);
         if (!string.IsNullOrEmpty(request.SortColumn))
         {
             usersQuery = usersQuery.ApplySorting(request.SortColumn, request.SortOrder);
         }
 
         var paginatedResult = await usersQuery.ToPaginatedListAsync(request.PageNumber, request.PageSize);
-        var userList = _mapper.Map<PaginatedResult<UserListResponse>>(paginatedResult);
+        var userList = paginatedResult.Map(u => u.ToListResponse());
 
         return userList;
     }
@@ -725,13 +729,14 @@ public class UserService : IUserService
     var tenantId = GetTenantId();
 
     var usersQuery = _userManager.Users
-        .Where(x => !x.IsDeleted && x.TenantId == tenantId);
+        .Where(x => !x.IsDeleted && x.TenantId == tenantId)
+        .OrderBy(x => x.FirstName).ThenBy(x => x.Id);
 
     var paginatedResult = await usersQuery.ToPaginatedListAsync(
         gridArgument.PageNumber,
         gridArgument.PageSize);
 
-    var mappedResult = _mapper.Map<PaginatedResult<UserResponse>>(paginatedResult);
+    var mappedResult = paginatedResult.Map(u => u.ToResponse());
 
     return mappedResult;
 }
@@ -816,7 +821,7 @@ public class UserService : IUserService
             return await Result<PaginatedResult<RoleResponse>>.FailAsync("User not found");
         }
 
-        var result = _mapper.Map<List<Role>, List<RoleResponse>>(user.UserRoles.Select(x => x.Role).ToList());
+        var result = user.UserRoles.Select(x => x.Role.ToResponse()).ToList();
 
         if (!string.IsNullOrEmpty(request.SortColumn))
         {
@@ -840,7 +845,7 @@ public class UserService : IUserService
             if (existingPermission.Any())
                 _dbContext.UserPermissions.RemoveRange(existingPermission);
 
-            var userPermissions = _mapper.Map<List<UserPermissionRequest>, List<UserPermission>>(request.UserPermissionRequests);
+            var userPermissions = (request.UserPermissionRequests ?? []).Select(p => p.ToEntity()).ToList();
 
             await _dbContext.UserPermissions.AddRangeAsync(userPermissions);
             await _dbContext.SaveChangesAsync();
@@ -856,7 +861,8 @@ public class UserService : IUserService
         }
         catch (Exception ex)
         {
-            return await Result<string>.FailAsync(ex.Message);
+            _logger.LogError(ex, "UserService failed");
+            return await Result<string>.FailAsync("Something went wrong");
         }
     }
 
@@ -896,6 +902,7 @@ public class UserService : IUserService
 
     public async Task<Result<string>> DeleteMany(List<Guid> ids)
     {
+        ids ??= []; // nothing chosen deletes nothing
         var selectedUser = await _userManager.Users.Where(x => ids.Contains(x.Id)).ToListAsync();
 
         if (selectedUser.Count == 0)

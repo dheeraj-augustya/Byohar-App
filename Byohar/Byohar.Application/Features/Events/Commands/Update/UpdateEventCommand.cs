@@ -95,7 +95,7 @@ public class UpdateEventCommandHandler
                 ex,
                 "Error occurred while updating event");
 
-            return Result<Guid>.Fail(ex.Message);
+            return Result<Guid>.Fail("Something went wrong");
         }
     }
 }

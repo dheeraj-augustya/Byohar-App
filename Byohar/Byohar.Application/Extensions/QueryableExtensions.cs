@@ -14,7 +14,7 @@ namespace Byohar.Infrastructure.Extensions
         public static async Task<PaginatedResult<T>> ToPaginatedListAsync<T>(this IQueryable<T> source, int pageNumber, int pageSize) where T : class
         {
             if (source == null) throw new ApiException();
-            pageSize = pageSize == 0 ? int.MaxValue : pageSize;
+            pageSize = pageSize <= 0 ? int.MaxValue : pageSize; // 0 = everything
             int count = await source.CountAsync();
             pageNumber = pageNumber <= 0 ? 1 : pageNumber;
             List<T> items = await source.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToListAsync();
@@ -24,7 +24,7 @@ namespace Byohar.Infrastructure.Extensions
         public static PaginatedResult<T> ToPaginatedEnumerableList<T>(this IEnumerable<T> source, int pageNumber, int pageSize) where T : class
         {
             if (source == null) throw new ApiException();
-            pageSize = pageSize == 0 ? int.MaxValue : pageSize;
+            pageSize = pageSize <= 0 ? int.MaxValue : pageSize; // 0 = everything
             int count = source.Count();
             pageNumber = pageNumber <= 0 ? 1 : pageNumber;
             List<T> items = source.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList();
@@ -72,6 +72,7 @@ namespace Byohar.Infrastructure.Extensions
             }
         }
 
+        /// <summary>Rows with the same value are kept in id order, so none repeats or goes missing between pages.</summary>
         public static IQueryable<T> ApplySorting<T>(this IQueryable<T> query, string sortBy, string sortOrder)
         {
             ParameterExpression parameter = Expression.Parameter(typeof(T), "x");
@@ -104,6 +105,17 @@ namespace Byohar.Infrastructure.Extensions
                 query.Expression,
                 Expression.Quote(lambda)
             );
+
+            var id = typeof(T).GetProperty("Id");
+            if (id != null && id != property.Member)
+            {
+                methodCall = Expression.Call(
+                    typeof(Queryable),
+                    nameof(Queryable.ThenBy),
+                    new[] { typeof(T), id.PropertyType },
+                    methodCall,
+                    Expression.Quote(Expression.Lambda(Expression.Property(parameter, id), parameter)));
+            }
 
             return query.Provider.CreateQuery<T>(methodCall);
         }

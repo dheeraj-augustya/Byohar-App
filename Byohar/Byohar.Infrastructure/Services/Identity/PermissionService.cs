@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Microsoft.Extensions.Logging;
 using Byohar.Application.Interfaces.Identity;
 using Byohar.Application.Requests.Identity;
 using Byohar.Application.Responses.Identity;
@@ -12,15 +12,16 @@ namespace Byohar.Infrastructure.Services.Identity
 {
     public class PermissionService : IPermissionService
     {
-        private readonly IMapper _mapper;
         private readonly ApplicationDbContext _context;
         private readonly IHttpContextAccessor _httpContextAccessor;
 
+        private readonly ILogger<PermissionService> _logger;
+
         public PermissionService(
-        IMapper mapper,
+            ILogger<PermissionService> logger,
             ApplicationDbContext context, IHttpContextAccessor httpContextAccessor)
         {
-            _mapper = mapper;
+            _logger = logger;
             _context = context;
             _httpContextAccessor = httpContextAccessor;
         }
@@ -32,6 +33,7 @@ namespace Byohar.Infrastructure.Services.Identity
                 var query = _context.Permissions
                  .Where(p => !string.Equals(p.Description, SystemPreferencesPermissions.All) && !string.Equals(p.DisplayName, "Roles") && !string.Equals(p.Description, "Role Permissions") && p.TenantId == tenantId)
                  .GroupBy(x => x.Group)
+                 .OrderBy(g => g.Key)
                  .Select(g => new PermissionsResponse
                  {
                      Group = g.Key,
@@ -42,12 +44,12 @@ namespace Byohar.Infrastructure.Services.Identity
                      }).ToList()
                  });
                 var PermissionQuery = await query.ToPaginatedListAsync(request.PageNumber, request.PageSize);
-                var Permissions = _mapper.Map<PaginatedResult<PermissionsResponse>>(PermissionQuery);
-                return Result<PaginatedResult<PermissionsResponse>>.Success(Permissions);
+                return Result<PaginatedResult<PermissionsResponse>>.Success(PermissionQuery);
             }
             catch (Exception ex)
             {
-                return Result<PaginatedResult<PermissionsResponse>>.Fail(ex.Message);
+                _logger.LogError(ex, "PermissionService failed");
+                return Result<PaginatedResult<PermissionsResponse>>.Fail("Something went wrong");
             }
         }
 

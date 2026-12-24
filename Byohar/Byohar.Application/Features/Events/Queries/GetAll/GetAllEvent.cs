@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Byohar.Application.Mappings;
 using Byohar.Application.Interfaces.Persistance;
 using Byohar.Application.Requests;
 using Byohar.Application.Responses.Events;
@@ -35,16 +35,13 @@ public class GetAllEventQueryHandler
         Result<PaginatedResult<EventResponse>>>
 {
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IMapper _mapper;
     private readonly ILogger<GetAllEventQueryHandler> _logger;
 
     public GetAllEventQueryHandler(
         IUnitOfWork unitOfWork,
-        IMapper mapper,
         ILogger<GetAllEventQueryHandler> logger)
     {
         _unitOfWork = unitOfWork;
-        _mapper = mapper;
         _logger = logger;
     }
 
@@ -67,8 +64,7 @@ public class GetAllEventQueryHandler
                     request.PageNumber,
                     request.PageSize);
 
-            var result = _mapper.Map<
-                PaginatedResult<EventResponse>>(pagedData);
+            var result = pagedData.Map(e => e.ToResponse());
 
             _logger.LogInformation(
                 "Retrieved all events successfully.");
@@ -83,7 +79,7 @@ public class GetAllEventQueryHandler
                 "Error retrieving events");
 
             return Result<PaginatedResult<EventResponse>>
-                .Fail(ex.Message);
+                .Fail("Something went wrong");
         }
     }
 }

@@ -22,14 +22,10 @@ namespace Byohar.Infrastructure.Extensions
             services.AddTransient<IRolePermissionService, RolePermissionService>();
             services.AddTransient<ITokenService, IdentityService>();
             services.AddTransient<IRoleService, RoleService>();
+            services.AddTransient<IPermissionService, PermissionService>();
             services.AddTransient<IAccountService, AccountService>();
             services.AddTransient<IOwnerAuthService, OwnerAuthService>();
-            services.AddTransient<IUserService, UserService>();
             services.AddSingleton<IEmailSender, EmailSender>();
-
-
-
-            services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
 
             return services;
         }

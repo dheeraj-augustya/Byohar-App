@@ -38,6 +38,14 @@
             return new PaginatedResult<T>(true, data, null, count, page, pageSize);
         }
 
+        /// <summary>The same page, with each row turned into something else.</summary>
+        public PaginatedResult<TOut> Map<TOut>(Func<T, TOut> row)
+        {
+            var page = PaginatedResult<TOut>.Success(Data.Select(row).ToList(), TotalCount, CurrentPage, PageSize);
+            page.Messages = [];
+            return page;
+        }
+
         public IEnumerable<object> ToListAsync()
         {
             throw new NotImplementedException();

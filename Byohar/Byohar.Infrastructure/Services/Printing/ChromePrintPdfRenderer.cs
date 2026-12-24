@@ -288,7 +288,9 @@ public sealed partial class ChromePrintPdfRenderer(IConfiguration config, ILogge
                 Headless = true,
                 ExecutablePath = path,
                 // A second lock on the door: even a missed request can't find any address but the fonts'.
-                Args = [$"--host-resolver-rules=\"MAP * ~NOTFOUND{string.Concat(FontHosts.Select(h => $" , EXCLUDE {h}"))}\"", "--disable-extensions"],
+                Args = [$"--host-resolver-rules=\"MAP * ~NOTFOUND{string.Concat(FontHosts.Select(h => $" , EXCLUDE {h}"))}\"", "--disable-extensions",
+                    // A container has no user namespaces and little shared memory. There the container is the sandbox.
+                    .. config["Printing:InContainer"] == "true" ? new[] { "--no-sandbox", "--disable-dev-shm-usage" } : []],
             });
         }
         finally

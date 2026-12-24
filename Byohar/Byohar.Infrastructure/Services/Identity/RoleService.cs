@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+﻿using Microsoft.Extensions.Logging;
+using Byohar.Application.Mappings;
 using Byohar.Application.Interfaces.Identity;
 using Byohar.Application.Requests.Identity;
 using Byohar.Application.Responses.Identity;
@@ -24,19 +25,20 @@ namespace Byohar.Infrastructure.Services.Identity
         private readonly IStringLocalizer<RoleService> _localizer;
         private readonly IDistributedCache _cache;
         private readonly IHttpContextAccessor _httpContextAccessor;
-        private readonly IMapper _mapper;
         private readonly ApplicationDbContext _context;
 
+        private readonly ILogger<RoleService> _logger;
+
         public RoleService(
+            ILogger<RoleService> logger,
             RoleManager<Role> roleManager,
-            IMapper mapper,
             IStringLocalizer<RoleService> localizer,
             IDistributedCache cache,
             IHttpContextAccessor httpContextAccessor,
             ApplicationDbContext context)
         {
+            _logger = logger;
             _roleManager = roleManager;
-            _mapper = mapper;
             _localizer = localizer;
             _cache = cache;
             _httpContextAccessor = httpContextAccessor;
@@ -78,18 +80,19 @@ namespace Byohar.Infrastructure.Services.Identity
             {
                 var tenantId = GetTenantId();
                 RoleFilterSpecification spec = new RoleFilterSpecification(request.StringSearch);
-                var query = _roleManager.Roles.Where(x => x.TenantId == tenantId).Specify(spec);
+                IQueryable<Role> query = _roleManager.Roles.Where(x => x.TenantId == tenantId).Specify(spec).OrderBy(x => x.Name).ThenBy(x => x.Id);
                 if (!string.IsNullOrEmpty(request.SortColumn))
                 {
                     query = query.ApplySorting(request.SortColumn, request.SortOrder);
                 }
                 var roleQuery = await query.ToPaginatedListAsync(request.PageNumber, request.PageSize);
-                var roles = _mapper.Map<PaginatedResult<RoleResponse>>(roleQuery);
+                var roles = roleQuery.Map(r => r.ToResponse());
                 return Result<PaginatedResult<RoleResponse>>.Success(roles);
             }
             catch (Exception ex)
             {
-                return Result<PaginatedResult<RoleResponse>>.Fail(ex.Message);
+                _logger.LogError(ex, "RoleService failed");
+                return Result<PaginatedResult<RoleResponse>>.Fail("Something went wrong");
             }
         }
 
@@ -141,7 +144,7 @@ namespace Byohar.Infrastructure.Services.Identity
         {
             var tenantId = GetTenantId();
             var role = await _roleManager.Roles.SingleOrDefaultAsync(x => x.Id == id && x.TenantId == tenantId);
-            return await Result<RoleResponse>.SuccessAsync(_mapper.Map<RoleResponse>(role));
+            return await Result<RoleResponse>.SuccessAsync(role?.ToResponse());
         }
 
         public async Task<Result<string>> SaveAsync(RoleRequest request)
@@ -248,7 +251,8 @@ namespace Byohar.Infrastructure.Services.Identity
             }
             catch (Exception ex)
             {
-                return await Result<string>.FailAsync(ex.Message);
+                _logger.LogError(ex, "RoleService failed");
+                return await Result<string>.FailAsync("Something went wrong");
             }
         }
 
@@ -286,8 +290,9 @@ namespace Byohar.Infrastructure.Services.Identity
 
                     if (existingRole != null) return await Result<string>.FailAsync(_localizer["Similar Role already exists."]);
 
-                    var rolePermission = _mapper.Map<CreateUpdateRoleRequest, Role>(request);
-                    var response = await _roleManager.CreateAsync(rolePermission);
+                    var newRole = new Role();
+                    request.ApplyTo(newRole);
+                    var response = await _roleManager.CreateAsync(newRole);
 
                     if (response.Succeeded)
                     {
@@ -317,16 +322,17 @@ namespace Byohar.Infrastructure.Services.Identity
                         _context.RolePermissions.RemoveRange(existingPermission);
                     }
 
-                    var rolePermission = _mapper.Map(request, existingRole);
+                    request.ApplyTo(existingRole);
 
-                    await _roleManager.UpdateAsync(rolePermission);
+                    await _roleManager.UpdateAsync(existingRole);
 
                     return await Result<string>.SuccessAsync(string.Format(_localizer["Role {0} Updated."], existingRole.Name));
                 }
             }
             catch (Exception ex)
             {
-                return await Result<string>.FailAsync(ex.Message);
+                _logger.LogError(ex, "RoleService failed");
+                return await Result<string>.FailAsync("Something went wrong");
             }
         }
 
@@ -334,10 +340,11 @@ namespace Byohar.Infrastructure.Services.Identity
         {
             try
             {
+                ids ??= []; // nothing chosen deletes nothing
                 var tenantId = GetTenantId();
                 var existingRoles = await _roleManager.Roles
                                         .Include(x => x.RolePermissions)
-                                        .WhereIf(ids != null && ids.Count > 0, x => ids.Contains(x.Id) && x.TenantId == tenantId)
+                                        .Where(x => ids.Contains(x.Id) && x.TenantId == tenantId)
                                         .ToListAsync();
 
                 if (existingRoles == null || existingRoles.Count <= 0)
@@ -389,7 +396,8 @@ namespace Byohar.Infrastructure.Services.Identity
             }
             catch (Exception ex)
             {
-                return await Result<string>.FailAsync(ex.Message);
+                _logger.LogError(ex, "RoleService failed");
+                return await Result<string>.FailAsync("Something went wrong");
             }
 
         }

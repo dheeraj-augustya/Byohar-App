@@ -7,6 +7,7 @@ using Byohar.Persistance.Contexts;
 using Byohar.Shared.Constants.User;
 using Byohar.Shared.Wrapper;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -50,12 +51,17 @@ public class IdentityService : ITokenService
 
     public async Task<Result<TokenResponse>> LoginAsync(TokenRequest model)
     {
-        var user = _userManager.Users.Where(w => w.UserName == model.UserName ).FirstOrDefault();
+        var user = await _userManager.Users.FirstOrDefaultAsync(u => u.UserName == model.UserName);
         var retMsg = "";
 
         if (user == null)
         {
             retMsg = _localizer[MessageConstants.UsernameOrPasswordIncorrect];
+        }
+        else if (await _userManager.IsLockedOutAsync(user))
+        {
+            // Before the password check: otherwise the answer tells a guesser which password is right.
+            retMsg = _localizer[MessageConstants.AccountBlocked];
         }
         else
         {
@@ -69,10 +75,6 @@ public class IdentityService : ITokenService
             {
                 await _userManager.AccessFailedAsync(user);
                 retMsg = _localizer[MessageConstants.UsernameOrPasswordIncorrect];
-            }
-            else if (await _userManager.GetLockoutEndDateAsync(user) >= DateTime.UtcNow)
-            {
-                retMsg = _localizer[MessageConstants.AccountBlocked];
             }
         }
 

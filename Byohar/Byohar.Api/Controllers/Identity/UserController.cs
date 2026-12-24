@@ -8,7 +8,6 @@ using Byohar.Shared.Wrapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
-using System.Drawing;
 using static Byohar.Shared.Permission.Permissions;
 
 namespace Byohar.Api.Controllers.Identity
@@ -110,17 +109,8 @@ namespace Byohar.Api.Controllers.Identity
             {
                 return Ok(await Result<int>.SuccessAsync(_base64String));
             }
-            using (Image _image = Image.FromFile(_imagePath))
-            {
-                using (MemoryStream _mStream = new MemoryStream())
-                {
-                    _image.Save(_mStream, _image.RawFormat);
-                    byte[] _imageBytes = _mStream.ToArray();
-                    _base64String = Convert.ToBase64String(_imageBytes);
-
-                    _base64String = "data:image/jpg;base64," + _base64String;
-                }
-            }
+            if (!System.IO.File.Exists(_imagePath)) return NotFound();
+            _base64String = "data:image/jpg;base64," + Convert.ToBase64String(await System.IO.File.ReadAllBytesAsync(_imagePath));
 
             return Ok(await Result<int>.SuccessAsync(_base64String));
         }
@@ -308,14 +298,6 @@ namespace Byohar.Api.Controllers.Identity
         public async Task<IActionResult> Delete(List<Guid> ids)
         {
             var response = await _userService.DeleteMany(ids);
-            return Ok(response);
-        }
-
-        [MultiplePermissionAuthorize(Users.Delete, Users.All)]
-        [HttpGet(ApiConstants.DeleteAll)]
-        public async Task<IActionResult> DeleteAllUsers()
-        {
-            var response = await _userService.DeleteMany(null);
             return Ok(response);
         }
 

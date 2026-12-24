@@ -4,7 +4,7 @@ namespace Byohar.Application.Responses.Identity
 {
     public class LoginDeviceInfoResponse
     {
-        public int Id { get; set; }
+        public Guid Id { get; set; }
         public Guid UserId { get; set; }
         public string DeviceName { get; set; }
         public string DeviceType { get; set; }

@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Byohar.Application.Mappings;
 using Byohar.Application.Interfaces.Persistance;
 using Byohar.Application.Requests;
 using Byohar.Application.Responses.Guests;
@@ -8,6 +8,7 @@ using Byohar.Infrastructure.Extensions;
 using Byohar.Shared.Wrapper;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -26,12 +27,12 @@ namespace Byohar.Application.Features.Guests.Queries
         : IRequestHandler<GetAllGuestQuery, Result<PaginatedResult<GuestResponse>>>
     {
         private readonly IUnitOfWork _unitOfWork;
-        private readonly IMapper _mapper;
+        private readonly ILogger<GetAllGuestQueryHandler> _logger;
 
-        public GetAllGuestQueryHandler(IUnitOfWork unitOfWork, IMapper mapper)
+        public GetAllGuestQueryHandler(IUnitOfWork unitOfWork, ILogger<GetAllGuestQueryHandler> logger)
         {
             _unitOfWork = unitOfWork;
-            _mapper = mapper;
+            _logger = logger;
         }
 
         public async Task<Result<PaginatedResult<GuestResponse>>> Handle(
@@ -55,13 +56,14 @@ namespace Byohar.Application.Features.Guests.Queries
                     request.PageNumber,
                     request.PageSize);
 
-                var result = _mapper.Map<PaginatedResult<GuestResponse>>(pagedData);
+                var result = pagedData.Map(g => g.ToResponse());
 
                 return Result<PaginatedResult<GuestResponse>>.Success(result);
             }
             catch (Exception ex)
             {
-                return Result<PaginatedResult<GuestResponse>>.Fail(ex.Message);
+                _logger.LogError(ex, "Error retrieving guests");
+                return Result<PaginatedResult<GuestResponse>>.Fail("Something went wrong");
             }
         }
     }

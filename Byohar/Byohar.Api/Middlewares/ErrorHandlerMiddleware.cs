@@ -1,81 +1,40 @@
-﻿using Byohar.Api.Exceptions;
-using FluentValidation;
-using FluentValidation.Results;
 using System.Text.Json;
+using Byohar.Shared.Wrapper;
 
 namespace Byohar.Api.Middlewares;
 
-public class ErrorHandlerMiddleware
+/// <summary>
+/// The last stop for errors nobody handled: writes them to the log and answers in the same shape as every
+/// other endpoint ({ succeeded, messages }). Details never leave the server.
+/// </summary>
+public class ErrorHandlerMiddleware(RequestDelegate next, ILogger<ErrorHandlerMiddleware> log)
 {
-    public ErrorHandlerMiddleware(RequestDelegate next)
-    {
-        _next = next;
-    }
-
-    private readonly RequestDelegate _next;
-
-    public async Task InvokeAsync(HttpContext httpContext)
+    public async Task InvokeAsync(HttpContext context)
     {
         try
         {
-            await _next(httpContext);
+            await next(context);
         }
-        catch (Exception ex)
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
         {
-            await HandleExceptionAsync(httpContext, ex);
+            // The caller left (closed the app, lost signal): nobody to answer, nothing went wrong.
+        }
+        catch (BadHttpRequestException ex) when (!context.Response.HasStarted)
+        {
+            log.LogWarning(ex, "Unreadable request to {Path}", context.Request.Path);
+            await AnswerAsync(context, ex.StatusCode, "The request could not be read.");
+        }
+        catch (Exception ex) when (!context.Response.HasStarted)
+        {
+            log.LogError(ex, "{Method} {Path} failed", context.Request.Method, context.Request.Path);
+            await AnswerAsync(context, StatusCodes.Status500InternalServerError, "Something went wrong");
         }
     }
 
-    private static async Task HandleExceptionAsync(HttpContext httpContext, Exception exception)
+    private static Task AnswerAsync(HttpContext context, int status, string message)
     {
-        var statusCode = GetStatusCode(exception);
-
-        var response = new
-        {
-            Title = GetTitle(exception),
-            Status = statusCode,
-            Detail = exception.Message,
-            Errors = GetErrors(exception)
-        };
-
-        httpContext.Response.ContentType = "application/json";
-
-        httpContext.Response.StatusCode = statusCode;
-
-        await httpContext.Response.WriteAsync(JsonSerializer.Serialize(response));
-    }
-
-    private static int GetStatusCode(Exception exception) =>
-        exception switch
-        {
-            BadRequestException => StatusCodes.Status400BadRequest,
-            NotFoundException => StatusCodes.Status404NotFound,
-            ValidationException => StatusCodes.Status422UnprocessableEntity,
-            BadHttpRequestException => StatusCodes.Status413RequestEntityTooLarge,
-            _ => StatusCodes.Status500InternalServerError
-        };
-
-    private static string GetTitle(Exception exception) =>
-        exception switch
-        {
-            ApplicationException applicationException => applicationException.Message,
-            ValidationException => "Validation Exception",
-            _ => "Server Error"
-        };
-
-    private static IEnumerable<ValidationFailure> GetErrors(Exception exception)
-    {
-        IEnumerable<ValidationFailure> errors;
-
-        if (exception is ValidationException validationException)
-        {
-            errors = validationException.Errors;
-        }
-        else
-        {
-            errors = new List<ValidationFailure>() { new ValidationFailure { ErrorMessage = "Internal Server Error" } };
-        }
-
-        return errors;
+        context.Response.Clear();
+        context.Response.StatusCode = status;
+        return context.Response.WriteAsJsonAsync(Result.Fail(message), JsonSerializerOptions.Web);
     }
 }

@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Byohar.Application.Mappings;
 using Byohar.Application.Interfaces.Identity;
 using Byohar.Application.Interfaces.User;
 using Byohar.Application.Requests.Identity;
@@ -19,18 +19,15 @@ namespace Byohar.Infrastructure.Services.Identity
     public class RolePermissionService : IRolePermissionService
     {
         private readonly IStringLocalizer<RolePermissionService> _localizer;
-        private readonly IMapper _mapper;
         private readonly IDistributedCache _cache;
         private readonly ApplicationDbContext _dbContext;
 
         public RolePermissionService(
             IStringLocalizer<RolePermissionService> localizer,
-            IMapper mapper,
             IDistributedCache cache,
             ApplicationDbContext db)
         {
             _localizer = localizer;
-            _mapper = mapper;
             _cache = cache;
             _dbContext = db;
         }
@@ -38,7 +35,7 @@ namespace Byohar.Infrastructure.Services.Identity
         public async Task<Result<List<RolePermissionResponse>>> GetAllAsync()
         {
             var rolePermissions = await _dbContext.RolePermissions.ToListAsync();
-            return await Result<List<RolePermissionResponse>>.SuccessAsync(_mapper.Map<List<RolePermissionResponse>>(rolePermissions));
+            return await Result<List<RolePermissionResponse>>.SuccessAsync(rolePermissions.Select(p => p.ToResponse()).ToList());
         }
 
         public async Task<int> GetCountAsync()
@@ -49,7 +46,7 @@ namespace Byohar.Infrastructure.Services.Identity
         public async Task<Result<RolePermissionResponse>> GetByIdAsync(int id)
         {
             var rolePermission = await _dbContext.RolePermissions.SingleOrDefaultAsync(x => x.Id == id);
-            return await Result<RolePermissionResponse>.SuccessAsync(_mapper.Map<RolePermissionResponse>(rolePermission));
+            return await Result<RolePermissionResponse>.SuccessAsync(rolePermission?.ToResponse());
         }
 
         public async Task<Result<List<RolePermissionResponse>>> GetAllByRoleIdAsync(Guid roleId)
@@ -70,8 +67,7 @@ namespace Byohar.Infrastructure.Services.Identity
                 })
                 .ToListAsync();
 
-            var RolePermissionsResponse = _mapper.Map<List<RolePermissionResponse>>(RolePermissions);
-            return await Result<List<RolePermissionResponse>>.SuccessAsync(RolePermissionsResponse);
+            return await Result<List<RolePermissionResponse>>.SuccessAsync(RolePermissions);
         }
 
         public async Task<Result<string>> SaveAsync(RolePermissionRequest request)
@@ -109,7 +105,7 @@ namespace Byohar.Infrastructure.Services.Identity
                     return await Result<string>.FailAsync(_localizer["Similar Role Claim already exists."]);
                 }
 
-                var rolePermission = _mapper.Map<RolePermission>(request);
+                var rolePermission = request.ToEntity();
                 await _dbContext.RolePermissions.AddAsync(rolePermission);
                 await _dbContext.SaveChangesAsync();
 
@@ -210,8 +206,7 @@ namespace Byohar.Infrastructure.Services.Identity
             {
                 RolePermissions.AddRange(UserPermissions);
             }
-            var RolePermissionsResponse = _mapper.Map<List<RolePermissionResponse>>(RolePermissions);
-            return await Result<List<RolePermissionResponse>>.SuccessAsync(RolePermissionsResponse);
+            return await Result<List<RolePermissionResponse>>.SuccessAsync(RolePermissions);
         }
 
         public async Task<Result<List<UserPermissionResponse>>> GetPermissions(string id)

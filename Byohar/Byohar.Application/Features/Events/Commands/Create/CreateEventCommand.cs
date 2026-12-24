@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Byohar.Application.Mappings;
 using Byohar.Application.Interfaces.Persistance;
 using Byohar.Application.Requests.Events;
 using Byohar.Domain.Entities.Events;
@@ -20,7 +20,6 @@ public class CreateEventCommandHandler
     : IRequestHandler<CreateEventCommand, Result<Guid>>
 {
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IMapper _mapper;
     private readonly ILogger<CreateEventCommandHandler> _logger;
 
     private readonly Byohar.Application.Interfaces.Billing.ISubscriptionGuard _guard;
@@ -28,7 +27,6 @@ public class CreateEventCommandHandler
 
     public CreateEventCommandHandler(
         IUnitOfWork unitOfWork,
-        IMapper mapper,
         ILogger<CreateEventCommandHandler> logger,
         Byohar.Application.Interfaces.Billing.ISubscriptionGuard guard,
         Byohar.Application.Interfaces.User.ITenantContext tenant)
@@ -36,7 +34,6 @@ public class CreateEventCommandHandler
         _guard = guard;
         _tenant = tenant;
         _unitOfWork = unitOfWork;
-        _mapper = mapper;
         _logger = logger;
     }
 
@@ -70,7 +67,7 @@ public class CreateEventCommandHandler
                     $"Event '{request.Title}' already exists.");
             }
 
-            var entity = _mapper.Map<Event>(request);
+            var entity = request.ToEntity();
 
             entity.Date = request.Date.Date;
             request.ApplyHindi(entity);
@@ -92,7 +89,7 @@ public class CreateEventCommandHandler
                 ex,
                 "Error occurred while creating event");
 
-            return Result<Guid>.Fail(ex.Message);
+            return Result<Guid>.Fail("Something went wrong");
         }
     }
 }

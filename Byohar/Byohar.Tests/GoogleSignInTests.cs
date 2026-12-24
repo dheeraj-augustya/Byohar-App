@@ -269,6 +269,20 @@ public class GoogleSignInTests(GoogleDb fixture) : IClassFixture<GoogleDb>
     }
 
     [Fact]
+    public async Task A_locked_account_does_not_tell_which_password_is_right()
+    {
+        var mail = Mail();
+        await Register(mail);
+        Task<Result<Byohar.Application.Responses.Identity.TokenResponse>> Login(string password) =>
+            Run(s => s.GetRequiredService<ITokenService>().LoginAsync(new TokenRequest { UserName = mail, Password = password }));
+        for (var i = 0; i < 5; i++) await Login("Wrong@123");
+        var (wrong, right) = (await Login("Wrong@123"), await Login("Test@12345"));
+        Assert.False(wrong.Succeeded);
+        Assert.False(right.Succeeded);
+        Assert.Equal(wrong.Messages, right.Messages);
+    }
+
+    [Fact]
     public async Task Closed_accounts_and_admins_stay_out()
     {
         var (id, mail) = (Id(), Mail());

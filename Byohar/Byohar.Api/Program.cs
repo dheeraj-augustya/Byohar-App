@@ -14,9 +14,12 @@ using Microsoft.EntityFrameworkCore;
 using Byohar.Api.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 
 // Keep existing request contracts while adopting nullable annotations.
-builder.Services.AddControllers(options => options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
+builder.Services.AddControllers(options => options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true)
+    // Controllers count as services, so in Development the API won't start if one needs a service nobody registered.
+    .AddControllersAsServices();
 
 // Layers
 builder.Services.AddApplicationLayer();
@@ -187,6 +190,20 @@ var app = builder.Build();
 
 // First, so everything after it sees the real caller's address and https.
 app.UseForwardedHeaders(PublicHosting.ForwardedHeaders(app.Configuration));
+app.UseMiddleware<Byohar.Api.Middlewares.ErrorHandlerMiddleware>();
+app.Use((context, next) =>
+{
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    return next(context);
+});
+
+// Containers start with an empty database, so they turn this on. With several API instances, run
+// "dotnet ef database update" once before the release instead.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+}
 
 if (app.Environment.IsDevelopment())
 {
@@ -222,7 +239,11 @@ await Byohar.Api.Services.Invitations.StarterWords.LoadAsync(app.Services, app.L
 await Byohar.Api.Services.Symbols.StarterSymbolSeeder.SeedAsync(app.Services, app.Logger);
 await Byohar.Api.Services.Invitations.StarterDesignSeeder.SeedAsync(app.Services, app.Logger);
 
-if (!app.Environment.IsDevelopment()) app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
 app.UseCors("AllowFlutterWeb");
 app.UseAuthentication();
 app.UseMiddleware<Byohar.Api.Middlewares.TenantIdMiddleware>();
@@ -230,5 +251,6 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
+app.MapHealth();
 
 app.Run();

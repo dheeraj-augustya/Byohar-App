@@ -105,13 +105,5 @@ namespace Byohar.Api.Controllers.Identity
             return Ok(response);
         }
 
-        [MultiplePermissionAuthorize(RolePermissions.Delete, RolePermissions.All)]
-        [HttpGet(ApiConstants.DeleteAll)]
-        public async Task<IActionResult> DeleteAllRoles()
-        {
-            var response = await _roleService.DeleteMany(null);
-            return Ok(response);
-        }
-
     }
 }

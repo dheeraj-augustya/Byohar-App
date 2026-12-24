@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Byohar.Application.Mappings;
 using Byohar.Application.Interfaces.Persistance;
 using Byohar.Application.Responses;
 using Byohar.Domain.Entities.Identity;
@@ -17,13 +17,11 @@ public class GetByIdQuery: IRequest<Result<UserResponse>>
 public class GetByIdQueryHandler : IRequestHandler<GetByIdQuery, Result<UserResponse>>
 {
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IMapper _mapper;
     private readonly ILogger<GetByIdQueryHandler> _logger;
 
-    public GetByIdQueryHandler(IUnitOfWork unitOfWork, IMapper mapper, ILogger<GetByIdQueryHandler> logger)
+    public GetByIdQueryHandler(IUnitOfWork unitOfWork, ILogger<GetByIdQueryHandler> logger)
     {
         _unitOfWork = unitOfWork;
-        _mapper = mapper;
         _logger = logger;
     }
 
@@ -40,7 +38,7 @@ public class GetByIdQueryHandler : IRequestHandler<GetByIdQuery, Result<UserResp
             }
        
 
-            var applicationUser = _mapper.Map<UserResponse>(user);
+            var applicationUser = user.ToResponse();
 
             _logger.LogInformation("GetByIdQueryHandler: User retrieved successfully with Id: {UserId}", request.Id);
             return Result<UserResponse>.Success(applicationUser);
@@ -48,7 +46,7 @@ public class GetByIdQueryHandler : IRequestHandler<GetByIdQuery, Result<UserResp
         catch (Exception ex)
         {
             _logger.LogError(ex, "GetByIdQueryHandler: Error retrieving user with Id: {UserId}", request.Id);
-            return Result<UserResponse>.Fail(ex.Message);
+            return Result<UserResponse>.Fail("Something went wrong");
         }
     }
 }

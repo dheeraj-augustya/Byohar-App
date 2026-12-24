@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Byohar.Application.Mappings;
 using Byohar.Application.Interfaces.Persistance;
 using Byohar.Application.Requests.Addresses;
 using Byohar.Application.Requests.Guests;
@@ -20,7 +20,6 @@ public class CreateGuestCommandHandler
     : IRequestHandler<CreateGuestCommand, Result<Guid>>
 {
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IMapper _mapper;
     private readonly ILogger<CreateGuestCommandHandler> _logger;
 
     private readonly Byohar.Application.Interfaces.Billing.ISubscriptionGuard _guard;
@@ -28,7 +27,6 @@ public class CreateGuestCommandHandler
 
     public CreateGuestCommandHandler(
         IUnitOfWork unitOfWork,
-        IMapper mapper,
         ILogger<CreateGuestCommandHandler> logger,
         Byohar.Application.Interfaces.Billing.ISubscriptionGuard guard,
         Byohar.Application.Interfaces.User.ITenantContext tenant)
@@ -36,7 +34,6 @@ public class CreateGuestCommandHandler
         _guard = guard;
         _tenant = tenant;
         _unitOfWork = unitOfWork;
-        _mapper = mapper;
         _logger = logger;
     }
 
@@ -81,7 +78,7 @@ public class CreateGuestCommandHandler
             }
             else if (HasAddress(request.Address))
             {
-                var address = _mapper.Map<Address>(request.Address);
+                var address = request.Address.ToEntity();
 
                 address.Id = Guid.NewGuid();
 
@@ -90,7 +87,7 @@ public class CreateGuestCommandHandler
                 addressId = address.Id;
             }
 
-            var guest = _mapper.Map<Guest>(request);
+            var guest = request.ToEntity();
 
             guest.Id = Guid.NewGuid();
             guest.AddressId = addressId;
@@ -119,7 +116,7 @@ public class CreateGuestCommandHandler
                 ex,
                 "Error occurred while creating guest");
 
-            return Result<Guid>.Fail(ex.Message);
+            return Result<Guid>.Fail("Something went wrong");
         }
     }
 

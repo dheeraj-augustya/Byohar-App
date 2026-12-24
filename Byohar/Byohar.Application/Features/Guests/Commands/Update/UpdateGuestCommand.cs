@@ -137,7 +137,7 @@ public class UpdateGuestCommandHandler
                 ex,
                 "Error occurred while updating guest");
 
-            return Result<Guid>.Fail(ex.Message);
+            return Result<Guid>.Fail("Something went wrong");
         }
     }
 

@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Byohar.Application.Mappings;
 using Byohar.Application.Interfaces.Persistance;
 using Byohar.Application.Requests.Users;
 using Byohar.Application.Responses;
@@ -21,13 +21,11 @@ namespace Byohar.Application.Features.Users.Query.GetAll
         : IRequestHandler<GetAllUserQuery, Result<PaginatedResult<UserResponse>>>
     {
         private readonly IUnitOfWork _unitOfWork;
-        private readonly IMapper _mapper;
         private readonly ILogger<GetAllUserQueryHandler> _logger;
 
-        public GetAllUserQueryHandler(IUnitOfWork unitOfWork, IMapper mapper, ILogger<GetAllUserQueryHandler> logger)
+        public GetAllUserQueryHandler(IUnitOfWork unitOfWork, ILogger<GetAllUserQueryHandler> logger)
         {
             _unitOfWork = unitOfWork;
-            _mapper = mapper;
             _logger = logger;
         }
 
@@ -59,6 +57,7 @@ namespace Byohar.Application.Features.Users.Query.GetAll
                     );
                 }
 
+                query = query.OrderBy(u => u.FirstName).ThenBy(u => u.Id);
                 // ↕ Sorting (already working)
                 if (!string.IsNullOrEmpty(request.SortColumn))
                 {
@@ -74,7 +73,7 @@ namespace Byohar.Application.Features.Users.Query.GetAll
                     request.PageSize
                 );
 
-                var result = _mapper.Map<PaginatedResult<UserResponse>>(pagedUsers);
+                var result = pagedUsers.Map(u => u.ToResponse());
 
                _logger.LogInformation("Fetched {Count} users for page {PageNumber} with page size {PageSize}.",
                     result.Data.Count, request.PageNumber, request.PageSize);
@@ -83,7 +82,7 @@ namespace Byohar.Application.Features.Users.Query.GetAll
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error fetching users: {Message}", ex.Message);
-                return Result<PaginatedResult<UserResponse>>.Fail(ex.Message);
+                return Result<PaginatedResult<UserResponse>>.Fail("Something went wrong");
             }
         }
     }
