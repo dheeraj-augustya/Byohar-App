@@ -1,0 +1,12 @@
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=db90261.databaseasp.net;",
+    "Database=db90261;" "User",
+    "Id=db90261;" "Password=N_h5@9Fw3r-G;",
+    "Encrypt=False;" "MultipleActiveResultSets=True;"
+  },
+  "Razorpay": {
+    "KeyId": "rzp_test_UFcnDfltKf5Xnw",
+    "KeySecret": "QdEn35BkSttJYUGH6R5JQ3QR"
+  }
+}

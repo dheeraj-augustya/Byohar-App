@@ -13,6 +13,9 @@ namespace Byohar.Application.Responses.Identity
         public string RefreshToken { get; set; }
         public string UserImageURL { get; set; }
         public DateTime RefreshTokenExpiryTime { get; set; }
+
+        /// <summary>True when the session ended because the account was signed in on another device.</summary>
+        public bool SessionReplaced { get; set; }
         public int loginDeviceId { get; set; }
         public string calcUserId { get; set; }
         public bool IsEnableTwoFactorAuthentication { get; set; }

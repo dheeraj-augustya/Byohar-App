@@ -443,4 +443,6 @@ obj/
 # The app's own Backup feature: the "Backup*/" rule above must not hide its source code
 !Byohar/Byohar.Api/Controllers/Backup/
 !Byohar/Byohar.Api/Services/Backup/
+
 !Byohar/Byohar.Domain/Entities/Backup/
+appsettings.Production.json

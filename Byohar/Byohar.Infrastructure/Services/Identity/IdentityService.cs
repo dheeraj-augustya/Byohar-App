@@ -24,6 +24,10 @@ namespace Byohar.Infrastructure.Services.Identity;
 
 public class IdentityService : ITokenService
 {
+    /// <summary>Token claim naming the session it belongs to (<see cref="ApplicationUser.ActiveSessionId"/>).</summary>
+    public const string SessionClaim = "session";
+    public const string SessionReplacedMessage = "You were signed out because this account was signed in on another device.";
+
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IRolePermissionService _rolePermissionService;
     private readonly AppConfiguration _appConfig;
@@ -96,20 +100,27 @@ public class IdentityService : ITokenService
 
     private async Task<Result<TokenResponse>> OpenSessionAsync(ApplicationUser user, UserDeviceInfo? device)
     {
-        user.RefreshToken = GenerateRefreshToken();
-        user.RefreshTokenExpiryTime = DateTime.UtcNow.Add(RefreshTokenLifetime);
-        await _userManager.ResetAccessFailedCountAsync(user);
-        await _userManager.UpdateAsync(user);
+        // Written in one statement, not through UserManager: two sign-ins at the same moment (a double tap)
+        // would clash on the concurrency stamp, and one of them would get an error or a session that isn't saved.
+        var refreshToken = GenerateRefreshToken();
+        var expires = DateTime.UtcNow.Add(RefreshTokenLifetime);
+        var session = Guid.NewGuid();
+        await _dbContext.Users.IgnoreQueryFilters().Where(u => u.Id == user.Id).ExecuteUpdateAsync(s => s
+            .SetProperty(u => u.RefreshToken, refreshToken)
+            .SetProperty(u => u.RefreshTokenExpiryTime, expires)
+            .SetProperty(u => u.ActiveSessionId, session)
+            .SetProperty(u => u.AccessFailedCount, 0)
+            .SetProperty(u => u.ConcurrencyStamp, Guid.NewGuid().ToString()));
 
         if (device != null) await SaveClientInfoAsync(user.Id, device);
 
-        var token = await GenerateJwtAsync(user);
+        var token = await GenerateJwtAsync(user, session);
         var userPermissions = await _rolePermissionService.GetPermissions(user.Id.ToString());
 
         var response = new TokenResponse
         {
             Token = token,
-            RefreshToken = user.RefreshToken,
+            RefreshToken = refreshToken,
             Id = user.Id.ToString(),
             UserImageURL = user.ProfilePictureDataUrl,
             Permissions = userPermissions.Data,
@@ -165,22 +176,57 @@ public class IdentityService : ITokenService
         if (user == null)
             return await Result<TokenResponse>.FailAsync(_localizer[MessageConstants.UserNotFound]);
 
+        var session = SessionOf(userPrincipal);
+        if (!user.IsDeleted && user.IsActive && IsReplaced(session, user.ActiveSessionId)) return Replaced();
+
         if (user.IsDeleted || !user.IsActive || user.RefreshToken != model.RefreshToken || user.RefreshTokenExpiryTime <= DateTime.UtcNow)
             return await Result<TokenResponse>.FailAsync(_localizer[MessageConstants.InvalidClientToken]);
 
-        var token = GenerateEncryptedToken(GetSigningCredentials(), await GetClaimsAsync(user));
-        user.RefreshToken = GenerateRefreshToken();
+        // Sign-ins from before sessions existed get theirs now.
+        var active = session ?? Guid.NewGuid();
+        var refreshToken = GenerateRefreshToken();
         // Sliding window: an owner who opens the app at least once a month stays signed in.
-        user.RefreshTokenExpiryTime = DateTime.UtcNow.Add(RefreshTokenLifetime);
-        await _userManager.UpdateAsync(user);
+        var expires = DateTime.UtcNow.Add(RefreshTokenLifetime);
+        // Only while this session is still the current one: another device may be signing in right now.
+        var renewed = await _dbContext.Users.IgnoreQueryFilters()
+            .Where(u => u.Id == user.Id && u.RefreshToken == model.RefreshToken)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.RefreshToken, refreshToken)
+                .SetProperty(u => u.RefreshTokenExpiryTime, expires)
+                .SetProperty(u => u.ActiveSessionId, active)
+                .SetProperty(u => u.ConcurrencyStamp, Guid.NewGuid().ToString()));
+        if (renewed == 0)
+            return IsReplaced(session, await ActiveSessionAsync(_dbContext, user.Id))
+                ? Replaced()
+                : await Result<TokenResponse>.FailAsync(_localizer[MessageConstants.InvalidClientToken]);
 
-        var response = new TokenResponse { Token = token, RefreshToken = user.RefreshToken, RefreshTokenExpiryTime = user.RefreshTokenExpiryTime };
+        var token = await GenerateJwtAsync(user, active);
+        var response = new TokenResponse { Token = token, RefreshToken = refreshToken, RefreshTokenExpiryTime = expires };
         return await Result<TokenResponse>.SuccessAsync(response);
     }
 
-    private async Task<string> GenerateJwtAsync(ApplicationUser user)
+    /// <summary>The session a token belongs to; null for tokens made before sessions existed.</summary>
+    public static Guid? SessionOf(ClaimsPrincipal principal) =>
+        Guid.TryParse(principal.FindFirstValue(SessionClaim), out var id) ? id : null;
+
+    /// <summary>Whether a later sign-in took over. Nobody is signed out until their account's next sign-in.</summary>
+    public static bool IsReplaced(Guid? session, Guid? active) => active != null && active != session;
+
+    public static Task<Guid?> ActiveSessionAsync(ApplicationDbContext db, Guid userId, CancellationToken ct = default) =>
+        db.Users.IgnoreQueryFilters().Where(u => u.Id == userId).Select(u => u.ActiveSessionId).FirstOrDefaultAsync(ct);
+
+    /// <summary>The answer for a device that was signed out by another one. The apps look at SessionReplaced.</summary>
+    public static Result<TokenResponse> Replaced() => new()
     {
-        return GenerateEncryptedToken(GetSigningCredentials(), await GetClaimsAsync(user));
+        Succeeded = false,
+        Messages = [SessionReplacedMessage],
+        Data = new TokenResponse { SessionReplaced = true },
+    };
+
+    private async Task<string> GenerateJwtAsync(ApplicationUser user, Guid session)
+    {
+        var claims = (await GetClaimsAsync(user)).Append(new Claim(SessionClaim, session.ToString()));
+        return GenerateEncryptedToken(GetSigningCredentials(), claims);
     }
 
     private async Task<IEnumerable<Claim>> GetClaimsAsync(ApplicationUser user)
@@ -325,16 +371,7 @@ public class IdentityService : ITokenService
                 return await Result<TokenResponse>.FailAsync(retMsg);
             }
 
-            user.RefreshToken = GenerateRefreshToken();
-            user.RefreshTokenExpiryTime = DateTime.UtcNow.Add(RefreshTokenLifetime);
-            await _userManager.ResetAccessFailedCountAsync(user);
-            await _userManager.UpdateAsync(user);
-
-            var newLoginInfo = await SaveClientInfoAsync(user.Id, deviceInfo);
-
-            var token = await GenerateJwtAsync(user);
-            var response = new TokenResponse { Token = token, RefreshToken = user.RefreshToken };
-            return await Result<TokenResponse>.SuccessAsync(response);
+            return await OpenSessionAsync(user, deviceInfo);
         }
 
         return await Result<TokenResponse>.FailAsync(_localizer[MessageConstants.ActiveDirectoryServiceNotFound]);

@@ -281,7 +281,12 @@ public class SearchInvitersQueryHandler : IRequestHandler<SearchInvitersQuery, R
 public class JoinWeddingCommand : IRequest<Result<JoinWeddingResponse>>
 {
     public string Code { get; set; } = string.Empty;
+
+    /// <summary>The guest who invited them; not used with <see cref="InvitedByFamily"/>.</summary>
     public Guid InviterId { get; set; }
+
+    /// <summary>"Invited by the family": the couple's family invited them directly, not another guest.</summary>
+    public bool InvitedByFamily { get; set; }
     public string FirstName { get; set; } = string.Empty;
     public string? LastName { get; set; }
     public string? MobileNumber { get; set; }
@@ -320,20 +325,22 @@ public class JoinWeddingCommandHandler : IRequestHandler<JoinWeddingCommand, Res
         if (first.Length > 100 || last.Length > 100) errors.Add("Name is too long.");
         if (request.TotalMembers is < 1 or > 50) errors.Add("Family members must be between 1 and 50.");
         if (mobile != null && !Mobile.IsMatch(mobile)) errors.Add("Enter a valid mobile number.");
-        if (request.InviterId == Guid.Empty) errors.Add("Please choose who invited you.");
+        if (!request.InvitedByFamily && request.InviterId == Guid.Empty) errors.Add("Please choose who invited you.");
         if (errors.Count > 0) return Result<JoinWeddingResponse>.Fail(errors);
 
         var guests = _uow.Repository<Guest>();
         await using var capacity = await _uow.LockWeddingAsync(wedding.Id, ct);
-        var inviter = await guests.Entities()
+        var inviter = request.InvitedByFamily ? null : await guests.Entities()
             .FirstOrDefaultAsync(g => g.Id == request.InviterId && g.IsActive, ct);
-        if (inviter == null)
+        if (inviter == null && !request.InvitedByFamily)
             return Result<JoinWeddingResponse>.Fail("Please choose who invited you from the list.");
 
         // Scanning twice (or a family member scanning again) returns the same card.
-        var existing = await guests.Entities()
-            .FirstOrDefaultAsync(g => g.InvitedByGuestId == inviter.Id
-                                      && g.FirstName == first && g.LastName == last, ct);
+        var sameName = guests.Entities().Where(g => g.FirstName == first && g.LastName == last);
+        var existing = inviter != null
+            ? await sameName.FirstOrDefaultAsync(g => g.InvitedByGuestId == inviter.Id, ct)
+            : (await sameName.Where(g => g.InvitedByGuestId == null && g.IsActive).ToListAsync(ct))
+                .FirstOrDefault(g => IsSameDirectGuest(g, mobile));
         if (existing != null)
         {
             existing.CardCode ??= ShortCode.New(12);
@@ -348,15 +355,20 @@ public class JoinWeddingCommandHandler : IRequestHandler<JoinWeddingCommand, Res
         if (await _guard.CanAddFamilyAsync(wedding.Id, byGuest: true, ct) is { } limit)
             return Result<JoinWeddingResponse>.Fail(limit);
 
+        // A guest belongs to a ceremony: the inviter's, else the next one (or the last, when all are over).
+        var eventId = inviter?.EventId ?? await DirectCeremonyAsync(ct);
+        if (eventId is not { } ceremony)
+            return Result<JoinWeddingResponse>.Fail("The family hasn't added any ceremony yet. Please ask them, then try again.");
+
         var guest = new Guest
         {
             Id = Guid.NewGuid(),
-            EventId = inviter.EventId,
+            EventId = ceremony,
             FirstName = first,
             LastName = last,
             MobileNumber = mobile,
             TotalMembers = request.TotalMembers,
-            InvitedByGuestId = inviter.Id,
+            InvitedByGuestId = inviter?.Id,
             SelfRegistered = true,
             IsActive = true,
             CardCode = ShortCode.New(12),
@@ -368,6 +380,30 @@ public class JoinWeddingCommandHandler : IRequestHandler<JoinWeddingCommand, Res
         return Result<JoinWeddingResponse>.Success(
             new JoinWeddingResponse { CardCode = guest.CardCode },
             "You're on the guest list!");
+    }
+
+    /// <summary>
+    /// Two families invited directly can share a name, and a card is private. So a card is given again only
+    /// when the mobile number agrees too, or when neither time a number was given.
+    /// </summary>
+    private static bool IsSameDirectGuest(Guest guest, string? mobile)
+    {
+        static string Last10(string? number)
+        {
+            var digits = Regex.Replace(number ?? "", "[^0-9]", "");
+            return digits.Length > 10 ? digits[^10..] : digits;
+        }
+        var (theirs, given) = (Last10(guest.MobileNumber), Last10(mobile));
+        return theirs == given && (given.Length > 0 || guest.SelfRegistered);
+    }
+
+    private async Task<Guid?> DirectCeremonyAsync(CancellationToken ct)
+    {
+        var today = DateTime.UtcNow.AddHours(5.5).Date; // Ceremony days are India's.
+        var days = await _uow.Repository<Event>().Entities().AsNoTracking()
+            .Where(e => e.IsActive).OrderBy(e => e.Date).ThenBy(e => e.StartTime)
+            .Select(e => new { e.Id, e.Date }).ToListAsync(ct);
+        return (days.FirstOrDefault(d => d.Date.Date >= today) ?? days.LastOrDefault())?.Id;
     }
 }
 
