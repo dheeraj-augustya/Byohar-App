@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Byohar.Api.Services.Account;
 
-public record DeleteAccountRequest(string Email, string Password);
+/// <param name="GoogleIdToken">Instead of the password, for an owner who only signs in with Google.</param>
+public record DeleteAccountRequest(string? Email, string? Password, string? GoogleIdToken = null);
 
 /// <summary>
 /// Permanently deletes a wedding owner's account and everything in their wedding:
@@ -28,11 +29,14 @@ public class AccountDeletionService
     private readonly ILogger<AccountDeletionService> _log;
     private readonly Byohar.Application.Interfaces.Common.ITenantCache _cache;
     private readonly Byohar.Api.Services.Backup.DriveBackupService _drive;
+    private readonly GoogleSignInService _google;
 
     public AccountDeletionService(ApplicationDbContext db, UserManager<ApplicationUser> users,
         IPhotoStorage photos, ILogger<AccountDeletionService> log,
-        Byohar.Application.Interfaces.Common.ITenantCache cache, Byohar.Api.Services.Backup.DriveBackupService drive)
+        Byohar.Application.Interfaces.Common.ITenantCache cache, Byohar.Api.Services.Backup.DriveBackupService drive,
+        GoogleSignInService google)
     {
+        _google = google;
         _drive = drive;
         _db = db;
         _users = users;
@@ -44,17 +48,31 @@ public class AccountDeletionService
     /// <summary>The password is checked again, so a stolen or forgotten-open phone can't delete a wedding.</summary>
     public async Task<Byohar.Shared.Wrapper.IResult> DeleteAsync(DeleteAccountRequest request, CancellationToken ct)
     {
-        const string wrong = "Email or password is incorrect.";
-        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrEmpty(request.Password))
-            return await Result.FailAsync(wrong);
-
-        var user = await _users.FindByEmailAsync(request.Email.Trim());
-        if (user == null || await _users.IsLockedOutAsync(user))
-            return await Result.FailAsync(wrong);
-        if (!await _users.CheckPasswordAsync(user, request.Password))
+        ApplicationUser? user;
+        if (!string.IsNullOrEmpty(request.GoogleIdToken))
         {
-            await _users.AccessFailedAsync(user);
-            return await Result.FailAsync(wrong);
+            try { user = await _google.AccountOfAsync(request.GoogleIdToken, ct); }
+            catch (GoogleUnavailableException) { return await Result.FailAsync(GoogleSignInService.Unreachable); }
+            if (user == null || await _users.IsLockedOutAsync(user))
+                return await Result.FailAsync("No Shagun account signs in with this Google account.");
+            // Whoever holds an open phone can pick its Google account, so a password is still asked where there is one.
+            if (await _users.HasPasswordAsync(user))
+                return await Result.FailAsync("This account has a password. Enter your email and password to delete it.");
+        }
+        else
+        {
+            const string wrong = "Email or password is incorrect.";
+            if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrEmpty(request.Password))
+                return await Result.FailAsync(wrong);
+
+            user = await _users.FindByEmailAsync(request.Email.Trim());
+            if (user == null || await _users.IsLockedOutAsync(user))
+                return await Result.FailAsync(wrong);
+            if (!await _users.CheckPasswordAsync(user, request.Password))
+            {
+                await _users.AccessFailedAsync(user);
+                return await Result.FailAsync(wrong);
+            }
         }
 
         var tenantId = user.TenantId;

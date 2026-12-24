@@ -88,6 +88,10 @@ builder.Services.AddScoped<Byohar.Api.Services.Admin.AdminService>();
 builder.Services.AddScoped<Byohar.Api.Services.Admin.AdminAuditService>();
 builder.Services.AddScoped<Byohar.Api.Services.Account.AccountDeletionService>();
 builder.Services.AddScoped<Byohar.Api.Services.Account.PasswordResetService>();
+// "Continue with Google" in the app: off until Google:ClientId is filled in. No client secret needed.
+builder.Services.AddSingleton<Byohar.Api.Services.Account.IGoogleIdentity>(sp => new Byohar.Api.Services.Account.GoogleIdentity(
+    sp.GetRequiredService<IConfiguration>(), sp.GetRequiredService<ILogger<Byohar.Api.Services.Account.GoogleIdentity>>()));
+builder.Services.AddScoped<Byohar.Api.Services.Account.GoogleSignInService>();
 builder.Services.AddScoped<Byohar.Api.Services.Gallery.PhotoReportService>();
 // SMTP for password reset codes. Fill the EmailSettings section (or EmailSettings__* env vars) on the server.
 builder.Services.Configure<Byohar.Application.Models.Email.EmailSettings>(builder.Configuration.GetSection("EmailSettings"));

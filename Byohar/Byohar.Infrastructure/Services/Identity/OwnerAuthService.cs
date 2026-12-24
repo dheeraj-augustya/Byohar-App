@@ -32,7 +32,32 @@ public class OwnerAuthService : IOwnerAuthService
         _roleManager = roleManager;
     }
 
-    public async Task<IResult<OwnerRegisterResponse>> RegisterOwnerAsync(OwnerRegisterRequest request)
+    public Task<IResult<OwnerRegisterResponse>> RegisterOwnerAsync(OwnerRegisterRequest request) =>
+        RegisterAsync(request, user => _userManager.CreateAsync(user, request.Password));
+
+    public async Task<IResult<OwnerRegisterResponse>> RegisterGoogleOwnerAsync(OwnerRegisterRequest request, string googleId)
+    {
+        try
+        {
+            return await RegisterAsync(request, async user =>
+            {
+                var created = await _userManager.CreateAsync(user);
+                return created.Succeeded
+                    ? await _userManager.AddLoginAsync(user, new UserLoginInfo("Google", googleId, "Google"))
+                    : created;
+            });
+        }
+        catch (DbUpdateException)
+        {
+            // Two taps at once: the other one made the account. Forget this half-made owner,
+            // or the next save in this request would try to add it again.
+            _dbContext.ChangeTracker.Clear();
+            return await Result<OwnerRegisterResponse>.FailAsync("Email already registered.");
+        }
+    }
+
+    private async Task<IResult<OwnerRegisterResponse>> RegisterAsync(OwnerRegisterRequest request,
+        Func<ApplicationUser, Task<IdentityResult>> createUser)
     {
         var existingUser = await _userManager.FindByEmailAsync(request.Email);
 
@@ -106,7 +131,7 @@ public class OwnerAuthService : IOwnerAuthService
             IsActive = true
         };
 
-        var userResult = await _userManager.CreateAsync(ownerUser, request.Password);
+        var userResult = await createUser(ownerUser);
 
         if (!userResult.Succeeded)
         {

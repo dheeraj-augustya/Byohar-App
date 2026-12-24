@@ -36,6 +36,18 @@ namespace Byohar.Api.Controllers.Identity
         }
 
         /// <summary>
+        /// "Continue with Google": checks Google's ID token, then gives our own login. Data.next says
+        /// what is still missing: "password" (an older account uses this email) or "wedding" (a new owner).
+        /// </summary>
+        [HttpPost("google")]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
+        public async Task<ActionResult> Google(Byohar.Api.Services.Account.GoogleSignInRequest model,
+            [FromServices] Byohar.Api.Services.Account.GoogleSignInService google, CancellationToken ct)
+        {
+            return Ok(await google.SignInAsync(model, ct));
+        }
+
+        /// <summary>
         /// Refresh Token
         /// </summary>
         /// <param name="model"></param>

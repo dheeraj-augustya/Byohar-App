@@ -81,15 +81,25 @@ public class IdentityService : ITokenService
             return await Result<TokenResponse>.FailAsync(retMsg);
         }
 
+        return await OpenSessionAsync(user, model.UserDeviceInfo);
+    }
+
+    public async Task<Result<TokenResponse>> SignInAsync(ApplicationUser user, UserDeviceInfo? device)
+    {
+        if (user.IsDeleted) return await Result<TokenResponse>.FailAsync(_localizer[MessageConstants.AccountDeleted]);
+        if (!user.IsActive) return await Result<TokenResponse>.FailAsync(_localizer[MessageConstants.AccountDeactivated]);
+        if (await _userManager.IsLockedOutAsync(user)) return await Result<TokenResponse>.FailAsync(_localizer[MessageConstants.AccountBlocked]);
+        return await OpenSessionAsync(user, device);
+    }
+
+    private async Task<Result<TokenResponse>> OpenSessionAsync(ApplicationUser user, UserDeviceInfo? device)
+    {
         user.RefreshToken = GenerateRefreshToken();
         user.RefreshTokenExpiryTime = DateTime.UtcNow.Add(RefreshTokenLifetime);
         await _userManager.ResetAccessFailedCountAsync(user);
         await _userManager.UpdateAsync(user);
 
-        if (model.UserDeviceInfo != null)
-        {
-            var newLoginInfo = await SaveClientInfoAsync(user.Id, model.UserDeviceInfo);
-        }
+        if (device != null) await SaveClientInfoAsync(user.Id, device);
 
         var token = await GenerateJwtAsync(user);
         var userPermissions = await _rolePermissionService.GetPermissions(user.Id.ToString());
