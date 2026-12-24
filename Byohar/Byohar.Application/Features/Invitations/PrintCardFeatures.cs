@@ -1,3 +1,4 @@
+using Byohar.Application.Features.Invitations.Artwork;
 using Byohar.Application.Features.Invitations.Themes;
 using Byohar.Application.Interfaces.Persistance;
 using Byohar.Application.Interfaces.Printing;
@@ -15,6 +16,9 @@ public class GetSamplePrintPdfQuery : IRequest<Result<byte[]>>
     public CardLanguage Language { get; set; }
     public DesignSymbols? Symbols { get; set; }
     public DesignTheme? Theme { get; set; }
+
+    /// <summary>When set, the print code is made from it.</summary>
+    public DesignArtwork? Artwork { get; set; }
 }
 
 public class GetSamplePrintPdfQueryHandler(IPrintPdfRenderer renderer, IUnitOfWork uow, IDesignFiles files)
@@ -22,12 +26,18 @@ public class GetSamplePrintPdfQueryHandler(IPrintPdfRenderer renderer, IUnitOfWo
 {
     public async Task<Result<byte[]>> Handle(GetSamplePrintPdfQuery request, CancellationToken ct)
     {
+        await DesignFonts.RefreshAsync(uow, ct);
+        if (request.Artwork is { } artwork)
+        {
+            if (artwork.Problems(DesignKind.Invitation) is { Count: > 0 } wrong) return Result<byte[]>.Fail(wrong);
+            var code = ArtworkCode.Of(DesignKind.Invitation, artwork);
+            (request.PrintHtml, request.PrintCss) = (code.PrintHtml, code.PrintCss);
+        }
         if (string.IsNullOrWhiteSpace(request.PrintHtml)) return Result<byte[]>.Fail("Add the Print HTML first.");
         var texts = await CardTexts.LoadAsync(uow, ct);
         var sample = InvitationModels.Sample(language: request.Language, texts: texts,
             head: await DesignSymbols.HeadAsync(uow, request.Symbols, request.Language, texts, ct));
         var errors = PrintCode.Validate(request.PrintHtml, request.PrintCss, sample.ToJson());
-        await DesignFonts.RefreshAsync(uow, ct);
         errors.AddRange(request.Theme?.Problems() ?? []);
         if (errors.Count > 0) return Result<byte[]>.Fail(errors);
 

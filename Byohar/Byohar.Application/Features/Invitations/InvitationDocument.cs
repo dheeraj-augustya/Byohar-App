@@ -87,13 +87,14 @@ public static partial class InvitationDocument
         // The base rule keeps the hidden attribute working even when a design sets display on that element.
         page.Append("<style>[hidden]{display:none!important}</style>\n");
         if (model.Head?.WebSymbol != null) page.Append(SymbolCss);
-        page.Append("<style>\n").Append(Guard(design.Css, "</style")).Append("\n</style>\n")
+        page.Append("<style>\n").Append(Guard(ThemeStyle.WithFiles(design.Css, design.Files), "</style")).Append("\n</style>\n")
             .Append(ThemeStyle.Css(design.Look, design.Html, design.Css, model.Language == "hi", design.Files))
             .Append("</head>\n<body>\n")
             .Append(body)
             .Append("\n<script>window.INVITATION = ").Append(json).Append(";</script>\n");
         if (!string.IsNullOrWhiteSpace(design.CompiledScript))
             page.Append("<script>\n").Append(Guard(design.CompiledScript, "</script")).Append("\n</script>\n");
+        if (Artwork.ArtworkCode.FitScript(design.Html) is { Length: > 0 } fit) page.Append("<script>\n").Append(fit).Append("</script>\n");
         AppendSaveCard(page, t);
         page.Append("</body>\n</html>\n");
         return page.ToString();

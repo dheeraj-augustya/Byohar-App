@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Byohar.Application.Features.Invitations.Artwork;
 using Byohar.Application.Features.Invitations.Themes;
 using Byohar.Application.Interfaces.Messaging;
 using Byohar.Application.Features.ShagunBook;
@@ -54,6 +55,9 @@ public class InvitationTemplateDto : InvitationTemplateSummary
     public string? PrintCss { get; set; }
     public DesignSymbols Symbols { get; set; } = new();
     public DesignTheme? Theme { get; set; }
+
+    /// <summary>Pictures and boxes of a design made from artwork. Null = written as code.</summary>
+    public DesignArtwork? Artwork { get; set; }
     public string? UpdatedBy { get; set; }
     public DateTime? DraftOn { get; set; }
     public string? DraftBy { get; set; }
@@ -103,6 +107,7 @@ public static class InvitationTemplateMapping
         PrintCss = c.PrintCss,
         Symbols = c.Symbols,
         Theme = c.Theme,
+        Artwork = c.Artwork,
         UpdatedBy = t.UpdatedBy,
         Version = t.Version,
         HasDraft = t.Version == 0 || t.DraftJson != null,
@@ -234,6 +239,19 @@ public class PreviewInvitationDesignQuery : IRequest<Result<InvitationPreview>>
     public string? PrintCss { get; set; }
     public DesignSymbols? Symbols { get; set; }
     public DesignTheme? Theme { get; set; }
+
+    /// <summary>When set, the design's code is made from it and the code sent along is not used.</summary>
+    public DesignArtwork? Artwork { get; set; }
+
+    /// <summary>Puts the code made from the artwork in place. Call it after the font list is read.</summary>
+    internal void UseArtwork()
+    {
+        if (Artwork == null) return;
+        var code = ArtworkCode.Of(Kind, Artwork);
+        (Html, Css, CompiledScript, PrintHtml, PrintCss) = (code.Html, code.Css, code.Script, code.PrintHtml, code.PrintCss);
+    }
+
+    internal List<string> LookProblems() => [.. Theme?.Problems() ?? [], .. Artwork?.Problems(Kind) ?? []];
 }
 
 public class PreviewInvitationDesignQueryHandler(IInvitationLinks links, IUnitOfWork uow, IDesignFiles files)
@@ -242,6 +260,7 @@ public class PreviewInvitationDesignQueryHandler(IInvitationLinks links, IUnitOf
     public async Task<Result<InvitationPreview>> Handle(PreviewInvitationDesignQuery request, CancellationToken ct)
     {
         await DesignFonts.RefreshAsync(uow, ct);
+        request.UseArtwork();
         // Through ToJson and back, so the preview is checked and tidied like a saved theme.
         var theme = DesignTheme.Read(request.Theme?.ToJson());
         var embedded = DesignFiles.Embedded(files, small: true);
@@ -254,8 +273,9 @@ public class PreviewInvitationDesignQueryHandler(IInvitationLinks links, IUnitOf
             {
                 Page = ShagunBookDocument.Page(bookDesign, book),
                 Errors = Placeholders.Validate(bookDesign.Html, book.ToJson()).Select(e => "Book HTML: " + e)
-                    .Concat(request.Theme?.Problems() ?? []).ToList(),
-                Options = ThemeStyle.Options(html, css),
+                    .Concat(request.LookProblems()).ToList(),
+                // The boxes have their own fonts and colours.
+                Options = request.Artwork == null ? ThemeStyle.Options(html, css) : new ThemeOptions(),
             });
         }
 
@@ -276,7 +296,7 @@ public class PreviewInvitationDesignQueryHandler(IInvitationLinks links, IUnitOf
             .Concat(Placeholders.Validate(request.MessageTemplate ?? "", json).Select(e => "WhatsApp message: " + e))
             .Concat(Placeholders.Validate(request.MessageTemplateHi ?? "", json).Select(e => "Hindi WhatsApp message: " + e))
             .Concat(PrintCode.Validate(request.PrintHtml, request.PrintCss, json))
-            .Concat(request.Theme?.Problems() ?? [])
+            .Concat(request.LookProblems())
             .ToList();
 
         return Result<InvitationPreview>.Success(new InvitationPreview
@@ -288,7 +308,7 @@ public class PreviewInvitationDesignQueryHandler(IInvitationLinks links, IUnitOf
                 : PrintCardDocument.Page(request.PrintHtml, request.PrintCss ?? "", sample, links.PrintFonts, preview: true, look: theme?.Print, files: embedded),
             Errors = errors,
             Options = ThemeStyle.Options(html, css),
-            PrintOptions = ThemeStyle.Options(request.PrintHtml ?? "", request.PrintCss ?? ""),
+            PrintOptions = request.Artwork == null ? ThemeStyle.Options(request.PrintHtml ?? "", request.PrintCss ?? "") : new ThemeOptions(),
         });
     }
 }
@@ -327,6 +347,9 @@ public class SaveInvitationTemplateCommand : IRequest<Result<InvitationTemplateD
     /// <summary>Colours, fonts, sizes, pictures and sections. Null = none chosen.</summary>
     public DesignTheme? Theme { get; set; }
 
+    /// <summary>A design made from artwork: the server makes its code from this and ignores the code sent along.</summary>
+    public DesignArtwork? Artwork { get; set; }
+
     /// <summary>False saves a draft that only admins see; true shows it to customers.</summary>
     public bool Publish { get; set; }
 
@@ -361,9 +384,17 @@ public partial class SaveInvitationTemplateCommandHandler : IRequestHandler<Save
         }
 
         if (template != null) r.Kind = template.Kind;
+        await DesignFonts.RefreshAsync(_uow, ct);
+        if (r.Artwork != null)
+        {
+            var problems = r.Artwork.Problems(r.Kind);
+            if (r.Publish) problems.AddRange(r.Artwork.Missing(r.Kind));
+            if (problems.Count > 0) return Result<InvitationTemplateDto>.Fail(problems);
+            var code = ArtworkCode.Of(r.Kind, r.Artwork);
+            (r.Html, r.Css, r.Script, r.CompiledScript, r.PrintHtml, r.PrintCss) = (code.Html, code.Css, code.Script, code.Script, code.PrintHtml, code.PrintCss);
+        }
         var errors = Validate(r, InvitationTemplateMapping.SampleJson(r.Kind, await CardTexts.LoadAsync(_uow, ct)));
         if (r.Kind == DesignKind.Invitation && r.Symbols != null) errors.AddRange(await r.Symbols.ProblemsAsync(_uow, ct));
-        await DesignFonts.RefreshAsync(_uow, ct);
         if (r.Theme != null) errors.AddRange(r.Theme.Problems().Distinct());
         if (errors.Count > 0) return Result<InvitationTemplateDto>.Fail(errors);
 
@@ -400,6 +431,7 @@ public partial class SaveInvitationTemplateCommandHandler : IRequestHandler<Save
             PrintCss = r.Kind == DesignKind.ShagunBook ? null : r.PrintCss ?? before.PrintCss,
             Symbols = r.Kind == DesignKind.ShagunBook ? before.Symbols : r.Symbols ?? before.Symbols,
             Theme = DesignTheme.Read(r.Theme?.ToJson()),
+            Artwork = r.Artwork,
         };
 
         if (publish)

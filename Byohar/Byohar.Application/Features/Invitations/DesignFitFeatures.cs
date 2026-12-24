@@ -29,7 +29,8 @@ public class TestDesignFitQueryHandler(IUnitOfWork uow, IPrintPdfRenderer render
     public async Task<Result<FitReport>> Handle(TestDesignFitQuery request, CancellationToken ct)
     {
         await DesignFonts.RefreshAsync(uow, ct);
-        if (request.Theme?.Problems() is { Count: > 0 } wrong) return Result<FitReport>.Fail(wrong);
+        if (request.LookProblems() is { Count: > 0 } wrong) return Result<FitReport>.Fail(wrong);
+        request.UseArtwork();
         var theme = DesignTheme.Read(request.Theme?.ToJson());
         var embedded = DesignFiles.Embedded(files, small: true);
         var design = new InvitationDesign(request.Html ?? "", request.Css ?? "", request.CompiledScript ?? "", "", null) { Look = theme?.Main, Files = embedded };

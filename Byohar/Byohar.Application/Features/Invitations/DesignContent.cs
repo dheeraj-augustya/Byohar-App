@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Byohar.Application.Features.Invitations.Artwork;
 using Byohar.Application.Features.Invitations.Themes;
 using Byohar.Domain.Entities.Invitations;
 
@@ -26,13 +27,16 @@ public class DesignContent
     public DesignSymbols Symbols { get; set; } = new();
     public DesignTheme? Theme { get; set; }
 
+    /// <summary>Null for a design written as code.</summary>
+    public DesignArtwork? Artwork { get; set; }
+
     /// <summary>What customers see.</summary>
     public static DesignContent Live(InvitationTemplate t) => new()
     {
         Name = t.Name, Description = t.Description, Category = t.Category, AccentColor = t.AccentColor, CoverImageUrl = t.CoverImageUrl,
         Html = t.Html, Css = t.Css, Script = t.Script, CompiledScript = t.CompiledScript,
         MessageTemplate = t.MessageTemplate, MessageTemplateHi = t.MessageTemplateHi, PrintHtml = t.PrintHtml, PrintCss = t.PrintCss,
-        Symbols = DesignSymbols.Of(t), Theme = DesignTheme.Read(t.Theme),
+        Symbols = DesignSymbols.Of(t), Theme = DesignTheme.Read(t.Theme), Artwork = DesignArtwork.Read(t.Artwork),
     };
 
     /// <summary>What the admin is working on: the draft, or the live design when there is none.</summary>
@@ -49,5 +53,6 @@ public class DesignContent
         (t.MessageTemplate, t.MessageTemplateHi, t.PrintHtml, t.PrintCss) = (MessageTemplate, MessageTemplateHi, PrintHtml, PrintCss);
         Symbols.ApplyTo(t);
         t.Theme = Theme?.ToJson();
+        t.Artwork = Artwork?.ToJson();
     }
 }

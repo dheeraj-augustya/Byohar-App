@@ -1120,6 +1120,9 @@ namespace Byohar.Persistance.Migrations
                     b.PrimitiveCollection<string>("AllowedSymbolIds")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Artwork")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Category")
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");

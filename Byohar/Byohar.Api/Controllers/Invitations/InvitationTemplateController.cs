@@ -23,6 +23,9 @@ public class InvitationTemplateController : BaseApiController<InvitationTemplate
     private const string Target = "design";
     private const int MaxShareImage = 10 * 1024 * 1024;
     private const int MaxPicture = 40 * 1024 * 1024;
+
+    /// <summary>As many as a book has pages.</summary>
+    private const int MaxArtworkPages = 5;
     private readonly AdminAuditService _audit;
 
     public InvitationTemplateController(AdminAuditService audit) => _audit = audit;
@@ -81,6 +84,30 @@ public class InvitationTemplateController : BaseApiController<InvitationTemplate
         return Ok(await files.SavePictureAsync(stream, ct) is { } saved
             ? Result<DesignPicture>.Success(saved)
             : Result<DesignPicture>.Fail("This file isn't a picture we can read. Use a JPG or PNG."));
+    }
+
+    /// <summary>The pages, boxes and first layout of a design made from artwork.</summary>
+    [HttpGet("artwork")]
+    public async Task<IActionResult> Artwork([FromQuery] Byohar.Domain.Entities.Invitations.DesignKind kind, CancellationToken ct) =>
+        Ok(await _mediator.Send(new Byohar.Application.Features.Invitations.Artwork.GetArtworkOptionsQuery { Kind = kind }, ct));
+
+    /// <summary>A designer's picture, or a PDF whose pages become pictures. Returns one entry for each page, in order.</summary>
+    [HttpPost("artwork-pages")]
+    [RequestSizeLimit(MaxPicture + 64 * 1024)]
+    public async Task<IActionResult> UploadArtwork(IFormFile? file, [FromServices] IDesignFiles files, CancellationToken ct)
+    {
+        if (file is not { Length: > 0 }) return Ok(Result<List<DesignPicture>>.Fail("Choose a picture first."));
+        if (file.Length > MaxPicture) return Ok(Result<List<DesignPicture>>.Fail("The picture is too large (40 MB max)."));
+        var start = new byte[5];
+        await using (var peek = file.OpenReadStream()) await peek.ReadAtLeastAsync(start, 5, throwOnEndOfStream: false, ct);
+        await using var stream = file.OpenReadStream();
+        if (start.AsSpan().SequenceEqual("%PDF-"u8))
+            return Ok(await files.SavePdfAsync(stream, MaxArtworkPages, ct) is { } pages
+                ? Result<List<DesignPicture>>.Success(pages)
+                : Result<List<DesignPicture>>.Fail("We can't read this PDF. Remove its password, or save the page as a PNG."));
+        return Ok(await files.SavePictureAsync(stream, ct) is { } saved
+            ? Result<List<DesignPicture>>.Success([saved])
+            : Result<List<DesignPicture>>.Fail("This file isn't a picture we can read. Use a PNG, JPG or PDF."));
     }
 
     /// <summary>

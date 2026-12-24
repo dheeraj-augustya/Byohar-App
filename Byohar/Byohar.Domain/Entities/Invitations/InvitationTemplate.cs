@@ -78,6 +78,12 @@ public class InvitationTemplate
     /// <summary>Colours, fonts, sizes, pictures and sections chosen in the Theme tab (DesignTheme as JSON). Null = as the code says.</summary>
     public string? Theme { get; set; }
 
+    /// <summary>
+    /// The pictures and boxes of a design made from a designer's artwork (DesignArtwork as JSON); its HTML and CSS are
+    /// made from them. Null = a design written as code.
+    /// </summary>
+    public string? Artwork { get; set; }
+
     /// <summary>The published version customers see. 0 = never published.</summary>
     public int Version { get; set; }
 

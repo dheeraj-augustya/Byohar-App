@@ -1,6 +1,7 @@
 #nullable enable
 using Byohar.Api.Services.Gallery;
 using Byohar.Application.Features.Invitations.Themes;
+using PDFtoImage;
 using SkiaSharp;
 
 namespace Byohar.Api.Services.Invitations;
@@ -36,8 +37,45 @@ public class DiskDesignFiles : IDesignFiles
         using var decoded = SKBitmap.Decode(codec);
         if (decoded == null) return null;
         using var upright = DiskPhotoStorage.ApplyOrientation(decoded, codec.EncodedOrigin);
-        using var image = SKImage.FromBitmap(upright);
+        return await SaveAsync(upright, ct);
+    }
 
+    public async Task<List<DesignPicture>?> SavePdfAsync(Stream pdf, int mostPages, CancellationToken ct)
+    {
+        using var buffer = new MemoryStream();
+        await pdf.CopyToAsync(buffer, ct);
+        var bytes = buffer.ToArray();
+        // "%PDF-" stands within the first kilobyte.
+        if (bytes.AsSpan(0, Math.Min(bytes.Length, 1024)).IndexOf("%PDF-"u8) < 0) return null;
+        try
+        {
+            var saved = new List<DesignPicture>();
+            var sizes = Conversion.GetPageSizes(bytes);
+            for (var page = 0; page < Math.Min(sizes.Count, mostPages); page++)
+            {
+                ct.ThrowIfCancellationRequested();
+                var (wide, high) = (sizes[page].Width, sizes[page].Height);
+                if (!(wide > 0 && high > 0)) return null;
+                // The longer side gets every dot we keep, whatever size the page says it has.
+                var scale = PrintSide / Math.Max(wide, high);
+                using var picture = Conversion.ToImage(bytes, page, options: new RenderOptions
+                {
+                    Width = Math.Max(1, (int)Math.Round(wide * scale)), Height = Math.Max(1, (int)Math.Round(high * scale)),
+                    WithAnnotations = false, WithFormFill = false, BackgroundColor = SKColors.White,
+                });
+                saved.Add(await SaveAsync(picture, ct));
+            }
+            return saved.Count == 0 ? null : saved;
+        }
+        catch (PDFtoImage.Exceptions.PdfException)
+        {
+            return null;
+        }
+    }
+
+    private async Task<DesignPicture> SaveAsync(SKBitmap upright, CancellationToken ct)
+    {
+        using var image = SKImage.FromBitmap(upright);
         var clear = upright.AlphaType != SKAlphaType.Opaque && HasClear(upright);
         var name = Guid.NewGuid().ToString("N") + (clear ? ".png" : ".jpg");
         await WriteAsync(name, Encode(image, PrintSide, clear, 92), ct);

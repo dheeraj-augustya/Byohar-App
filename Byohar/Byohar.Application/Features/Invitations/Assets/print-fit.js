@@ -66,5 +66,6 @@ Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode()
     while (el.getBoundingClientRect().height > max && zoom > 0.71) el.style.zoom = zoom -= 0.02;
     if (el.getBoundingClientRect().height > max) ok = false;
   });
-  document.body.dataset.ready = ok ? 'ok' : 'too-long';
+  // Boxes on artwork: box-fit.js has marked those whose text still doesn't fit.
+  document.body.dataset.ready = ok && !document.querySelector('[data-cut]') ? 'ok' : 'too-long';
 });

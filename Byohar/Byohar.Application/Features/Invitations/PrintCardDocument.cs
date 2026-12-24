@@ -80,13 +80,13 @@ public static partial class PrintCardDocument
             .Append("<meta http-equiv=\"Content-Security-Policy\" content=\"").Append(InvitationDocument.Encode(csp)).Append("\">\n")
             .Append("<title>").Append(InvitationDocument.Encode(model.Wedding.Name)).Append("</title>\n")
             .Append("<style>\n").Append(FontFaces(fontBaseUrl)).Append("</style>\n")
-            .Append("<style>\n").Append(InvitationDocument.Guard(printCss, "</style")).Append("\n</style>\n")
+            .Append("<style>\n").Append(InvitationDocument.Guard(ThemeStyle.WithFiles(printCss, files), "</style")).Append("\n</style>\n")
             .Append(ThemeStyle.Css(look, printHtml, printCss, hindi, files, hasBuiltInFonts: true))
             .Append("<style>body.").Append(NoGuestLine).Append(" .guest{display:none!important}</style>\n");
         if (preview) page.Append("<style>\n").Append(InvitationDocument.Asset("print-preview.css")).Append("</style>\n");
         page.Append("</head>\n<body class=\"").Append(InvitationDocument.Encode(bodyClass)).Append('"').Append(preview ? " data-preview" : "").Append(">\n")
             .Append(body)
-            .Append("\n<script nonce=\"").Append(nonce).Append("\">\n").Append(InvitationDocument.Asset("print-fit.js")).Append("</script>\n");
+            .Append("\n<script nonce=\"").Append(nonce).Append("\">\n").Append(Artwork.ArtworkCode.FitScript(printHtml)).Append(InvitationDocument.Asset("print-fit.js")).Append("</script>\n");
         if (preview)
             page.Append("<script nonce=\"").Append(nonce).Append("\">\n").Append(InvitationDocument.Asset("print-preview.js")).Append("</script>\n");
         return page.Append("</body>\n</html>\n").ToString();

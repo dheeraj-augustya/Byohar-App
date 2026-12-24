@@ -1,3 +1,4 @@
+using Byohar.Application.Features.Invitations.Artwork;
 using Byohar.Application.Features.Invitations.Themes;
 using Byohar.Application.Interfaces.Persistance;
 using Byohar.Domain.Entities.Invitations;
@@ -115,14 +116,18 @@ public class DesignFontHandler(IUnitOfWork uow, IDesignFiles files) :
                 uses.Where(u => u.Fonts.Contains(f.Name)).Select(u => u.Design).Distinct().ToList())).ToList(), message);
     }
 
-    /// <summary>The fonts of every theme, live and draft.</summary>
+    /// <summary>The fonts of every theme and artwork, live and draft.</summary>
     private async Task<List<(string Design, HashSet<string> Fonts)>> UsesAsync(CancellationToken ct)
     {
-        var designs = await uow.Repository<InvitationTemplate>().Entities().AsNoTracking().Where(t => t.Theme != null || t.DraftJson != null)
-            .Select(t => new { t.Name, t.Theme, t.DraftJson }).ToListAsync(ct);
-        return designs.SelectMany(d => new[] { DesignTheme.Read(d.Theme), d.DraftJson == null ? null : DesignContent.Read(d.DraftJson).Theme }
-                .Where(t => t != null)
-                .Select(t => (d.Name, new[] { t!.Main, t.Print }.SelectMany(l => l.Fonts?.Values.ToList() ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase))))
-            .ToList();
+        var designs = await uow.Repository<InvitationTemplate>().Entities().AsNoTracking().Where(t => t.Theme != null || t.Artwork != null || t.DraftJson != null)
+            .Select(t => new { t.Name, t.Theme, t.Artwork, t.DraftJson }).ToListAsync(ct);
+        return designs.Select(d =>
+        {
+            var draft = d.DraftJson == null ? null : DesignContent.Read(d.DraftJson);
+            var themes = new[] { DesignTheme.Read(d.Theme), draft?.Theme }.OfType<DesignTheme>()
+                .SelectMany(t => new[] { t.Main, t.Print }).SelectMany(l => l.Fonts?.Values.ToList() ?? []);
+            var boxes = new[] { DesignArtwork.Read(d.Artwork), draft?.Artwork }.OfType<DesignArtwork>().SelectMany(a => a.FontsUsed());
+            return (d.Name, themes.Concat(boxes).ToHashSet(StringComparer.OrdinalIgnoreCase));
+        }).ToList();
     }
 }

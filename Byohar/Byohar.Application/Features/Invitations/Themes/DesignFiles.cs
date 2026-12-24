@@ -14,6 +14,12 @@ public interface IDesignFiles
     /// </summary>
     Task<DesignPicture?> SavePictureAsync(Stream picture, CancellationToken ct);
 
+    /// <summary>
+    /// The pages of a designer's PDF as pictures, at the sharpness print needs. Null when it isn't a PDF we can read or
+    /// it has a password.
+    /// </summary>
+    Task<List<DesignPicture>?> SavePdfAsync(Stream pdf, int mostPages, CancellationToken ct);
+
     /// <summary>Null when there is no such file.</summary>
     byte[]? Read(string fileName);
 

@@ -29,6 +29,8 @@
     if (text.left < page.left - 2 || text.right > page.right + 2 || text.bottom > page.bottom + 2) { report(place(el), el, 'outside'); continue; }
     if (style.overflow !== 'visible' && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 3) && el.clientWidth) { report(place(el), el, 'cut'); continue; }
     for (let box = el.parentElement; box && box !== sheet && box !== document.body; box = box.parentElement) {
+      // A box on artwork measured itself (box-fit.js); a font's empty space above and below its letters is not text.
+      if (box.hasAttribute('data-box')) { if (box.hasAttribute('data-cut')) report(place(el), el, 'cut'); break; }
       if (getComputedStyle(box).overflowX === 'visible') continue;
       const edge = box.getBoundingClientRect();
       if (text.right > edge.right + 2 || text.left < edge.left - 2 || text.bottom > edge.bottom + 4) { report(place(el), el, 'cut'); break; }

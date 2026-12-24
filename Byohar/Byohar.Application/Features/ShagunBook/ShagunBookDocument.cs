@@ -101,7 +101,7 @@ public static class ShagunBookDocument
             .Append("<style>[hidden]{display:none!important}")
             // Print the design's colours and backgrounds even when "Background graphics" is off.
             .Append("*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style>\n")
-            .Append("<style>\n").Append(InvitationDocument.Guard(design.Css, "</style")).Append("\n</style>\n")
+            .Append("<style>\n").Append(InvitationDocument.Guard(ThemeStyle.WithFiles(design.Css, design.Files), "</style")).Append("\n</style>\n")
             .Append(design.Html.Contains("id=\"rb-gold\"", StringComparison.Ordinal) ? royalPrint : string.Empty)
             .Append(model.IsHindi ? HindiStyle : string.Empty)
             .Append(ThemeStyle.Css(design.Look, design.Html, design.Css, model.IsHindi, design.Files))
@@ -111,7 +111,7 @@ public static class ShagunBookDocument
             .Append("\n<script>window.SHAGUN_BOOK = ").Append(json).Append(";</script>\n");
         if (!string.IsNullOrWhiteSpace(design.CompiledScript))
             page.Append("<script>\n").Append(InvitationDocument.Guard(design.CompiledScript, "</script")).Append("\n</script>\n");
-        page.Append("<script>\n").Append(InvitationDocument.Asset("book-pages.js")).Append("</script>\n");
+        page.Append("<script>\n").Append(Invitations.Artwork.ArtworkCode.FitScript(design.Html)).Append(InvitationDocument.Asset("book-pages.js")).Append("</script>\n");
         if (withTools) page.Append(ToolsIn(model));
         page.Append("</body>\n</html>\n");
         return page.ToString();

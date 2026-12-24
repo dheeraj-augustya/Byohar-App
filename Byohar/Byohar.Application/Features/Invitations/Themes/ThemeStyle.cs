@@ -45,6 +45,16 @@ public static partial class ThemeStyle
     [GeneratedRegex(@"[ \t]*<i(?<marks>(?: data-(?:art=""[a-z]{2,20}""|edge|logo))+)></i>\r?\n?")]
     private static partial Regex Holder();
 
+    /// <summary>Stands before the name of one of our files in a design's CSS; becomes its address, or its data in a PDF.</summary>
+    public const string FileMark = "design-file:";
+
+    [GeneratedRegex(FileMark + @"(?<file>[0-9A-Za-z-]+\.(?:png|jpg|ttf|otf|woff2))")]
+    private static partial Regex FileUse();
+
+    /// <summary>The design's CSS with the real addresses of our own fonts and pictures.</summary>
+    public static string WithFiles(string css, Func<string, string?>? src) => !css.Contains(FileMark, StringComparison.Ordinal) ? css
+        : FileUse().Replace(css, m => src?.Invoke(m.Groups["file"].Value) ?? "data:,");
+
     [GeneratedRegex(@"/\*.*?\*/", RegexOptions.Singleline)]
     private static partial Regex Comment();
 

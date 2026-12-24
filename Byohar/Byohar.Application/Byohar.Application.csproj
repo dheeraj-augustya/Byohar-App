@@ -32,6 +32,10 @@
 	<ItemGroup>
 		<!-- The "Download card" button every invitation page gets (see InvitationDocument). -->
 		<EmbeddedResource Include="Features\Invitations\Assets\*" LogicalName="invitation-assets/%(Filename)%(Extension)" />
+		<!-- Cards made from artwork open and continue like the Royal card (see ArtworkCode). -->
+		<EmbeddedResource Include="..\Byohar.Api\Invitations\Starters\royal\card.html" LogicalName="invitation-assets/royal-card.html" />
+		<EmbeddedResource Include="..\Byohar.Api\Invitations\Starters\royal\style.css" LogicalName="invitation-assets/royal-card.css" />
+		<EmbeddedResource Include="..\Byohar.Api\Invitations\Starters\royal\script.js" LogicalName="invitation-assets/royal-card.js" />
 		<!-- Our own copies of the printed cards' fonts, all under the SIL Open Font License (see PrintCardDocument). -->
 		<EmbeddedResource Include="Features\Invitations\PrintFonts\*.ttf" LogicalName="print-fonts/%(Filename)%(Extension)" />
 	</ItemGroup>
