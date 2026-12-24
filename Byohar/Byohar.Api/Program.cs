@@ -188,6 +188,46 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Creates or updates the database tables at startup. An error is logged and the API still starts.
+try
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.Migrate();
+}
+catch (Exception ex)
+{
+    app.Logger.LogError(ex, "Updating the database at startup failed.");
+}
+
+// Creates the first super admin from SuperAdmin:Email and SuperAdmin:Password, the same way a normal sign-up
+// does. Nothing happens when either is empty or the user already exists. The password is never logged.
+try
+{
+    if (app.Configuration["SuperAdmin:Email"]?.Trim() is { Length: > 0 } superAdminEmail
+        && app.Configuration["SuperAdmin:Password"] is { Length: > 0 } superAdminPassword)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        if (await users.FindByEmailAsync(superAdminEmail) is null)
+        {
+            var owners = scope.ServiceProvider.GetRequiredService<Byohar.Application.Interfaces.Identity.IOwnerAuthService>();
+            var created = await owners.RegisterOwnerAsync(new()
+            {
+                TenantName = "Shagun HQ", FirstName = "Super", LastName = "Admin",
+                Email = superAdminEmail, Password = superAdminPassword, PhoneNumber = string.Empty
+            });
+            if (created.Succeeded)
+                app.Logger.LogInformation("The super admin was created.");
+            else
+                app.Logger.LogError("The super admin could not be created: {Reasons}", string.Join(" ", created.Messages));
+        }
+    }
+}
+catch (Exception ex)
+{
+    app.Logger.LogError(ex, "Creating the super admin at startup failed.");
+}
+
 // First, so everything after it sees the real caller's address and https.
 app.UseForwardedHeaders(PublicHosting.ForwardedHeaders(app.Configuration));
 app.UseMiddleware<Byohar.Api.Middlewares.ErrorHandlerMiddleware>();
