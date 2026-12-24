@@ -217,11 +217,15 @@ try
                 Email = superAdminEmail, Password = superAdminPassword, PhoneNumber = string.Empty
             });
             if (created.Succeeded)
-                app.Logger.LogInformation("The super admin was created.");
+                app.Logger.LogInformation("SuperAdmin created");
             else
                 app.Logger.LogError("The super admin could not be created: {Reasons}", string.Join(" ", created.Messages));
         }
+        else
+            app.Logger.LogInformation("SuperAdmin already exists");
     }
+    else
+        app.Logger.LogWarning("SuperAdmin config missing");
 }
 catch (Exception ex)
 {
