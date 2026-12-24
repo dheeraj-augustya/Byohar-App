@@ -51,7 +51,8 @@ public record PrintItemDto(Guid Id, CardLanguage Language, int Quantity, decimal
 }
 
 /// <summary>The book of an order, as it was when ordered.</summary>
-public record OrderedBook(string Name, string NameHi, int Pages, int IncludedPages, decimal PriceInr, decimal ExtraPageInr);
+/// <param name="Pages">Pages with the family's shagun, which decide the price; <paramref name="PrintedPages"/> are all inside pages.</param>
+public record OrderedBook(string Name, string NameHi, int Pages, int PrintedPages, int IncludedPages, decimal PriceInr, decimal ExtraPageInr);
 
 /// <param name="Book">Null for cards.</param>
 public record PrintOrderDto(Guid Id, string Number, string DesignName, PrintFinish Finish, PrintOrderStatus Status,
@@ -63,7 +64,7 @@ public record PrintOrderDto(Guid Id, string Number, string DesignName, PrintFini
         o.DeliveryInr, o.GstPercent, o.PricesIncludeGst, o.GstInr, o.TotalInr,
         new PrintDelivery(o.DeliveryName, o.DeliveryMobile, o.DeliveryAddress, o.DeliveryPin), o.WeddingDate, o.CreatedOn,
         o.PaidOn, o.ExpectedOn, o.TrackingNumber, o.Items.OrderByDescending(i => i.Language).Select(PrintItemDto.From).ToList(), o.Kind,
-        o.Kind == PrintOrderKind.Book ? new OrderedBook(o.EditionName ?? "", o.EditionNameHi ?? "", o.Pages, o.IncludedPages, o.BookPriceInr, o.ExtraPageInr) : null);
+        o.Kind == PrintOrderKind.Book ? new OrderedBook(o.EditionName ?? "", o.EditionNameHi ?? "", o.Pages, o.PrintedPages > 0 ? o.PrintedPages : o.Pages, o.IncludedPages, o.BookPriceInr, o.ExtraPageInr) : null);
 }
 
 /// <param name="PaymentUrl">The payment page; null when it couldn't be made, and the customer can try again.</param>

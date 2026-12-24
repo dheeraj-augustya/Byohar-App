@@ -3,7 +3,7 @@ using Byohar.Shared.Wrapper;
 
 namespace Byohar.Application.Features.PrintOrders;
 
-/// <param name="Pages">Inside pages of this family's book; the covers are never counted.</param>
+/// <param name="Pages">Inside pages with this family's shagun; covers, photos and lined pages are never counted.</param>
 /// <param name="EachInr">One book with its extra pages.</param>
 /// <param name="GstInr">The GST inside <paramref name="TotalInr"/>, whether it was included or added.</param>
 public sealed record BookQuote(int Copies, int Pages, int IncludedPages, int ExtraPages, decimal PriceInr, decimal ExtraPageInr,
@@ -35,12 +35,16 @@ public static class BookQuotes
         }
         static bool Money(decimal v, decimal from, decimal to) => v >= from && v <= to && decimal.Round(v, 2) == v;
         if (!Money(shop.PaymentFeePercent, 0, 20)) errors.Add("The payment fee must be between 0% and 20%.");
+        if (!Money(shop.BleedMm, 0, 20)) errors.Add("The cut allowance must be between 0 and 20 mm.");
+        if (!Money(shop.BindingMm, 0, 30)) errors.Add("The binding room must be between 0 and 30 mm.");
+        if (shop.PageMultiple is < 1 or > 32) errors.Add("Pages must come in multiples between 1 and 32.");
         foreach (var e in editions)
         {
+            Check(e, Money(e.CoverBleedMm, 0, 40), "the cover's cut allowance must be between 0 and 40 mm.");
             Check(e, e.NameEn.Length is > 0 and <= 80 && e.NameHi.Length is > 0 and <= 80, "write the name in English and Hindi, up to 80 letters.");
             Check(e, e.DescriptionEn.Length <= 500 && e.DescriptionHi.Length <= 500, "the description can have up to 500 letters.");
             Check(e, Money(e.PriceInr, 1, 200_000), "the price must be between ₹1 and ₹2,00,000.");
-            Check(e, e.IncludedPages is >= 1 and <= 1000, "included pages must be between 1 and 1000.");
+            Check(e, e.IncludedPages is >= 1 and <= 200, "included pages must be between 1 and 200.");
             Check(e, Money(e.ExtraPageInr, 0, 10_000), "the extra page price must be between ₹0 and ₹10,000.");
             Check(e, Money(e.DeliveryInr, 0, 100_000), "the delivery charge must be between ₹0 and ₹1,00,000.");
             Check(e, e.DeliveryDays is >= 1 and <= 120, "delivery must be between 1 and 120 days.");

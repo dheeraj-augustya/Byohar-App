@@ -1,4 +1,5 @@
 using Byohar.Application.Features.Invitations;
+using Byohar.Application.Features.ShagunBook;
 using Byohar.Shared.Wrapper;
 
 namespace Byohar.Application.Interfaces.Printing;
@@ -6,9 +7,15 @@ namespace Byohar.Application.Interfaces.Printing;
 /// <summary>What a page is, for the "Test" button.</summary>
 public enum FitPage { Card, Print, Book }
 
-/// <param name="Pages">Every page as a JPEG picture, covers included.</param>
-/// <param name="InsidePages">Pages without the covers.</param>
-public sealed record BookDrawing(byte[] Pdf, List<byte[]> Pages, int InsidePages);
+/// <summary>A Shagun book ready for the printer, and what the customer sees of it.</summary>
+/// <param name="Inside">The inside pages, with bleed and binding room.</param>
+/// <param name="Cover">The front and back cover, with their own bleed.</param>
+/// <param name="Pages">Every page as a JPEG picture, cut to A4, covers included.</param>
+/// <param name="OwnPages">Inside pages with the family's shagun. Only these decide the price.</param>
+/// <param name="PrintedPages">All inside pages, with the photos and lined pages that fill the book.</param>
+/// <param name="Photos">Photos that found a place.</param>
+/// <param name="PhotoRoom">The most photos this book has room for.</param>
+public sealed record BookDrawing(byte[] Inside, byte[] Cover, List<byte[]> Pages, int OwnPages, int PrintedPages, int Photos, int PhotoRoom);
 
 /// <summary>Turns printed cards and Shagun books into PDFs.</summary>
 public interface IPrintPdfRenderer
@@ -34,8 +41,11 @@ public interface IPrintPdfRenderer
     /// </summary>
     Task<Result<byte[]>> RenderBookAsync(string html, CancellationToken ct = default);
 
-    /// <summary>The PDF of <see cref="RenderBookAsync"/> together with a picture of each page, for the customer to check before buying.</summary>
-    Task<Result<BookDrawing>> DrawBookAsync(string html, CancellationToken ct = default);
+    /// <summary>
+    /// The printer's two files from <c>ShagunBookDocument.PressPage</c>, and a picture of each page for the customer
+    /// to check before buying. <paramref name="photo"/> gives the bytes of a stored photo, and is asked only for those printed.
+    /// </summary>
+    Task<Result<BookDrawing>> DrawBookAsync(string html, BookPress press, Func<string, byte[]?> photo, CancellationToken ct = default);
 
     /// <summary>Every place on the page where text is cut or runs over an edge. A web card is drawn on a small phone.</summary>
     Task<Result<List<FitProblem>>> FitProblemsAsync(string html, FitPage kind, CancellationToken ct = default);

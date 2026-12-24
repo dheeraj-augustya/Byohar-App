@@ -445,6 +445,8 @@ namespace Byohar.Persistence.Extensions
                 b.HasKey(x => x.Id);
                 b.Property(x => x.Id).ValueGeneratedNever();
                 b.Property(x => x.PaymentFeePercent).HasPrecision(5, 2);
+                b.Property(x => x.BleedMm).HasPrecision(5, 2);
+                b.Property(x => x.BindingMm).HasPrecision(5, 2);
                 b.Property(x => x.UpdatedBy).HasMaxLength(256);
                 // Nothing can be bought until the payment keys are on the server, whatever this says.
                 b.HasData(new Byohar.Domain.Entities.PrintOrders.BookShop { Id = Byohar.Domain.Entities.PrintOrders.BookShop.OnlyId, SellingOn = true, PaymentFeePercent = 2 });
@@ -461,6 +463,7 @@ namespace Byohar.Persistence.Extensions
                 b.Property(x => x.GstPercent).HasPrecision(5, 2);
                 b.Property(x => x.PriceInr).HasPrecision(12, 2);
                 b.Property(x => x.ExtraPageInr).HasPrecision(12, 2);
+                b.Property(x => x.CoverBleedMm).HasPrecision(5, 2);
                 b.Property(x => x.DeliveryInr).HasPrecision(12, 2);
                 b.Property(x => x.MyCostInr).HasPrecision(12, 2);
                 b.Property(x => x.CommissionInr).HasPrecision(12, 2);

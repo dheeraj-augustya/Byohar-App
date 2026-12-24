@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Byohar.Application.Features.Invitations;
+using Byohar.Application.Features.ShagunBook;
 using Byohar.Application.Interfaces.Printing;
 using Byohar.Shared.Wrapper;
 using Microsoft.Extensions.Configuration;
@@ -81,24 +82,59 @@ public sealed partial class ChromePrintPdfRenderer(IConfiguration config, ILogge
 
     public Task<Result<byte[]>> RenderBookAsync(string html, CancellationToken ct = default) => WithPageAsync(html, BookPdfAsync, ct, isBook: true);
 
-    public Task<Result<BookDrawing>> DrawBookAsync(string html, CancellationToken ct = default) => WithPageAsync(html, async page =>
+    private sealed record PressFacts(int OwnPages, int Pages, int Photos, int PhotoRoom);
+
+    public Task<Result<BookDrawing>> DrawBookAsync(string html, BookPress press, Func<string, byte[]?> photo, CancellationToken ct = default) => WithPageAsync(html, async page =>
     {
-        var pdf = await BookPdfAsync(page);
-        if (!pdf.Succeeded) return Result<BookDrawing>.Fail(pdf.Messages);
-        await page.SetViewportAsync(new ViewPortOptions { Width = 794, Height = 1123, DeviceScaleFactor = BookPictureScale });
+        if (await page.EvaluateExpressionAsync<string?>("document.body.dataset.pressError") is { } problem)
+        {
+            log.LogError("The book could not be prepared for the printer: {Problem}", problem);
+            return Result<BookDrawing>.Fail("The book could not be made. If you chose photos, try without the last one you added.");
+        }
+        if (await FontProblemAsync(page) is { } font) return Result<BookDrawing>.Fail(font);
+        var facts = JsonSerializer.Deserialize<PressFacts>(await page.EvaluateExpressionAsync<string>("document.body.dataset.press"), JsonSerializerOptions.Web)!;
+        if (await page.EvaluateExpressionAsync<string?>("document.body.dataset.cut") is { } cut and not "0") log.LogWarning("{Cut} book pages have more text than fits", cut);
+
+        await page.SetViewportAsync(new ViewPortOptions { Width = 860, Height = 1200, DeviceScaleFactor = BookPictureScale });
         var pictures = new List<byte[]>();
-        foreach (var sheet in await page.QuerySelectorAllAsync(".sheet"))
-            pictures.Add(await sheet.ScreenshotDataAsync(new ElementScreenshotOptions { Type = ScreenshotType.Jpeg, Quality = 80 }));
-        var covers = await page.EvaluateExpressionAsync<int>("document.querySelectorAll('.sheet.cover').length");
-        return Result<BookDrawing>.Success(new BookDrawing(pdf.Data!, pictures, pictures.Count - covers));
-    }, ct, isBook: true);
+        var same = new Dictionary<string, byte[]>();
+        foreach (var sheet in await page.QuerySelectorAllAsync(".press-trim"))
+        {
+            var like = await sheet.EvaluateFunctionAsync<string?>("t => t.parentElement.dataset.same || null");
+            if (like == null || !same.TryGetValue(like, out var picture))
+                picture = await sheet.ScreenshotDataAsync(new ElementScreenshotOptions { Type = ScreenshotType.Jpeg, Quality = 80 });
+            if (like != null) same[like] = picture;
+            pictures.Add(picture);
+        }
+        var inside = await PressPdfAsync(page, "inside", facts.Pages, press.BleedMm);
+        if (!inside.Succeeded) return Result<BookDrawing>.Fail(inside.Messages);
+        var cover = await PressPdfAsync(page, "cover", 2, press.CoverBleedMm);
+        if (!cover.Succeeded) return Result<BookDrawing>.Fail(cover.Messages);
+        return Result<BookDrawing>.Success(new BookDrawing(inside.Data!, cover.Data!, pictures, facts.OwnPages, facts.Pages, facts.Photos, facts.PhotoRoom));
+    }, ct, isBook: true, photo: photo);
+
+    /// <summary>One of the printer's files; refused unless it has exactly the right number of pages of the right size.</summary>
+    private async Task<Result<byte[]>> PressPdfAsync(IPage page, string part, int pages, decimal bleed)
+    {
+        await page.EvaluateExpressionAsync<bool>($"bookPressOnly('{part}')");
+        var pdf = await page.PdfDataAsync(new PdfOptions { PreferCSSPageSize = true, PrintBackground = true, Scale = 1, DisplayHeaderFooter = false });
+        var text = Encoding.Latin1.GetString(pdf);
+        var (width, height) = (210 + 2 * (double)bleed, 297 + 2 * (double)bleed);
+        var made = PageObject().Count(text);
+        if (made == pages && MediaBox().Matches(text).All(m => Near(m.Groups[1].Value, width) && Near(m.Groups[2].Value, height)))
+            return Result<byte[]>.Success(pdf);
+        log.LogError("The printer's {Part} file has {Made} pages instead of {Pages}, or they are not {Width} x {Height} mm", part, made, pages, width, height);
+        return Result<byte[]>.Fail("This book design doesn't fit A4 pages. Please contact Shagun support.");
+    }
+
+    /// <summary>The designs' own typefaces: without them the book would silently come out in Times.</summary>
+    private static async Task<string?> FontProblemAsync(IPage page) => await page.EvaluateExpressionAsync<bool>(
+        "[...document.fonts].every(f => f.status !== 'error') && (document.fonts.size > 0 || !/@import[^;]*fonts\\.googleapis/.test(document.head.innerHTML))")
+        ? null : "The book's fonts could not be loaded. Check the server's internet connection and try again.";
 
     private async Task<Result<byte[]>> BookPdfAsync(IPage page)
     {
-        // The designs' own typefaces: without them the book would silently come out in Times.
-        var fontsOk = await page.EvaluateExpressionAsync<bool>(
-            "[...document.fonts].every(f => f.status !== 'error') && (document.fonts.size > 0 || !/@import[^;]*fonts\\.googleapis/.test(document.head.innerHTML))");
-        if (!fontsOk) return Result<byte[]>.Fail("The book's fonts could not be loaded. Check the server's internet connection and try again.");
+        if (await FontProblemAsync(page) is { } font) return Result<byte[]>.Fail(font);
         var sheets = await page.EvaluateExpressionAsync<int>("document.querySelectorAll('.sheet').length");
         var cut = await page.EvaluateExpressionAsync<string?>("document.body.dataset.cut");
         if (cut is not (null or "0")) log.LogWarning("{Cut} book pages have more text than fits", cut);
@@ -127,7 +163,8 @@ public sealed partial class ChromePrintPdfRenderer(IConfiguration config, ILogge
         || await page.EvaluateExpressionAsync<bool>("[...document.querySelectorAll('[data-fit-names] span')].some(s => s.scrollWidth > s.clientWidth)");
 
     /// <summary>Opens the page in a private window, waits for the Fit script and hands it to <paramref name="use"/>.</summary>
-    private async Task<Result<T>> WithPageAsync<T>(string html, Func<IPage, Task<Result<T>>> use, CancellationToken ct, bool isBook = false, FitPage? fitTest = null)
+    private async Task<Result<T>> WithPageAsync<T>(string html, Func<IPage, Task<Result<T>>> use, CancellationToken ct, bool isBook = false, FitPage? fitTest = null,
+        Func<string, byte[]?>? photo = null)
     {
         var isCard = fitTest == FitPage.Card;
         await _slots.WaitAsync(ct);
@@ -141,7 +178,7 @@ public sealed partial class ChromePrintPdfRenderer(IConfiguration config, ILogge
             await using var page = await window.NewPageAsync();
             page.DefaultTimeout = TimeoutMs;
             await page.SetRequestInterceptionAsync(true);
-            page.Request += isBook || isCard ? AnswerBook : Answer;
+            page.Request += isBook || isCard ? (_, e) => AnswerBook(e, photo) : Answer;
             await page.EmulateMediaTypeAsync(isCard ? MediaType.Screen : MediaType.Print);
             if (isCard) await page.SetViewportAsync(new ViewPortOptions { Width = 360, Height = 740 });
             // Totals count up on screen; this shows their final value at once.
@@ -187,8 +224,8 @@ public sealed partial class ChromePrintPdfRenderer(IConfiguration config, ILogge
     private static bool Near(string points, double mm) =>
         Math.Abs(double.Parse(points, CultureInfo.InvariantCulture) - mm * PointsPerMm) <= SizeTolerancePoints;
 
-    /// <summary>A book may load its typefaces from Google Fonts, and nothing else from anywhere.</summary>
-    private async void AnswerBook(object? sender, RequestEventArgs e)
+    /// <summary>A book may load its typefaces from Google Fonts and the family's photos from us, and nothing else from anywhere.</summary>
+    private async void AnswerBook(RequestEventArgs e, Func<string, byte[]?>? photo)
     {
         try
         {
@@ -196,6 +233,8 @@ public sealed partial class ChromePrintPdfRenderer(IConfiguration config, ILogge
             if (url.StartsWith("data:", StringComparison.Ordinal)
                 || Array.Exists(FontHosts, h => url.StartsWith($"https://{h}/", StringComparison.Ordinal)))
                 await e.Request.ContinueAsync();
+            else if (photo != null && url.StartsWith(BookPress.PhotoAddress, StringComparison.Ordinal) && photo(url[BookPress.PhotoAddress.Length..]) is { } picture)
+                await e.Request.RespondAsync(new ResponseData { Status = HttpStatusCode.OK, ContentType = "image/jpeg", BodyData = picture });
             else
                 await e.Request.AbortAsync();
         }

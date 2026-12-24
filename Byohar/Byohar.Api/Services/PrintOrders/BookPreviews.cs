@@ -22,7 +22,8 @@ public sealed class BookPreviews : IDisposable
 
     public void Keep(Guid tenantId, string version, BookDrawing book) => _drawn.Set((tenantId, version), book, new MemoryCacheEntryOptions
     {
-        SlidingExpiration = Life, Size = book.Pdf.LongLength + book.Pages.Sum(p => p.LongLength),
+        SlidingExpiration = Life, // Lined pages share one picture.
+        Size = book.Inside.LongLength + book.Cover.LongLength + book.Pages.Distinct().Sum(p => p.LongLength),
     });
 
     public void Dispose() => _drawn.Dispose();

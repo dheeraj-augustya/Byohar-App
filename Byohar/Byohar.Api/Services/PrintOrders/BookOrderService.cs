@@ -1,6 +1,8 @@
 using Byohar.Api.Services.ShagunBook;
 using Byohar.Application.Features.PrintOrders;
+using Byohar.Application.Features.ShagunBook;
 using Byohar.Application.Interfaces.Billing;
+using Byohar.Application.Interfaces.Gallery;
 using Byohar.Application.Interfaces.Payments;
 using Byohar.Application.Interfaces.Printing;
 using Byohar.Domain.Entities.Invitations;
@@ -23,10 +25,16 @@ public record BookEditionDto(Guid Id, string NameEn, string NameHi, string Descr
 
 public record BookStart(List<BookEditionDto> Editions, CardLanguage Language, Guid? DesignId, PrintDelivery Delivery, bool FunctionsToCome, int MaxCopies);
 
-public record BookPreviewRequest(Guid? DesignId, CardLanguage Language);
+/// <param name="EditionId">Decides how many pages the book is filled to. Null: the edition selected first.</param>
+/// <param name="PhotoIds">The photos the owner chose; null: the owner's own photos, without those of guests.</param>
+public record BookPreviewRequest(Guid? DesignId, CardLanguage Language, Guid? EditionId = null, List<Guid>? PhotoIds = null);
 
 /// <param name="Version">Which book this is. The order must name it, so nobody pays for a book they haven't seen.</param>
-public record BookPreviewDto(string Version, int Pictures, int Pages, Dictionary<Guid, BookQuote> Prices);
+/// <param name="Pages">Inside pages with the family's shagun; these decide the price.</param>
+/// <param name="PrintedPages">All inside pages of the printed book.</param>
+/// <param name="Photos">The photos that are in the book.</param>
+/// <param name="PhotoRoom">The most photos that fit.</param>
+public record BookPreviewDto(string Version, int Pictures, int Pages, int PrintedPages, List<Guid> Photos, int PhotoRoom, Dictionary<Guid, BookQuote> Prices);
 
 public record BookQuoteRequest(Guid EditionId, string Version, int Copies);
 
@@ -34,15 +42,18 @@ public record BookQuoteDto(BookQuote Quote, DateOnly ExpectedOn);
 
 /// <param name="ShownTotalInr">The total on the customer's screen. Never used as the price: if it differs from ours, nothing is ordered.</param>
 public record PlaceBookOrder(Guid RequestId, Guid EditionId, Guid? DesignId, CardLanguage Language, string Version, int Copies,
-    PrintDelivery Delivery, bool Checked, decimal ShownTotalInr);
+    PrintDelivery Delivery, bool Checked, decimal ShownTotalInr, List<Guid>? PhotoIds = null);
 
 /// <summary>
 /// The owner buying their printed Shagun book. Every method takes the signed-in owner's wedding. The order itself,
 /// its payment and its tracking are the same as for printed cards.
 /// </summary>
 public class BookOrderService(ApplicationDbContext db, ShagunBookService books, BookPreviews previews, IPrintPdfRenderer renderer,
-    IPaymentPages pages, PrintOrderService orders, IWeddingFeatures features)
+    IPaymentPages pages, PrintOrderService orders, IWeddingFeatures features, IPhotoStorage storage)
 {
+    /// <summary>Two on each of 36 pages: more than a book of 40 pages has room for.</summary>
+    private const int MaxPhotos = 72;
+
     private const string NotSold = "Printed books aren't available right now.";
     private const string NoEntries = "Record at least one shagun first. The book is made from your entries.";
     private const string LookAgain = "The book has changed since you saw it. Please look at the preview again.";
@@ -88,27 +99,56 @@ public class BookOrderService(ApplicationDbContext db, ShagunBookService books, 
     {
         var editions = await EditionsAsync(ct);
         if (editions.Count == 0) return Result<BookPreviewDto>.Fail(NotSold);
-        var drawn = await DrawAsync(tenantId, request.DesignId, request.Language, null, ct);
+        var edition = request.EditionId is { } id ? editions.FirstOrDefault(e => e.Id == id) : editions.FirstOrDefault(e => e.SelectedFirst) ?? editions[0];
+        if (edition == null) return Result<BookPreviewDto>.Fail(NotSold);
+        var press = await PressAsync(tenantId, edition, request.PhotoIds, ct);
+        var drawn = await DrawAsync(tenantId, request.DesignId, request.Language, press, null, ct);
         if (!drawn.Succeeded) return Result<BookPreviewDto>.Fail(drawn.Messages);
         var (_, version, book) = drawn.Data;
-        return Result<BookPreviewDto>.Success(new BookPreviewDto(version, book.Pages.Count, book.InsidePages,
-            editions.ToDictionary(e => e.Id, e => BookQuotes.For(e, book.InsidePages, 1).Data)));
+        return Result<BookPreviewDto>.Success(new BookPreviewDto(version, book.Pages.Count, book.OwnPages, book.PrintedPages,
+            press.Photos.Take(book.Photos).Select(p => p.Id).ToList(), book.PhotoRoom,
+            editions.ToDictionary(e => e.Id, e => BookQuotes.For(e, book.OwnPages, 1).Data)));
+    }
+
+    /// <summary>The admin's printer settings for this edition, with this wedding's own photos and nobody else's.</summary>
+    private async Task<BookPress> PressAsync(Guid tenantId, BookEdition edition, List<Guid>? chosen, CancellationToken ct)
+    {
+        var shop = await db.BookShop.AsNoTracking().FirstAsync(ct);
+        var photos = db.GalleryPhotos.AsNoTracking().Where(p => p.TenantId == tenantId && !p.IsDeleted && p.Width > 0 && p.Height > 0);
+        photos = chosen == null ? photos.Where(p => p.UploadedByGuestId == null) : photos.Where(p => chosen.Contains(p.Id));
+        var rows = await photos.OrderBy(p => p.Album).ThenBy(p => p.CreatedOn).ThenBy(p => p.Id).Take(MaxPhotos)
+            .Select(p => new BookPhoto(p.Id, p.FileName, p.Width, p.Height, p.Caption)).ToListAsync(ct);
+        bool Stored(BookPhoto photo)
+        {
+            using var file = storage.Open(tenantId, photo.File);
+            return file != null;
+        }
+        return new BookPress(shop.BleedMm, shop.BindingMm, edition.CoverBleedMm, shop.PageMultiple, edition.IncludedPages, rows.Where(Stored).ToList());
+    }
+
+    private byte[]? Photo(Guid tenantId, string name)
+    {
+        using var file = storage.Open(tenantId, name);
+        if (file == null) return null;
+        using var bytes = new MemoryStream();
+        file.CopyTo(bytes);
+        return bytes.ToArray();
     }
 
     /// <param name="expected">The version the customer saw; any other book is refused.</param>
     private async Task<Result<(BookToPrint Book, string Version, BookDrawing Drawing)>> DrawAsync(Guid tenantId, Guid? designId,
-        CardLanguage language, string? expected, CancellationToken ct)
+        CardLanguage language, BookPress press, string? expected, CancellationToken ct)
     {
         static Result<(BookToPrint, string, BookDrawing)> No(params string[] why) => Result<(BookToPrint, string, BookDrawing)>.Fail(why.ToList());
         if (!Enum.IsDefined(language)) return No("Choose English or Hindi.");
-        var made = await books.ToPrintAsync(tenantId, designId, language, ct);
+        var made = await books.ToPrintAsync(tenantId, designId, language, press, ct);
         if (!made.Succeeded) return No([.. made.Messages]);
         if (!made.Data.HasEntries) return No(NoEntries);
         var version = BookPreviews.VersionOf(made.Data.Html);
         if (expected != null && expected != version) return No(LookAgain);
         if (previews.Find(tenantId, version) is not { } drawing)
         {
-            var drawn = await renderer.DrawBookAsync(made.Data.Html, ct);
+            var drawn = await renderer.DrawBookAsync(made.Data.Html, press, name => Photo(tenantId, name), ct);
             if (!drawn.Succeeded) return No([.. drawn.Messages]);
             previews.Keep(tenantId, version, drawing = drawn.Data);
         }
@@ -123,7 +163,7 @@ public class BookOrderService(ApplicationDbContext db, ShagunBookService books, 
     {
         if ((await EditionsAsync(ct)).FirstOrDefault(e => e.Id == request.EditionId) is not { } edition) return Result<BookQuoteDto>.Fail(NotSold);
         if (previews.Find(tenantId, request.Version) is not { } book) return Result<BookQuoteDto>.Fail(LookAgain);
-        var quote = BookQuotes.For(edition, book.InsidePages, request.Copies);
+        var quote = BookQuotes.For(edition, book.OwnPages, request.Copies);
         return quote.Succeeded
             ? Result<BookQuoteDto>.Success(new BookQuoteDto(quote.Data, PrintOrderService.Today.AddDays(edition.DeliveryDays)))
             : Result<BookQuoteDto>.Fail(quote.Messages);
@@ -143,10 +183,11 @@ public class BookOrderService(ApplicationDbContext db, ShagunBookService books, 
         var (delivery, problems) = PrintOrderService.Check(request.Delivery);
         if (problems.Count > 0) return Result<PlacedPrintOrder>.Fail(problems);
 
-        var drawn = await DrawAsync(tenantId, request.DesignId, request.Language, request.Version, ct);
+        var press = await PressAsync(tenantId, edition, request.PhotoIds, ct);
+        var drawn = await DrawAsync(tenantId, request.DesignId, request.Language, press, request.Version, ct);
         if (!drawn.Succeeded) return Result<PlacedPrintOrder>.Fail(drawn.Messages);
         var (book, _, drawing) = drawn.Data;
-        var quoted = BookQuotes.For(edition, drawing.InsidePages, request.Copies);
+        var quoted = BookQuotes.For(edition, drawing.OwnPages, request.Copies);
         if (!quoted.Succeeded) return Result<PlacedPrintOrder>.Fail(quoted.Messages);
         var quote = quoted.Data;
         if (quote.TotalInr != request.ShownTotalInr) return Result<PlacedPrintOrder>.Fail("The price has changed. Please check the new total.");
@@ -157,7 +198,7 @@ public class BookOrderService(ApplicationDbContext db, ShagunBookService books, 
         {
             Id = Guid.NewGuid(), Kind = PrintOrderKind.Book, TenantId = tenantId, RequestId = request.RequestId, WeddingName = book.Wedding.Name,
             DesignId = book.Design.Id, DesignName = book.Design.Name, DesignVersion = book.Design.Version, Status = PrintOrderStatus.AwaitingPayment,
-            EditionName = edition.NameEn, EditionNameHi = edition.NameHi, Pages = quote.Pages, IncludedPages = quote.IncludedPages,
+            EditionName = edition.NameEn, EditionNameHi = edition.NameHi, Pages = quote.Pages, PrintedPages = drawing.PrintedPages, IncludedPages = quote.IncludedPages,
             BookPriceInr = quote.PriceInr, ExtraPageInr = quote.ExtraPageInr, SubtotalInr = quote.SubtotalInr, DeliveryInr = quote.DeliveryInr,
             GstPercent = quote.GstPercent, PricesIncludeGst = quote.PricesIncludeGst, GstInr = quote.GstInr, TotalInr = quote.TotalInr,
             DeliveryDays = edition.DeliveryDays, DeliveryName = delivery.Name!, DeliveryMobile = delivery.Mobile!, DeliveryAddress = delivery.Address!,
@@ -167,7 +208,11 @@ public class BookOrderService(ApplicationDbContext db, ShagunBookService books, 
                 new PrintOrderItem
                 {
                     Id = Guid.NewGuid(), Language = request.Language, Quantity = quote.Copies, PricePerCardInr = quote.EachInr, AmountInr = quote.SubtotalInr,
-                    Files = [new PrintOrderFile { Id = Guid.NewGuid(), Kind = PrintFileKind.Book, Content = drawing.Pdf }],
+                    Files =
+                    [
+                        new PrintOrderFile { Id = Guid.NewGuid(), Kind = PrintFileKind.BookInside, Content = drawing.Inside },
+                        new PrintOrderFile { Id = Guid.NewGuid(), Kind = PrintFileKind.BookCover, Content = drawing.Cover },
+                    ],
                 },
             ],
         };

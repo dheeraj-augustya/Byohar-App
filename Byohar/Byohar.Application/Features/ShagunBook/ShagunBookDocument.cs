@@ -71,8 +71,12 @@ public static class ShagunBookDocument
     /// <summary>The page the server turns into the PDF: no buttons, no animation.</summary>
     public static string PdfPage(InvitationDesign design, ShagunBookModel model) => Page(design, model, withTools: false, forPdf: true);
 
+    /// <summary>The book for the printer: all its pages, bleed and binding room. Drawn by <c>IPrintPdfRenderer.DrawBookAsync</c>.</summary>
+    public static string PressPage(InvitationDesign design, ShagunBookModel model, BookPress press) =>
+        Page(design, model, withTools: false, forPdf: true, press);
+
     /// <param name="withTools">False for files saved to Google Drive, which are opened and printed from Drive.</param>
-    public static string Page(InvitationDesign design, ShagunBookModel model, bool withTools = true, bool forPdf = false)
+    public static string Page(InvitationDesign design, ShagunBookModel model, bool withTools = true, bool forPdf = false, BookPress? press = null)
     {
         var data = model.ToJson();
         var body = Placeholders.Render(ThemeStyle.Html(design.Html, design.Look, model.IsHindi), data, htmlEncode: true);
@@ -111,6 +115,9 @@ public static class ShagunBookDocument
             .Append("\n<script>window.SHAGUN_BOOK = ").Append(json).Append(";</script>\n");
         if (!string.IsNullOrWhiteSpace(design.CompiledScript))
             page.Append("<script>\n").Append(InvitationDocument.Guard(design.CompiledScript, "</script")).Append("\n</script>\n");
+        if (press != null)
+            page.Append("<script>window.BOOK_PRESS = ").Append(press.ToJson(model.T["blessings"])).Append(";</script>\n<script>\n")
+                .Append(InvitationDocument.Asset("book-press.js")).Append("</script>\n");
         page.Append("<script>\n").Append(Invitations.Artwork.ArtworkCode.FitScript(design.Html)).Append(InvitationDocument.Asset("book-pages.js")).Append("</script>\n");
         if (withTools) page.Append(ToolsIn(model));
         page.Append("</body>\n</html>\n");

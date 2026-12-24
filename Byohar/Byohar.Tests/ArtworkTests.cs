@@ -161,14 +161,14 @@ public class ArtworkTests(ChromeFixture chrome) : IClassFixture<ChromeFixture>
                 canvas.DrawCircle(x * width + (x == 0 ? 1 : -1) * width * .03f * i, y * height + (y == 0 ? 1 : -1) * width * .03f * (8 - i), width * .05f, fill);
     }
 
-    private static byte[] Png(int width, int height, SKColor paper, SKColor ink)
+    internal static byte[] Png(int width, int height, SKColor paper, SKColor ink)
     {
         using var surface = SKSurface.Create(new SKImageInfo(width, height));
         Draw(surface.Canvas, width, height, paper, ink);
         return surface.Snapshot().Encode(SKEncodedImageFormat.Png, 90).ToArray();
     }
 
-    private static async Task WithFiles(Func<DiskDesignFiles, Task> use)
+    internal static async Task WithFiles(Func<DiskDesignFiles, Task> use)
     {
         var root = Directory.CreateTempSubdirectory("byohar-art").FullName;
         try { await use(new DiskDesignFiles(new ConfigurationBuilder().Build(), new Env(root))); }

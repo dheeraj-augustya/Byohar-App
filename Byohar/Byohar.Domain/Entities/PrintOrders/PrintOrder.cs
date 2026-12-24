@@ -53,8 +53,11 @@ public class PrintOrder
     public string? EditionName { get; set; }
     public string? EditionNameHi { get; set; }
 
-    /// <summary>Inside pages, without the covers.</summary>
+    /// <summary>Inside pages with the family's shagun, without the covers. These decide the price.</summary>
     public int Pages { get; set; }
+
+    /// <summary>All inside pages of the printed book, with photos and lined pages. 0: ordered before books were filled up.</summary>
+    public int PrintedPages { get; set; }
 
     public int IncludedPages { get; set; }
     public decimal BookPriceInr { get; set; }
@@ -124,8 +127,14 @@ public enum PrintFileKind
     /// <summary>Gold foil orders: the foil areas in black.</summary>
     Foil = 2,
 
-    /// <summary>The whole Shagun book.</summary>
+    /// <summary>The whole Shagun book in one A4 file: only in the first orders.</summary>
     Book = 3,
+
+    /// <summary>The inside pages of a Shagun book, with bleed and binding room.</summary>
+    BookInside = 4,
+
+    /// <summary>The front and back cover of a Shagun book, with bleed.</summary>
+    BookCover = 5,
 }
 
 /// <summary>A locked PDF. Written once with the order and never changed.</summary>

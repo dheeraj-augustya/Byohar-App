@@ -9,15 +9,15 @@ namespace Byohar.Api.Services.PrintOrders;
 
 public record BookEditionInput(Guid Id, string NameEn, string NameHi, string DescriptionEn, string DescriptionHi, decimal PriceInr, int IncludedPages,
     decimal ExtraPageInr, decimal DeliveryInr, int DeliveryDays, decimal GstPercent, bool PricesIncludeGst, decimal? MyCostInr, decimal CommissionInr,
-    bool IsActive, bool SelectedFirst, bool MostPopular);
+    bool IsActive, bool SelectedFirst, bool MostPopular, decimal CoverBleedMm);
 
-public record BookPricesInput(bool SellingOn, decimal PaymentFeePercent, List<BookEditionInput> Editions);
+public record BookPricesInput(bool SellingOn, decimal PaymentFeePercent, List<BookEditionInput> Editions, decimal BleedMm, decimal BindingMm, int PageMultiple);
 
 public record BookPriceChange(DateTime On, string By, string What);
 
 /// <param name="PaymentsReady">The Razorpay keys are set on the server; without them nobody can buy.</param>
 public record BookPricesDto(bool SellingOn, decimal PaymentFeePercent, List<BookEditionInput> Editions, bool PaymentsReady, bool TestPayments,
-    DateTime? UpdatedOn, string? UpdatedBy, List<BookPriceChange> History);
+    DateTime? UpdatedOn, string? UpdatedBy, List<BookPriceChange> History, decimal BleedMm, decimal BindingMm, int PageMultiple);
 
 /// <summary>The admin's "Book prices" page. Platform admins only (checked by the controller).</summary>
 public class BookAdminService(ApplicationDbContext db, IPaymentPages pages, IConfiguration config)
@@ -31,11 +31,13 @@ public class BookAdminService(ApplicationDbContext db, IPaymentPages pages, ICon
         var history = await db.AdminAuditLogs.AsNoTracking().Where(a => a.Action == AuditAction).OrderByDescending(a => a.OccurredOn).Take(20)
             .Select(a => new BookPriceChange(a.OccurredOn, a.AdminEmail, a.Detail ?? "")).ToListAsync(ct);
         return new BookPricesDto(shop.SellingOn, shop.PaymentFeePercent, editions.Select(Row).ToList(), pages.IsConfigured,
-            config["Razorpay:KeyId"]?.StartsWith("rzp_test_") == true, shop.UpdatedOn, shop.UpdatedBy, history);
+            config["Razorpay:KeyId"]?.StartsWith("rzp_test_") == true, shop.UpdatedOn, shop.UpdatedBy, history,
+            shop.BleedMm, shop.BindingMm, shop.PageMultiple);
     }
 
     private static BookEditionInput Row(BookEdition e) => new(e.Id, e.NameEn, e.NameHi, e.DescriptionEn, e.DescriptionHi, e.PriceInr, e.IncludedPages,
-        e.ExtraPageInr, e.DeliveryInr, e.DeliveryDays, e.GstPercent, e.PricesIncludeGst, e.MyCostInr, e.CommissionInr, e.IsActive, e.SelectedFirst, e.MostPopular);
+        e.ExtraPageInr, e.DeliveryInr, e.DeliveryDays, e.GstPercent, e.PricesIncludeGst, e.MyCostInr, e.CommissionInr, e.IsActive, e.SelectedFirst, e.MostPopular,
+        e.CoverBleedMm);
 
     /// <summary>New orders use the new prices at once. Orders already made keep their own copy.</summary>
     /// <returns>What changed, one line per book, for the history.</returns>
@@ -46,6 +48,14 @@ public class BookAdminService(ApplicationDbContext db, IPaymentPages pages, ICon
         var changes = new List<string>();
         if (shop.SellingOn != input.SellingOn) changes.Add($"Selling books: {OnOff(shop.SellingOn)} → {OnOff(input.SellingOn)}");
         if (shop.PaymentFeePercent != input.PaymentFeePercent) changes.Add($"Payment fee: {shop.PaymentFeePercent:0.##}% → {input.PaymentFeePercent:0.##}%");
+        void Printer(string name, decimal old, decimal now, string unit)
+        {
+            if (old != now) changes.Add($"Printer, {name}: {old:0.##}{unit} → {now:0.##}{unit}");
+        }
+        Printer("cut allowance", shop.BleedMm, input.BleedMm, " mm");
+        Printer("binding room", shop.BindingMm, input.BindingMm, " mm");
+        Printer("pages in multiples of", shop.PageMultiple, input.PageMultiple, "");
+        (shop.BleedMm, shop.BindingMm, shop.PageMultiple) = (input.BleedMm, input.BindingMm, input.PageMultiple);
         shop.SellingOn = input.SellingOn;
         shop.PaymentFeePercent = input.PaymentFeePercent;
 
@@ -63,6 +73,7 @@ public class BookAdminService(ApplicationDbContext db, IPaymentPages pages, ICon
             (e.PriceInr, e.IncludedPages, e.ExtraPageInr, e.DeliveryInr, e.DeliveryDays) = (now.PriceInr, now.IncludedPages, now.ExtraPageInr, now.DeliveryInr, now.DeliveryDays);
             (e.GstPercent, e.PricesIncludeGst, e.MyCostInr, e.CommissionInr) = (now.GstPercent, now.PricesIncludeGst, now.MyCostInr, now.CommissionInr);
             (e.IsActive, e.SelectedFirst, e.MostPopular) = (now.IsActive, now.SelectedFirst, now.MostPopular);
+            e.CoverBleedMm = now.CoverBleedMm;
         }
         if (BookQuotes.Problems(shop, editions) is { Count: > 0 } problems) return Result<List<string>>.Fail(problems);
         if (changes.Count > 0)
@@ -91,6 +102,7 @@ public class BookAdminService(ApplicationDbContext db, IPaymentPages pages, ICon
         Add("price", old.PriceInr, now.PriceInr);
         Add("extra page", old.ExtraPageInr, now.ExtraPageInr);
         Add("included pages", old.IncludedPages, now.IncludedPages);
+        Add("cover cut allowance (mm)", old.CoverBleedMm, now.CoverBleedMm);
         Add("delivery", old.DeliveryInr, now.DeliveryInr);
         Add("delivery days", old.DeliveryDays, now.DeliveryDays);
         Add("GST", old.GstPercent, now.GstPercent);

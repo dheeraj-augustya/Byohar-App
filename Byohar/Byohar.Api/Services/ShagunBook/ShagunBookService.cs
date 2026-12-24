@@ -82,14 +82,14 @@ public class ShagunBookService
     }
 
     /// <summary>The book to print for an order, with the owner's choice of design and language remembered.</summary>
-    public async Task<Result<BookToPrint>> ToPrintAsync(Guid tenantId, Guid? templateId, CardLanguage language, CancellationToken ct)
+    public async Task<Result<BookToPrint>> ToPrintAsync(Guid tenantId, Guid? templateId, CardLanguage language, BookPress press, CancellationToken ct)
     {
         var chosen = await ChooseAsync(tenantId, templateId, language, ct);
         if (!chosen.Succeeded) return Result<BookToPrint>.Fail(chosen.Messages);
         var (wedding, design) = chosen.Data;
         var model = (await ModelAsync(tenantId, language, ct))!;
         return Result<BookToPrint>.Success(new BookToPrint(wedding, design,
-            ShagunBookDocument.PdfPage(design.ToDesign(files: DesignFiles.Embedded(_files)), model), model.HasEntries));
+            ShagunBookDocument.PressPage(design.ToDesign(files: DesignFiles.Embedded(_files)), model, press), model.HasEntries));
     }
 
     private async Task<Result<(Tenant Wedding, InvitationTemplate Design)>> ChooseAsync(Guid tenantId, Guid? templateId, CardLanguage? language, CancellationToken ct)

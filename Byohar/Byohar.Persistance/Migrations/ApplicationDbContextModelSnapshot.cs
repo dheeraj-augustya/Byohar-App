@@ -1324,6 +1324,10 @@ namespace Byohar.Persistance.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("CoverBleedMm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int>("DeliveryDays")
                         .HasColumnType("int");
 
@@ -1394,6 +1398,7 @@ namespace Byohar.Persistance.Migrations
                         {
                             Id = new Guid("7c1d0000-0000-4000-8000-000000000101"),
                             CommissionInr = 150m,
+                            CoverBleedMm = 3m,
                             DeliveryDays = 10,
                             DeliveryInr = 0m,
                             DescriptionEn = "Soft cover\nA4 colour pages",
@@ -1414,6 +1419,7 @@ namespace Byohar.Persistance.Migrations
                         {
                             Id = new Guid("7c1d0000-0000-4000-8000-000000000102"),
                             CommissionInr = 250m,
+                            CoverBleedMm = 3m,
                             DeliveryDays = 10,
                             DeliveryInr = 0m,
                             DescriptionEn = "Strong hard cover\nA4 colour pages",
@@ -1434,6 +1440,7 @@ namespace Byohar.Persistance.Migrations
                         {
                             Id = new Guid("7c1d0000-0000-4000-8000-000000000103"),
                             CommissionInr = 400m,
+                            CoverBleedMm = 3m,
                             DeliveryDays = 10,
                             DeliveryInr = 0m,
                             DescriptionEn = "Hard cover with gold foil\nA4 colour pages\nGift box",
@@ -1455,6 +1462,17 @@ namespace Byohar.Persistance.Migrations
             modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.BookShop", b =>
                 {
                     b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("BindingMm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("BleedMm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("PageMultiple")
                         .HasColumnType("int");
 
                     b.Property<decimal>("PaymentFeePercent")
@@ -1479,6 +1497,9 @@ namespace Byohar.Persistance.Migrations
                         new
                         {
                             Id = 1,
+                            BindingMm = 10m,
+                            BleedMm = 3m,
+                            PageMultiple = 4,
                             PaymentFeePercent = 2m,
                             SellingOn = true
                         });
@@ -1575,6 +1596,9 @@ namespace Byohar.Persistance.Migrations
 
                     b.Property<bool>("PricesIncludeGst")
                         .HasColumnType("bit");
+
+                    b.Property<int>("PrintedPages")
+                        .HasColumnType("int");
 
                     b.Property<Guid>("RequestId")
                         .HasColumnType("uniqueidentifier");

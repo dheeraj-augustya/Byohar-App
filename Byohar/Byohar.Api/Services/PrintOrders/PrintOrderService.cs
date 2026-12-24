@@ -398,7 +398,8 @@ public partial class PrintOrderService
         var order = await Orders(tenantId).AsNoTracking()
             .FirstOrDefaultAsync(o => o.Id == orderId && o.Status >= PrintOrderStatus.Paid, ct);
         return order?.Items.FirstOrDefault(i => i.Id == itemId) is { } item
-            ? await FileAsync(_db, order, item, order.Kind == PrintOrderKind.Book ? PrintFileKind.Book : PrintFileKind.Card, ct) : null;
+            ? await FileAsync(_db, order, item, order.Kind != PrintOrderKind.Book ? PrintFileKind.Card
+                : order.PrintedPages > 0 ? PrintFileKind.BookInside : PrintFileKind.Book, ct) : null;
     }
 
     internal static async Task<PrintPdf?> FileAsync(ApplicationDbContext db, PrintOrder order, PrintOrderItem item, PrintFileKind kind, CancellationToken ct) =>
@@ -406,7 +407,10 @@ public partial class PrintOrderService
             ? new PrintPdf(pdf, FileName(order, item, kind))
             : null;
 
-    /// <summary>"SH10001-Hindi-100-foil.pdf".</summary>
+    /// <summary>"SH10001-Hindi-100-foil.pdf", "SH10002-Hindi-1-inside.pdf".</summary>
     internal static string FileName(PrintOrder order, PrintOrderItem item, PrintFileKind kind) =>
-        $"{order.Number}-{item.Language}-{item.Quantity}{(kind == PrintFileKind.Card ? "" : "-" + kind.ToString().ToLowerInvariant())}.pdf";
+        $"{order.Number}-{item.Language}-{item.Quantity}{kind switch
+        {
+            PrintFileKind.Card => "", PrintFileKind.BookInside => "-inside", PrintFileKind.BookCover => "-cover", _ => "-" + kind.ToString().ToLowerInvariant(),
+        }}.pdf";
 }

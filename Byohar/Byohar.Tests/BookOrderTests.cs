@@ -5,9 +5,11 @@ using Byohar.Api.Services.Payments;
 using Byohar.Api.Services.PrintOrders;
 using Byohar.Api.Services.ShagunBook;
 using Byohar.Application.Features.PrintOrders;
+using Byohar.Application.Features.ShagunBook;
 using Byohar.Application.Interfaces.Billing;
 using Byohar.Application.Interfaces.Common;
 using Byohar.Application.Interfaces.Email;
+using Byohar.Application.Interfaces.Gallery;
 using Byohar.Application.Interfaces.Invitations;
 using Byohar.Application.Interfaces.Payments;
 using Byohar.Application.Interfaces.Persistance;
@@ -15,6 +17,7 @@ using Byohar.Application.Interfaces.Printing;
 using Byohar.Application.Interfaces.User;
 using Byohar.Application.Models.Email;
 using Byohar.Domain.Entities.Events;
+using Byohar.Domain.Entities.Gallery;
 using Byohar.Domain.Entities.Guests;
 using Byohar.Domain.Entities.Invitations;
 using Byohar.Domain.Entities.PrintOrders;
@@ -111,16 +114,25 @@ public sealed class BookDb : IAsyncLifetime
         public void Pay(string url) => Pages[url.Split('/')[^1]] = Pages[url.Split('/')[^1]] with { State = PaymentPageState.Paid };
     }
 
-    /// <summary>Draws 48 pages: 46 inside and two covers.</summary>
+    /// <summary>Every photo is there except "gone.jpg".</summary>
+    public class FakePhotos : GoogleDb.Quiet
+    {
+        protected override object? Invoke(MethodInfo? m, object?[]? args) =>
+            m!.Name == nameof(IPhotoStorage.Open) ? args![1] is "gone.jpg" ? null : new MemoryStream([1]) : base.Invoke(m, args);
+    }
+
+    /// <summary>Draws 50 pages: 46 with shagun, 2 more and two covers.</summary>
     public class FakeRenderer : GoogleDb.Quiet
     {
         public int Drawn;
+        public BookPress Press = null!;
         protected override object? Invoke(MethodInfo? m, object?[]? args)
         {
             if (m!.Name != nameof(IPrintPdfRenderer.DrawBookAsync)) return base.Invoke(m, args);
             Interlocked.Increment(ref Drawn);
-            return Task.FromResult(Result<BookDrawing>.Success(new BookDrawing(Encoding.UTF8.GetBytes("%PDF " + args![0]!.GetHashCode()),
-                Enumerable.Range(0, 48).Select(n => new[] { (byte)n }).ToList(), 46)));
+            Press = (BookPress)args![1]!;
+            return Task.FromResult(Result<BookDrawing>.Success(new BookDrawing("%PDF inside"u8.ToArray(), "%PDF cover"u8.ToArray(),
+                Enumerable.Range(0, 50).Select(n => new[] { (byte)n }).ToList(), 46, 48, Math.Min(4, Press.Photos.Count), 4)));
         }
     }
 
@@ -142,6 +154,7 @@ public sealed class BookDb : IAsyncLifetime
             $@"Server=(localdb)\MSSQLLocalDB;Database={_name};Trusted_Connection=True;Encrypt=False"));
         var renderer = DispatchProxy.Create<IPrintPdfRenderer, FakeRenderer>();
         Renderer = (FakeRenderer)(object)renderer;
+        s.AddSingleton(DispatchProxy.Create<IPhotoStorage, FakePhotos>());
         s.AddSingleton(renderer).AddSingleton<IPaymentPages>(Payments).AddSingleton<BookPreviews>();
         s.AddSingleton(Nothing<IWeddingFeatures>()).AddSingleton(Nothing<IEmailSender>()).AddSingleton(Options.Create(new EmailSettings()));
         s.AddScoped<IUnitOfWork>(p => new UnitOfWork(p.GetRequiredService<ApplicationDbContext>(), p.GetRequiredService<IHttpContextAccessor>()));
@@ -208,7 +221,7 @@ public class BookOrderTests(BookDb fixture) : IClassFixture<BookDb>
     {
         var seen = await Books(b => b.PreviewAsync(wedding, new BookPreviewRequest(null, language), default));
         Assert.True(seen.Succeeded, string.Join(" ", seen.Messages ?? []));
-        Assert.Equal((48, 46, 2089m), (seen.Data.Pictures, seen.Data.Pages, seen.Data.Prices[Premium].TotalInr));
+        Assert.Equal((50, 46, 48, 2089m), (seen.Data.Pictures, seen.Data.Pages, seen.Data.PrintedPages, seen.Data.Prices[Premium].TotalInr));
         return seen.Data.Version;
     }
 
@@ -224,7 +237,7 @@ public class BookOrderTests(BookDb fixture) : IClassFixture<BookDb>
         var placed = await Place(wedding, Order(await Preview(wedding)));
         Assert.True(placed.Succeeded, string.Join(" ", placed.Messages ?? []));
         var order = placed.Data.Order;
-        Assert.Equal((PrintOrderKind.Book, 46, "Premium hardcover", 2089m), (order.Kind, order.Book!.Pages, order.Book.Name, order.TotalInr));
+        Assert.Equal((PrintOrderKind.Book, 46, 48, "Premium hardcover", 2089m), (order.Kind, order.Book!.Pages, order.Book.PrintedPages, order.Book.Name, order.TotalInr));
         Assert.Equal(PrintOrderStatus.AwaitingPayment, (await Orders(o => o.GetAsync(wedding, order.Id, default))).Data.Status);
         Assert.Null(await Orders(o => o.PdfAsync(wedding, order.Id, order.Items[0].Id, default)));
 
@@ -233,12 +246,49 @@ public class BookOrderTests(BookDb fixture) : IClassFixture<BookDb>
         Assert.Equal(PrintOrderStatus.Paid, paid.Status);
         Assert.NotNull(paid.ExpectedOn);
         var pdf = await Orders(o => o.PdfAsync(wedding, order.Id, order.Items[0].Id, default));
-        Assert.StartsWith("%PDF", Encoding.UTF8.GetString(pdf!.Content));
+        Assert.Equal("%PDF inside", Encoding.UTF8.GetString(pdf!.Content));
         // Paying again gives no second page, and the owner's list shows it once.
         Assert.Null((await Orders(o => o.PayAsync(wedding, order.Id, default))).Data.PaymentUrl);
         Assert.Single(await Orders(o => o.ListAsync(wedding, default)));
         var admin = await Run(s => s.GetRequiredService<PrintAdminService>().ListAsync(new PrintOrderListRequest(order.Number, null), default));
-        Assert.Equal(PrintFileKind.Book, Assert.Single(Assert.Single(admin.Items).Files).Kind);
+        Assert.Equal([PrintFileKind.BookInside, PrintFileKind.BookCover], Assert.Single(admin.Items).Files.Select(f => f.Kind));
+        Assert.Equal([$"{order.Number}-English-1-inside.pdf", $"{order.Number}-English-1-cover.pdf"], admin.Items[0].Files.Select(f => f.FileName));
+        var cover = await Run(s => s.GetRequiredService<PrintAdminService>().FileAsync(order.Id, order.Items[0].Id, PrintFileKind.BookCover, default));
+        Assert.Equal("%PDF cover", Encoding.UTF8.GetString(cover!.Content));
+    }
+
+
+    [Fact]
+    public async Task OnlyThisWeddingsPhotosAndGuestsPhotosOnlyWhenChosen()
+    {
+        async Task<Guid[]> Photos(Guid wedding)
+        {
+            fixture.SignIn(wedding);
+            return await Db(async db =>
+            {
+                GalleryPhoto Of(string file, Guid? guest = null, bool deleted = false) => new() { Id = Guid.NewGuid(), TenantId = wedding, FileName = file, Width = 800, Height = 600, UploadedByGuestId = guest, IsDeleted = deleted };
+                var guest = await db.Guests.Where(g => g.TenantId == wedding).Select(g => g.Id).FirstAsync();
+                GalleryPhoto[] all = [Of($"{Guid.NewGuid():N}.jpg"), Of($"{Guid.NewGuid():N}.jpg", guest), Of($"{Guid.NewGuid():N}.jpg", deleted: true), Of("gone.jpg")];
+                db.AddRange(all);
+                await db.SaveChangesAsync();
+                return all.Select(p => p.Id).ToArray();
+            });
+        }
+        var other = await Wedding();
+        var theirs = await Photos(other);
+        var wedding = await Wedding();
+        var mine = await Photos(wedding);
+        async Task<BookPreviewDto> See(List<Guid>? chosen) => (await Books(b => b.PreviewAsync(wedding, new BookPreviewRequest(null, CardLanguage.English, Premium, chosen), default))).Data;
+
+        var first = await See(null);
+        Assert.Equal([mine[0]], first.Photos);
+        var chosen = await See([.. mine, .. theirs]);
+        Assert.Equal(mine[..2].Order(), chosen.Photos.Order());
+        Assert.Empty((await See([])).Photos);
+        Assert.NotEqual(first.Version, chosen.Version);
+        // The order must have the photos that were looked at.
+        Assert.False((await Place(wedding, Order(first.Version) with { PhotoIds = [] })).Succeeded);
+        Assert.True((await Place(wedding, Order(chosen.Version) with { PhotoIds = chosen.Photos })).Succeeded);
     }
 
     [Fact]
@@ -291,7 +341,7 @@ public class BookOrderTests(BookDb fixture) : IClassFixture<BookDb>
         var (mine, other) = (await Wedding(), await Wedding());
         var version = await Preview(mine);
         var order = (await Place(mine, Order(version))).Data.Order;
-        await Run(s => { var b = s.GetRequiredService<BookOrderService>(); Assert.NotNull(b.Page(mine, version, 47)); Assert.Null(b.Page(mine, version, 48)); Assert.Null(b.Page(other, version, 0)); return Task.FromResult(0); });
+        await Run(s => { var b = s.GetRequiredService<BookOrderService>(); Assert.NotNull(b.Page(mine, version, 49)); Assert.Null(b.Page(mine, version, 50)); Assert.Null(b.Page(other, version, 0)); return Task.FromResult(0); });
         Assert.False((await Books(b => b.QuoteAsync(other, new BookQuoteRequest(Premium, version, 1), default))).Succeeded);
         Assert.False((await Place(other, Order(version))).Succeeded);
         Assert.False((await Orders(o => o.GetAsync(other, order.Id, default))).Succeeded);
@@ -339,11 +389,17 @@ public class BookPriceTests(BookDb fixture) : IClassFixture<BookDb>
         await using var scope = fixture.Services.CreateAsyncScope();
         var admin = scope.ServiceProvider.GetRequiredService<BookAdminService>();
         var page = await admin.GetAsync(default);
-        BookPricesInput With(Func<BookEditionInput, BookEditionInput> change) => new(true, 2, page.Editions.Select(change).ToList());
+        BookPricesInput With(Func<BookEditionInput, BookEditionInput> change) => new(true, 2, page.Editions.Select(change).ToList(), page.BleedMm, page.BindingMm, page.PageMultiple);
 
         var saved = await admin.SaveAsync(With(e => e.PriceInr == 1999 ? e with { PriceInr = 2199, MyCostInr = 900 } : e), "admin@test", default);
         Assert.Equal(["Premium hardcover: price 1999 → 2199, my cost empty → 900"], saved.Data);
         Assert.Contains((await admin.GetAsync(default)).Editions, e => e.PriceInr == 2199);
+
+        Assert.Equal((3m, 10m, 4), (page.BleedMm, page.BindingMm, page.PageMultiple));
+        page = await admin.GetAsync(default);
+        var printer = await admin.SaveAsync(With(e => e.PriceInr == 2199 ? e with { CoverBleedMm = 15 } : e) with { BindingMm = 12, PageMultiple = 8 }, "admin@test", default);
+        Assert.Equal(["Printer, binding room: 10 mm → 12 mm", "Printer, pages in multiples of: 4 → 8", "Premium hardcover: cover cut allowance (mm) 3 → 15"], printer.Data);
+        Assert.False((await admin.SaveAsync(With(e => e) with { BleedMm = 99 }, "admin@test", default)).Succeeded);
 
         await using var other = fixture.Services.CreateAsyncScope();
         var refused = await other.ServiceProvider.GetRequiredService<BookAdminService>().SaveAsync(With(e => e with { PriceInr = -5 }), "admin@test", default);

@@ -4,7 +4,9 @@
    3. a long section goes on to a new page with its heading; a row or a gift is never split.
    When done, body[data-ready] is "ok": the PDF waits for it. */
 (function () {
-  var MM = 96 / 25.4, PAGE = 296.5 * MM, SMALLEST = 8 * 96 / 72;
+  var MM = 96 / 25.4, PAGE = 296.5 * MM, 
+    /* A printed page is made a little smaller to leave room for the binding, so its text starts larger. */
+    SMALLEST = 8 * 96 / 72 / (window.BOOK_PRESS ? (210 - window.BOOK_PRESS.binding) / 210 : 1);
   var root = document.documentElement;
   var all = function (selector, from) { return Array.prototype.slice.call((from || document).querySelectorAll(selector)); };
   var px = function (el) { return parseFloat(getComputedStyle(el).fontSize); };
@@ -13,7 +15,7 @@
     all('.sheet *').forEach(function (el) {
       if (el.closest('svg')) return;
       var written = Array.prototype.some.call(el.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); });
-      if (written && px(el) < SMALLEST - .05) el.style.fontSize = '8pt';
+      if (written && px(el) < SMALLEST - .05) el.style.fontSize = SMALLEST + 'px';
     });
   }
 
@@ -97,7 +99,9 @@
       if (fit) root.style.setProperty('--fit', fit); else root.style.removeProperty('--fit');
       /* Pages whose text still doesn't fit: the server writes this in its log. */
       document.body.dataset.cut = all('.sheet').filter(function (s) { return s.scrollHeight > s.clientHeight + 2 && s.clientHeight > PAGE - 9; }).length;
-      document.body.dataset.ready = 'ok';
+      var ready = function () { document.body.dataset.ready = 'ok'; };
+      if (!window.BOOK_PRESS) ready();
+      else Promise.resolve().then(window.bookPress).then(ready, function (e) { document.body.dataset.pressError = String(e); ready(); });
     }
   }
 

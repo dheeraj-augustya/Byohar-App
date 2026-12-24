@@ -11,6 +11,15 @@ public class BookShop
     /// <summary>What the payment company keeps. Only used to show the admin the profit.</summary>
     public decimal PaymentFeePercent { get; set; }
 
+    /// <summary>How far an inside page's background goes past the cut line.</summary>
+    public decimal BleedMm { get; set; } = 3;
+
+    /// <summary>Extra room on the side where the pages are bound.</summary>
+    public decimal BindingMm { get; set; } = 10;
+
+    /// <summary>The number of inside pages is rounded up to a multiple of this. The customer doesn't pay for the pages added.</summary>
+    public int PageMultiple { get; set; } = 4;
+
     public DateTime? UpdatedOn { get; set; }
     public string? UpdatedBy { get; set; }
 }
@@ -30,6 +39,9 @@ public class BookEdition
     public decimal PriceInr { get; set; }
     public int IncludedPages { get; set; }
     public decimal ExtraPageInr { get; set; }
+
+    /// <summary>How far the cover's background goes past the cut line. A hard cover is folded over its board and needs more.</summary>
+    public decimal CoverBleedMm { get; set; } = 3;
 
     /// <summary>Charged once per order.</summary>
     public decimal DeliveryInr { get; set; }
