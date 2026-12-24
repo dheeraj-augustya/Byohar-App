@@ -1,0 +1,184 @@
+using Byohar.Api.Services.ShagunBook;
+using Byohar.Application.Features.PrintOrders;
+using Byohar.Application.Interfaces.Billing;
+using Byohar.Application.Interfaces.Payments;
+using Byohar.Application.Interfaces.Printing;
+using Byohar.Domain.Entities.Invitations;
+using Byohar.Domain.Entities.PrintOrders;
+using Byohar.Domain.Entities.Tenant;
+using Byohar.Persistance.Contexts;
+using Byohar.Shared.Wrapper;
+using Microsoft.EntityFrameworkCore;
+
+namespace Byohar.Api.Services.PrintOrders;
+
+/// <param name="Ready">Books can be bought now. <paramref name="Entries"/> can still be 0, and the app says why it can't go on.</param>
+/// <param name="Orders">Orders of any kind already made.</param>
+/// <param name="FunctionsOver">The last function is over, so the book is complete.</param>
+public record BookOffer(bool Ready, int Entries, decimal FromPriceInr, int Orders, bool FunctionsOver);
+
+/// <summary>What a customer sees of an edition. The admin's cost and commission are never here.</summary>
+public record BookEditionDto(Guid Id, string NameEn, string NameHi, string DescriptionEn, string DescriptionHi, decimal PriceInr,
+    int IncludedPages, decimal ExtraPageInr, decimal DeliveryInr, int DeliveryDays, bool SelectedFirst, bool MostPopular);
+
+public record BookStart(List<BookEditionDto> Editions, CardLanguage Language, Guid? DesignId, PrintDelivery Delivery, bool FunctionsToCome, int MaxCopies);
+
+public record BookPreviewRequest(Guid? DesignId, CardLanguage Language);
+
+/// <param name="Version">Which book this is. The order must name it, so nobody pays for a book they haven't seen.</param>
+public record BookPreviewDto(string Version, int Pictures, int Pages, Dictionary<Guid, BookQuote> Prices);
+
+public record BookQuoteRequest(Guid EditionId, string Version, int Copies);
+
+public record BookQuoteDto(BookQuote Quote, DateOnly ExpectedOn);
+
+/// <param name="ShownTotalInr">The total on the customer's screen. Never used as the price: if it differs from ours, nothing is ordered.</param>
+public record PlaceBookOrder(Guid RequestId, Guid EditionId, Guid? DesignId, CardLanguage Language, string Version, int Copies,
+    PrintDelivery Delivery, bool Checked, decimal ShownTotalInr);
+
+/// <summary>
+/// The owner buying their printed Shagun book. Every method takes the signed-in owner's wedding. The order itself,
+/// its payment and its tracking are the same as for printed cards.
+/// </summary>
+public class BookOrderService(ApplicationDbContext db, ShagunBookService books, BookPreviews previews, IPrintPdfRenderer renderer,
+    IPaymentPages pages, PrintOrderService orders, IWeddingFeatures features)
+{
+    private const string NotSold = "Printed books aren't available right now.";
+    private const string NoEntries = "Record at least one shagun first. The book is made from your entries.";
+    private const string LookAgain = "The book has changed since you saw it. Please look at the preview again.";
+
+    private async Task<List<BookEdition>> EditionsAsync(CancellationToken ct) =>
+        pages.IsConfigured && await db.BookShop.AnyAsync(s => s.SellingOn, ct)
+            ? await db.BookEditions.AsNoTracking().Where(e => e.IsActive).OrderBy(e => e.SortOrder).ToListAsync(ct) : [];
+
+    private Task<int> EntriesAsync(Guid tenantId, CancellationToken ct) =>
+        db.ShagunEntries.CountAsync(s => s.TenantId == tenantId && !s.IsDeleted, ct);
+
+    private async Task<DateTime?> LastFunctionAsync(Guid tenantId, CancellationToken ct) =>
+        await db.Events.Where(e => e.TenantId == tenantId && e.IsActive).MaxAsync(e => (DateTime?)e.Date, ct);
+
+    private static DateTime Today => PrintOrderService.Today.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+
+    public async Task<BookOffer> OfferAsync(Guid tenantId, CancellationToken ct)
+    {
+        var editions = await features.BlockedAsync(tenantId, WeddingFeatures.ShagunBook, ct) == null ? await EditionsAsync(ct) : [];
+        return new BookOffer(editions.Count > 0, await EntriesAsync(tenantId, ct), editions.Count > 0 ? editions.Min(e => e.PriceInr) : 0,
+            await db.PrintOrders.CountAsync(o => o.TenantId == tenantId && o.Status != PrintOrderStatus.Cancelled, ct),
+            await LastFunctionAsync(tenantId, ct) is { } last && last.Date < Today);
+    }
+
+    public async Task<Result<BookStart>> StartAsync(Guid tenantId, Guid userId, CancellationToken ct)
+    {
+        if (await features.BlockedAsync(tenantId, WeddingFeatures.ShagunBook, ct) is { } off) return Result<BookStart>.Fail(off);
+        var editions = await EditionsAsync(ct);
+        if (editions.Count == 0) return Result<BookStart>.Fail(NotSold);
+        if (await EntriesAsync(tenantId, ct) == 0) return Result<BookStart>.Fail(NoEntries);
+        var wedding = await db.Tenants.AsNoTracking().FirstAsync(t => t.Id == tenantId, ct);
+        return Result<BookStart>.Success(new BookStart(
+            editions.Select(e => new BookEditionDto(e.Id, e.NameEn, e.NameHi, e.DescriptionEn, e.DescriptionHi, e.PriceInr, e.IncludedPages,
+                e.ExtraPageInr, e.DeliveryInr, e.DeliveryDays, e.SelectedFirst, e.MostPopular)).ToList(),
+            wedding.ShagunBookLanguage ?? wedding.CardLanguage, wedding.ShagunBookTemplateId, await orders.DeliveryAsync(tenantId, userId, ct),
+            await LastFunctionAsync(tenantId, ct) is { } last && last.Date >= Today, BookQuotes.MaxCopies));
+    }
+
+    // ───────────── The family's own book ─────────────
+
+    /// <summary>Draws the very pages that will be printed, and says how many there are and what each edition costs with them.</summary>
+    public async Task<Result<BookPreviewDto>> PreviewAsync(Guid tenantId, BookPreviewRequest request, CancellationToken ct)
+    {
+        var editions = await EditionsAsync(ct);
+        if (editions.Count == 0) return Result<BookPreviewDto>.Fail(NotSold);
+        var drawn = await DrawAsync(tenantId, request.DesignId, request.Language, null, ct);
+        if (!drawn.Succeeded) return Result<BookPreviewDto>.Fail(drawn.Messages);
+        var (_, version, book) = drawn.Data;
+        return Result<BookPreviewDto>.Success(new BookPreviewDto(version, book.Pages.Count, book.InsidePages,
+            editions.ToDictionary(e => e.Id, e => BookQuotes.For(e, book.InsidePages, 1).Data)));
+    }
+
+    /// <param name="expected">The version the customer saw; any other book is refused.</param>
+    private async Task<Result<(BookToPrint Book, string Version, BookDrawing Drawing)>> DrawAsync(Guid tenantId, Guid? designId,
+        CardLanguage language, string? expected, CancellationToken ct)
+    {
+        static Result<(BookToPrint, string, BookDrawing)> No(params string[] why) => Result<(BookToPrint, string, BookDrawing)>.Fail(why.ToList());
+        if (!Enum.IsDefined(language)) return No("Choose English or Hindi.");
+        var made = await books.ToPrintAsync(tenantId, designId, language, ct);
+        if (!made.Succeeded) return No([.. made.Messages]);
+        if (!made.Data.HasEntries) return No(NoEntries);
+        var version = BookPreviews.VersionOf(made.Data.Html);
+        if (expected != null && expected != version) return No(LookAgain);
+        if (previews.Find(tenantId, version) is not { } drawing)
+        {
+            var drawn = await renderer.DrawBookAsync(made.Data.Html, ct);
+            if (!drawn.Succeeded) return No([.. drawn.Messages]);
+            previews.Keep(tenantId, version, drawing = drawn.Data);
+        }
+        return Result<(BookToPrint, string, BookDrawing)>.Success((made.Data, version, drawing));
+    }
+
+    /// <summary>One page of a book this wedding has just previewed.</summary>
+    public byte[]? Page(Guid tenantId, string version, int number) =>
+        previews.Find(tenantId, version)?.Pages.ElementAtOrDefault(number);
+
+    public async Task<Result<BookQuoteDto>> QuoteAsync(Guid tenantId, BookQuoteRequest request, CancellationToken ct)
+    {
+        if ((await EditionsAsync(ct)).FirstOrDefault(e => e.Id == request.EditionId) is not { } edition) return Result<BookQuoteDto>.Fail(NotSold);
+        if (previews.Find(tenantId, request.Version) is not { } book) return Result<BookQuoteDto>.Fail(LookAgain);
+        var quote = BookQuotes.For(edition, book.InsidePages, request.Copies);
+        return quote.Succeeded
+            ? Result<BookQuoteDto>.Success(new BookQuoteDto(quote.Data, PrintOrderService.Today.AddDays(edition.DeliveryDays)))
+            : Result<BookQuoteDto>.Fail(quote.Messages);
+    }
+
+    // ───────────── Ordering ─────────────
+
+    /// <summary>Locks the book the customer saw as an unpaid order and makes its payment page. Nothing in the request about money is believed.</summary>
+    public async Task<Result<PlacedPrintOrder>> PlaceAsync(Guid tenantId, PlaceBookOrder request, CancellationToken ct)
+    {
+        if (request.RequestId == Guid.Empty || string.IsNullOrEmpty(request.Version))
+            return Result<PlacedPrintOrder>.Fail("Something is missing in this order. Please try again.");
+        if (await orders.RepeatedAsync(tenantId, request.RequestId, ct) is { } repeated) return await orders.PayAsync(tenantId, repeated, ct);
+
+        if ((await EditionsAsync(ct)).FirstOrDefault(e => e.Id == request.EditionId) is not { } edition) return Result<PlacedPrintOrder>.Fail(NotSold);
+        if (!request.Checked) return Result<PlacedPrintOrder>.Fail("Please check all names and amounts, and tick the box.");
+        var (delivery, problems) = PrintOrderService.Check(request.Delivery);
+        if (problems.Count > 0) return Result<PlacedPrintOrder>.Fail(problems);
+
+        var drawn = await DrawAsync(tenantId, request.DesignId, request.Language, request.Version, ct);
+        if (!drawn.Succeeded) return Result<PlacedPrintOrder>.Fail(drawn.Messages);
+        var (book, _, drawing) = drawn.Data;
+        var quoted = BookQuotes.For(edition, drawing.InsidePages, request.Copies);
+        if (!quoted.Succeeded) return Result<PlacedPrintOrder>.Fail(quoted.Messages);
+        var quote = quoted.Data;
+        if (quote.TotalInr != request.ShownTotalInr) return Result<PlacedPrintOrder>.Fail("The price has changed. Please check the new total.");
+
+        if (await orders.CloseUnpaidAsync(tenantId, PrintOrderKind.Book, request.RequestId, ct) is { } stop) return Result<PlacedPrintOrder>.Fail(stop);
+
+        var order = new PrintOrder
+        {
+            Id = Guid.NewGuid(), Kind = PrintOrderKind.Book, TenantId = tenantId, RequestId = request.RequestId, WeddingName = book.Wedding.Name,
+            DesignId = book.Design.Id, DesignName = book.Design.Name, DesignVersion = book.Design.Version, Status = PrintOrderStatus.AwaitingPayment,
+            EditionName = edition.NameEn, EditionNameHi = edition.NameHi, Pages = quote.Pages, IncludedPages = quote.IncludedPages,
+            BookPriceInr = quote.PriceInr, ExtraPageInr = quote.ExtraPageInr, SubtotalInr = quote.SubtotalInr, DeliveryInr = quote.DeliveryInr,
+            GstPercent = quote.GstPercent, PricesIncludeGst = quote.PricesIncludeGst, GstInr = quote.GstInr, TotalInr = quote.TotalInr,
+            DeliveryDays = edition.DeliveryDays, DeliveryName = delivery.Name!, DeliveryMobile = delivery.Mobile!, DeliveryAddress = delivery.Address!,
+            DeliveryPin = delivery.Pin!, WeddingDate = DateOnly.FromDateTime(await LastFunctionAsync(tenantId, ct) ?? Today), CreatedOn = DateTime.UtcNow,
+            Items =
+            [
+                new PrintOrderItem
+                {
+                    Id = Guid.NewGuid(), Language = request.Language, Quantity = quote.Copies, PricePerCardInr = quote.EachInr, AmountInr = quote.SubtotalInr,
+                    Files = [new PrintOrderFile { Id = Guid.NewGuid(), Kind = PrintFileKind.Book, Content = drawing.Pdf }],
+                },
+            ],
+        };
+        await using (await db.LockWeddingAsync(tenantId, ct))
+        {
+            if (await orders.RepeatedAsync(tenantId, request.RequestId, ct) == null)
+            {
+                db.PrintOrders.Add(order);
+                await db.SaveChangesAsync(ct);
+            }
+        }
+        return await orders.PayAsync(tenantId, (await orders.RepeatedAsync(tenantId, request.RequestId, ct))!.Value, ct);
+    }
+}

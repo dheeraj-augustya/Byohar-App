@@ -46,10 +46,12 @@ public partial class PrintOrderService
     private readonly IInvitationLinks _links;
     private readonly ILogger<PrintOrderService> _logger;
     private readonly IDesignFiles _files;
+    private readonly PrintPaymentService _payments;
 
     public PrintOrderService(ApplicationDbContext db, IUnitOfWork uow, IPrintPdfRenderer renderer, IPaymentPages pages,
-        IInvitationLinks links, ILogger<PrintOrderService> logger, IDesignFiles files)
+        IInvitationLinks links, ILogger<PrintOrderService> logger, IDesignFiles files, PrintPaymentService payments)
     {
+        _payments = payments;
         _files = files;
         _links = links;
         _db = db;
@@ -110,7 +112,15 @@ public partial class PrintOrderService
         async Task<PrintCardDetails> Filled(CardLanguage language) => PrintCardDetails.From(shop.Wedding, events, language, texts, Today,
             await CardTopChoice.Of(shop.Wedding).HeadAsync(_uow, language, texts, ct));
 
-        // The last address they used, else the account's name and number.
+        return Result<PrintStart>.Success(new PrintStart(shop.Design.Id, shop.Design.Version, shop.Design.Name, shop.Wedding.CardLanguage,
+            shop.Settings.MinQuantity, shop.Settings.QuantityStep, PrintCardDetails.MaxFunctions, shop.Finishes,
+            await Filled(CardLanguage.English), await Filled(CardLanguage.Hindi), await DeliveryAsync(tenantId, userId, ct),
+            await CardTopOptions.LoadAsync(_uow, _links, shop.Wedding, shop.Design, texts, ct)));
+    }
+
+    /// <summary>The last address they used, else the account's name and number.</summary>
+    internal async Task<PrintDelivery> DeliveryAsync(Guid tenantId, Guid userId, CancellationToken ct)
+    {
         var last = await _db.PrintOrders.AsNoTracking().Where(o => o.TenantId == tenantId).OrderByDescending(o => o.CreatedOn)
             .Select(o => new PrintDelivery(o.DeliveryName, o.DeliveryMobile, o.DeliveryAddress, o.DeliveryPin)).FirstOrDefaultAsync(ct);
         if (last == null)
@@ -119,10 +129,7 @@ public partial class PrintOrderService
                 .Select(u => new { u.FirstName, u.LastName, u.PhoneNumber }).FirstOrDefaultAsync(ct);
             last = new PrintDelivery(TextTidy.LineOrNull($"{user?.FirstName} {user?.LastName}"), Mobile(user?.PhoneNumber), null, null);
         }
-        return Result<PrintStart>.Success(new PrintStart(shop.Design.Id, shop.Design.Version, shop.Design.Name, shop.Wedding.CardLanguage,
-            shop.Settings.MinQuantity, shop.Settings.QuantityStep, PrintCardDetails.MaxFunctions, shop.Finishes,
-            await Filled(CardLanguage.English), await Filled(CardLanguage.Hindi), last,
-            await CardTopOptions.LoadAsync(_uow, _links, shop.Wedding, shop.Design, texts, ct)));
+        return last;
     }
 
     /// <summary>
@@ -236,7 +243,7 @@ public partial class PrintOrderService
             (i.Language, kind, Pdf: await _renderer.RenderAsync(Page(shop.Design, i.Details, symbols[i.Language], i.Language, texts, kind), ct)))));
         if (made.FirstOrDefault(m => !m.Pdf.Succeeded).Pdf is { } failed) return Result<PlacedPrintOrder>.Fail(NotDrawn(shop.Design, failed.Messages));
 
-        if (await CloseUnpaidAsync(tenantId, request.RequestId, ct) is { } stop) return Result<PlacedPrintOrder>.Fail(stop);
+        if (await CloseUnpaidAsync(tenantId, PrintOrderKind.Cards, request.RequestId, ct) is { } stop) return Result<PlacedPrintOrder>.Fail(stop);
 
         var order = new PrintOrder
         {
@@ -268,25 +275,25 @@ public partial class PrintOrderService
         return await PayAsync(tenantId, (await RepeatedAsync(tenantId, request.RequestId, ct))!.Value, ct);
     }
 
-    private async Task<Guid?> RepeatedAsync(Guid tenantId, Guid requestId, CancellationToken ct) =>
+    internal async Task<Guid?> RepeatedAsync(Guid tenantId, Guid requestId, CancellationToken ct) =>
         await _db.PrintOrders.Where(o => o.TenantId == tenantId && o.RequestId == requestId).Select(o => (Guid?)o.Id).FirstOrDefaultAsync(ct);
 
     /// <summary>
     /// The customer went back and changed something after an unpaid order. The old payment page must stop
     /// working first, or they could pay for both. Returns why the new order can't go on, or null.
     /// </summary>
-    private async Task<string?> CloseUnpaidAsync(Guid tenantId, Guid newRequestId, CancellationToken ct)
+    internal async Task<string?> CloseUnpaidAsync(Guid tenantId, PrintOrderKind kind, Guid newRequestId, CancellationToken ct)
     {
         var unpaid = await _db.PrintOrders.Include(o => o.Payments)
-            .Where(o => o.TenantId == tenantId && o.Status == PrintOrderStatus.AwaitingPayment && o.RequestId != newRequestId).ToListAsync(ct);
+            .Where(o => o.TenantId == tenantId && o.Kind == kind && o.Status == PrintOrderStatus.AwaitingPayment && o.RequestId != newRequestId).ToListAsync(ct);
         foreach (var order in unpaid)
         {
             foreach (var page in order.Payments.Where(p => p.ExpiresOn > Now))
             {
                 if (await _pages.CloseAsync(page.LinkId, ct)) continue;
-                return await _pages.StateAsync(page.LinkId, ct) == PaymentPageState.Paid
-                    ? $"Order {order.Number} is already paid. Please look at it in \"Your printed cards\" first."
-                    : "Couldn't reach the payment service. Please try again.";
+                if (await _pages.StateAsync(page.LinkId, ct) != PaymentPageState.Paid) return "Couldn't reach the payment service. Please try again.";
+                await _payments.CheckAsync(order.Id, ct);
+                return $"Order {order.Number} is already paid. Please look at it in \"My orders\" first.";
             }
             // Not a plain save: a payment message may be marking it as paid right now, and that must win.
             await _db.PrintOrders.Where(o => o.Id == order.Id && o.Status == PrintOrderStatus.AwaitingPayment)
@@ -346,6 +353,9 @@ public partial class PrintOrderService
             {
                 case null: return Result<PlacedPrintOrder>.Success(new PlacedPrintOrder(shown, null), PaymentDown);
                 case PaymentPageState.Paid:
+                    await _payments.CheckAsync(orderId, ct);
+                    if (await Orders(tenantId).AsNoTracking().FirstAsync(o => o.Id == orderId, ct) is { Status: >= PrintOrderStatus.Paid } paid)
+                        return Result<PlacedPrintOrder>.Success(new PlacedPrintOrder(PrintOrderDto.From(paid), null));
                     return Result<PlacedPrintOrder>.Success(new PlacedPrintOrder(shown, null), "Your payment is being confirmed. Please check again in a few minutes.");
                 case PaymentPageState.Open when !await _pages.CloseAsync(last.LinkId, ct):
                     return Result<PlacedPrintOrder>.Success(new PlacedPrintOrder(shown, null), PaymentDown);
@@ -355,7 +365,7 @@ public partial class PrintOrderService
         {
             Id = Guid.NewGuid(), OrderId = order.Id, AmountPaise = (long)(order.TotalInr * 100), CreatedOn = Now, ExpiresOn = Now + PageLife,
         };
-        var page = await _pages.CreateAsync(payment.Id, payment.AmountPaise, $"Printed wedding cards, order {order.Number}",
+        var page = await _pages.CreateAsync(payment.Id, payment.AmountPaise, $"{(order.Kind == PrintOrderKind.Book ? "Printed Shagun book" : "Printed wedding cards")}, order {order.Number}",
             order.DeliveryName, order.DeliveryMobile, payment.ExpiresOn, ct);
         if (page == null) return Result<PlacedPrintOrder>.Success(new PlacedPrintOrder(shown, null), PaymentDown);
         payment.LinkId = page.Id;
@@ -373,17 +383,22 @@ public partial class PrintOrderService
         (await Orders(tenantId).AsNoTracking().Where(o => o.Status != PrintOrderStatus.Cancelled)
             .OrderByDescending(o => o.CreatedOn).ToListAsync(ct)).Select(PrintOrderDto.From).ToList();
 
-    public async Task<Result<PrintOrderDto>> GetAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
-        await Orders(tenantId).AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId, ct) is { } order
+    public async Task<Result<PrintOrderDto>> GetAsync(Guid tenantId, Guid orderId, CancellationToken ct)
+    {
+        if (await _db.PrintOrders.AnyAsync(o => o.Id == orderId && o.TenantId == tenantId && o.Status == PrintOrderStatus.AwaitingPayment, ct))
+            await _payments.CheckAsync(orderId, ct);
+        return await Orders(tenantId).AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId, ct) is { } order
             ? Result<PrintOrderDto>.Success(PrintOrderDto.From(order))
             : Result<PrintOrderDto>.Fail(NotFound);
+    }
 
     /// <summary>The owner's locked card, once it's paid for. Null for anyone else's order.</summary>
     public async Task<PrintPdf?> PdfAsync(Guid tenantId, Guid orderId, Guid itemId, CancellationToken ct)
     {
         var order = await Orders(tenantId).AsNoTracking()
             .FirstOrDefaultAsync(o => o.Id == orderId && o.Status >= PrintOrderStatus.Paid, ct);
-        return order?.Items.FirstOrDefault(i => i.Id == itemId) is { } item ? await FileAsync(_db, order, item, PrintFileKind.Card, ct) : null;
+        return order?.Items.FirstOrDefault(i => i.Id == itemId) is { } item
+            ? await FileAsync(_db, order, item, order.Kind == PrintOrderKind.Book ? PrintFileKind.Book : PrintFileKind.Card, ct) : null;
     }
 
     internal static async Task<PrintPdf?> FileAsync(ApplicationDbContext db, PrintOrder order, PrintOrderItem item, PrintFileKind kind, CancellationToken ct) =>

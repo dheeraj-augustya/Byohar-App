@@ -439,6 +439,56 @@ namespace Byohar.Persistence.Extensions
                     new Byohar.Domain.Entities.PrintOrders.PrintPrice { Id = new Guid("7c1d0000-0000-4000-8000-000000000006"), Finish = Byohar.Domain.Entities.PrintOrders.PrintFinish.GoldFoil, QuantityFrom = 300, PricePerCardInr = 150, IsActive = true });
             });
 
+            builder.Entity<Byohar.Domain.Entities.PrintOrders.BookShop>(b =>
+            {
+                b.ToTable("BookShop");
+                b.HasKey(x => x.Id);
+                b.Property(x => x.Id).ValueGeneratedNever();
+                b.Property(x => x.PaymentFeePercent).HasPrecision(5, 2);
+                b.Property(x => x.UpdatedBy).HasMaxLength(256);
+                // Nothing can be bought until the payment keys are on the server, whatever this says.
+                b.HasData(new Byohar.Domain.Entities.PrintOrders.BookShop { Id = Byohar.Domain.Entities.PrintOrders.BookShop.OnlyId, SellingOn = true, PaymentFeePercent = 2 });
+            });
+
+            builder.Entity<Byohar.Domain.Entities.PrintOrders.BookEdition>(b =>
+            {
+                b.ToTable("BookEditions");
+                b.HasKey(x => x.Id);
+                b.Property(x => x.NameEn).HasMaxLength(80).IsRequired();
+                b.Property(x => x.NameHi).HasMaxLength(80).IsRequired();
+                b.Property(x => x.DescriptionEn).HasMaxLength(500).IsRequired();
+                b.Property(x => x.DescriptionHi).HasMaxLength(500).IsRequired();
+                b.Property(x => x.GstPercent).HasPrecision(5, 2);
+                b.Property(x => x.PriceInr).HasPrecision(12, 2);
+                b.Property(x => x.ExtraPageInr).HasPrecision(12, 2);
+                b.Property(x => x.DeliveryInr).HasPrecision(12, 2);
+                b.Property(x => x.MyCostInr).HasPrecision(12, 2);
+                b.Property(x => x.CommissionInr).HasPrecision(12, 2);
+                // Starting values. The admin changes them on "Book prices"; a new version of the app never overwrites them.
+                b.HasData(
+                    new Byohar.Domain.Entities.PrintOrders.BookEdition
+                    {
+                        Id = new Guid("7c1d0000-0000-4000-8000-000000000101"), SortOrder = 1, NameEn = "Basic softcover", NameHi = "बेसिक सॉफ़्ट कवर",
+                        DescriptionEn = "Soft cover\nA4 colour pages", DescriptionHi = "सॉफ़्ट कवर\nA4 रंगीन पन्ने",
+                        PriceInr = 1299, IncludedPages = 40, ExtraPageInr = 15, CommissionInr = 150, DeliveryInr = 0, DeliveryDays = 10,
+                        GstPercent = 18, PricesIncludeGst = true, IsActive = true, SelectedFirst = false,
+                    },
+                    new Byohar.Domain.Entities.PrintOrders.BookEdition
+                    {
+                        Id = new Guid("7c1d0000-0000-4000-8000-000000000102"), SortOrder = 2, NameEn = "Premium hardcover", NameHi = "प्रीमियम हार्ड कवर",
+                        DescriptionEn = "Strong hard cover\nA4 colour pages", DescriptionHi = "मज़बूत हार्ड कवर\nA4 रंगीन पन्ने",
+                        PriceInr = 1999, IncludedPages = 40, ExtraPageInr = 15, CommissionInr = 250, DeliveryInr = 0, DeliveryDays = 10,
+                        GstPercent = 18, PricesIncludeGst = true, IsActive = true, SelectedFirst = true,
+                    },
+                    new Byohar.Domain.Entities.PrintOrders.BookEdition
+                    {
+                        Id = new Guid("7c1d0000-0000-4000-8000-000000000103"), SortOrder = 3, NameEn = "Royal gold foil and box", NameHi = "रॉयल गोल्ड फ़ॉइल और बॉक्स",
+                        DescriptionEn = "Hard cover with gold foil\nA4 colour pages\nGift box", DescriptionHi = "गोल्ड फ़ॉइल वाला हार्ड कवर\nA4 रंगीन पन्ने\nगिफ़्ट बॉक्स",
+                        PriceInr = 3499, IncludedPages = 40, ExtraPageInr = 15, CommissionInr = 400, DeliveryInr = 0, DeliveryDays = 10,
+                        GstPercent = 18, PricesIncludeGst = true, IsActive = true, SelectedFirst = false,
+                    });
+            });
+
             builder.Entity<Byohar.Domain.Entities.PrintOrders.PrintOrder>(b =>
             {
                 b.ToTable("PrintOrders");
@@ -447,7 +497,9 @@ namespace Byohar.Persistence.Extensions
                 b.HasIndex(x => x.Sequence).IsUnique();
                 b.Property(x => x.WeddingName).HasMaxLength(200).IsRequired();
                 b.Property(x => x.DesignName).HasMaxLength(80).IsRequired();
-                foreach (var money in new[] { nameof(Byohar.Domain.Entities.PrintOrders.PrintOrder.SubtotalInr), nameof(Byohar.Domain.Entities.PrintOrders.PrintOrder.DeliveryInr), nameof(Byohar.Domain.Entities.PrintOrders.PrintOrder.GstInr), nameof(Byohar.Domain.Entities.PrintOrders.PrintOrder.TotalInr) })
+                b.Property(x => x.EditionName).HasMaxLength(80);
+                b.Property(x => x.EditionNameHi).HasMaxLength(80);
+                foreach (var money in new[] { nameof(Byohar.Domain.Entities.PrintOrders.PrintOrder.BookPriceInr), nameof(Byohar.Domain.Entities.PrintOrders.PrintOrder.ExtraPageInr), nameof(Byohar.Domain.Entities.PrintOrders.PrintOrder.SubtotalInr), nameof(Byohar.Domain.Entities.PrintOrders.PrintOrder.DeliveryInr), nameof(Byohar.Domain.Entities.PrintOrders.PrintOrder.GstInr), nameof(Byohar.Domain.Entities.PrintOrders.PrintOrder.TotalInr) })
                     b.Property(money).HasPrecision(12, 2);
                 b.Property(x => x.GstPercent).HasPrecision(5, 2);
                 b.Property(x => x.DeliveryName).HasMaxLength(100).IsRequired();

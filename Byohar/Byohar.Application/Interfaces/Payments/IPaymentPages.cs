@@ -24,6 +24,12 @@ public interface IPaymentPages
     /// </summary>
     Task<PaymentPageState?> StateAsync(string pageId, CancellationToken ct);
 
+    /// <summary>
+    /// The money received through a page, asked from the payment company itself with our secret key, so it is as
+    /// good as a signed message. Null when nothing was paid or the company can't be reached.
+    /// </summary>
+    Task<ReceivedPayment?> PaidAsync(string pageId, CancellationToken ct);
+
     /// <summary>Stops a page from taking money. False when that isn't certain.</summary>
     Task<bool> CloseAsync(string pageId, CancellationToken ct);
 

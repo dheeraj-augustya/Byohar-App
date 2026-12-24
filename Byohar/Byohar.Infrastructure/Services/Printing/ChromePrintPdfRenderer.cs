@@ -29,6 +29,9 @@ public sealed partial class ChromePrintPdfRenderer(IConfiguration config, ILogge
     /// <summary>Sharp enough to zoom in and read every line on a phone.</summary>
     private const double PictureScale = 1.8;
 
+    /// <summary>A book has many pages; this still reads well when zoomed in.</summary>
+    private const double BookPictureScale = 1.5;
+
     private readonly SemaphoreSlim _starting = new(1, 1);
     /// <summary>Two at a time keeps memory use small on a shared server.</summary>
     private readonly SemaphoreSlim _slots = new(2, 2);
@@ -76,7 +79,21 @@ public sealed partial class ChromePrintPdfRenderer(IConfiguration config, ILogge
         return Result<List<byte[]>>.Success(pictures);
     }, ct);
 
-    public Task<Result<byte[]>> RenderBookAsync(string html, CancellationToken ct = default) => WithPageAsync(html, async page =>
+    public Task<Result<byte[]>> RenderBookAsync(string html, CancellationToken ct = default) => WithPageAsync(html, BookPdfAsync, ct, isBook: true);
+
+    public Task<Result<BookDrawing>> DrawBookAsync(string html, CancellationToken ct = default) => WithPageAsync(html, async page =>
+    {
+        var pdf = await BookPdfAsync(page);
+        if (!pdf.Succeeded) return Result<BookDrawing>.Fail(pdf.Messages);
+        await page.SetViewportAsync(new ViewPortOptions { Width = 794, Height = 1123, DeviceScaleFactor = BookPictureScale });
+        var pictures = new List<byte[]>();
+        foreach (var sheet in await page.QuerySelectorAllAsync(".sheet"))
+            pictures.Add(await sheet.ScreenshotDataAsync(new ElementScreenshotOptions { Type = ScreenshotType.Jpeg, Quality = 80 }));
+        var covers = await page.EvaluateExpressionAsync<int>("document.querySelectorAll('.sheet.cover').length");
+        return Result<BookDrawing>.Success(new BookDrawing(pdf.Data!, pictures, pictures.Count - covers));
+    }, ct, isBook: true);
+
+    private async Task<Result<byte[]>> BookPdfAsync(IPage page)
     {
         // The designs' own typefaces: without them the book would silently come out in Times.
         var fontsOk = await page.EvaluateExpressionAsync<bool>(
@@ -94,7 +111,7 @@ public sealed partial class ChromePrintPdfRenderer(IConfiguration config, ILogge
             return Result<byte[]>.Fail("This book design doesn't fit A4 pages. Please contact Shagun support.");
         }
         return Result<byte[]>.Success(pdf);
-    }, ct, isBook: true);
+    }
 
     public Task<Result<List<FitProblem>>> FitProblemsAsync(string html, FitPage kind, CancellationToken ct = default) => WithPageAsync(html, async page =>
     {

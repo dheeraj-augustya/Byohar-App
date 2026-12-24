@@ -32,6 +32,19 @@ public class PrintAdminController(PrintAdminService print, AdminAuditService aud
         return Ok(result);
     }
 
+    [HttpGet("book-prices")]
+    public async Task<IActionResult> BookPrices([FromServices] BookAdminService books, CancellationToken ct) =>
+        Ok(Result<BookPricesDto>.Success(await books.GetAsync(ct)));
+
+    [HttpPost("book-prices")]
+    public async Task<IActionResult> SaveBookPrices([FromBody] BookPricesInput body, [FromServices] BookAdminService books, CancellationToken ct)
+    {
+        var saved = await books.SaveAsync(body, AdminEmail, ct);
+        if (!saved.Succeeded) return Ok(Result<BookPricesDto>.Fail(saved.Messages));
+        foreach (var change in saved.Data) await audit.RecordAsync(BookAdminService.AuditAction, "print", null, change, ct);
+        return Ok(Result<BookPricesDto>.Success(await books.GetAsync(ct), "Book prices saved."));
+    }
+
     [HttpPost("print-orders/list")]
     public async Task<IActionResult> Orders([FromBody] PrintOrderListRequest body, CancellationToken ct) =>
         Ok(Result<AdminPrintOrderList>.Success(await print.ListAsync(body, ct)));

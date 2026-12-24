@@ -1314,11 +1314,185 @@ namespace Byohar.Persistance.Migrations
                     b.ToTable("GuestNotifications", (string)null);
                 });
 
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.BookEdition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("CommissionInr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("DeliveryDays")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("DeliveryInr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("DescriptionEn")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("DescriptionHi")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal>("ExtraPageInr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("GstPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("IncludedPages")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("MostPopular")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("MyCostInr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("NameHi")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<decimal>("PriceInr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("PricesIncludeGst")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("SelectedFirst")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BookEditions", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("7c1d0000-0000-4000-8000-000000000101"),
+                            CommissionInr = 150m,
+                            DeliveryDays = 10,
+                            DeliveryInr = 0m,
+                            DescriptionEn = "Soft cover\nA4 colour pages",
+                            DescriptionHi = "सॉफ़्ट कवर\nA4 रंगीन पन्ने",
+                            ExtraPageInr = 15m,
+                            GstPercent = 18m,
+                            IncludedPages = 40,
+                            IsActive = true,
+                            MostPopular = false,
+                            NameEn = "Basic softcover",
+                            NameHi = "बेसिक सॉफ़्ट कवर",
+                            PriceInr = 1299m,
+                            PricesIncludeGst = true,
+                            SelectedFirst = false,
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("7c1d0000-0000-4000-8000-000000000102"),
+                            CommissionInr = 250m,
+                            DeliveryDays = 10,
+                            DeliveryInr = 0m,
+                            DescriptionEn = "Strong hard cover\nA4 colour pages",
+                            DescriptionHi = "मज़बूत हार्ड कवर\nA4 रंगीन पन्ने",
+                            ExtraPageInr = 15m,
+                            GstPercent = 18m,
+                            IncludedPages = 40,
+                            IsActive = true,
+                            MostPopular = false,
+                            NameEn = "Premium hardcover",
+                            NameHi = "प्रीमियम हार्ड कवर",
+                            PriceInr = 1999m,
+                            PricesIncludeGst = true,
+                            SelectedFirst = true,
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("7c1d0000-0000-4000-8000-000000000103"),
+                            CommissionInr = 400m,
+                            DeliveryDays = 10,
+                            DeliveryInr = 0m,
+                            DescriptionEn = "Hard cover with gold foil\nA4 colour pages\nGift box",
+                            DescriptionHi = "गोल्ड फ़ॉइल वाला हार्ड कवर\nA4 रंगीन पन्ने\nगिफ़्ट बॉक्स",
+                            ExtraPageInr = 15m,
+                            GstPercent = 18m,
+                            IncludedPages = 40,
+                            IsActive = true,
+                            MostPopular = false,
+                            NameEn = "Royal gold foil and box",
+                            NameHi = "रॉयल गोल्ड फ़ॉइल और बॉक्स",
+                            PriceInr = 3499m,
+                            PricesIncludeGst = true,
+                            SelectedFirst = false,
+                            SortOrder = 3
+                        });
+                });
+
+            modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.BookShop", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PaymentFeePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("SellingOn")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BookShop", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            PaymentFeePercent = 2m,
+                            SellingOn = true
+                        });
+                });
+
             modelBuilder.Entity("Byohar.Domain.Entities.PrintOrders.PrintOrder", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("BookPriceInr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<DateTime>("CreatedOn")
                         .HasColumnType("datetime2");
@@ -1361,8 +1535,20 @@ namespace Byohar.Persistance.Migrations
                     b.Property<int>("DesignVersion")
                         .HasColumnType("int");
 
+                    b.Property<string>("EditionName")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("EditionNameHi")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
                     b.Property<DateOnly?>("ExpectedOn")
                         .HasColumnType("date");
+
+                    b.Property<decimal>("ExtraPageInr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("Finish")
                         .HasColumnType("int");
@@ -1374,6 +1560,15 @@ namespace Byohar.Persistance.Migrations
                     b.Property<decimal>("GstPercent")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("IncludedPages")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Pages")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("PaidOn")
                         .HasColumnType("datetime2");

@@ -40,8 +40,8 @@ public class RazorpayPages : IPaymentPages
             Convert.ToBase64String(Encoding.UTF8.GetBytes($"{_options.KeyId}:{_options.KeySecret}")));
     }
 
-    // Without the webhook secret an order could be paid for but never marked as paid.
-    public bool IsConfigured => new[] { _options.KeyId, _options.KeySecret, _options.WebhookSecret }.All(v => !string.IsNullOrWhiteSpace(v));
+    // The webhook secret isn't needed to sell: PaymentCheckJob also asks Razorpay about every unpaid order.
+    public bool IsConfigured => new[] { _options.KeyId, _options.KeySecret }.All(v => !string.IsNullOrWhiteSpace(v));
 
     public async Task<PaymentPage?> CreateAsync(Guid reference, long amountPaise, string description, string name, string mobile,
         DateTime expiresOn, CancellationToken ct)
@@ -75,6 +75,16 @@ public class RazorpayPages : IPaymentPages
             : null;
     }
 
+    public async Task<ReceivedPayment?> PaidAsync(string pageId, CancellationToken ct)
+    {
+        var (answer, _) = await SendAsync(HttpMethod.Get, "payment_links/" + Uri.EscapeDataString(pageId), null, ct);
+        if (answer is not { } link || Text(link, "id") != pageId || Text(link, "status") != "paid"
+            || !link.TryGetProperty("amount_paid", out var amount) || !amount.TryGetInt64(out var paise)) return null;
+        var payment = link.TryGetProperty("payments", out var list) && list.ValueKind == JsonValueKind.Array
+            ? list.EnumerateArray().Select(p => Text(p, "payment_id")).FirstOrDefault(id => id != null) : null;
+        return new ReceivedPayment(pageId, payment ?? pageId, paise, Text(link, "currency") ?? "");
+    }
+
     public async Task<bool> CloseAsync(string pageId, CancellationToken ct)
     {
         await SendAsync(HttpMethod.Post, $"payment_links/{Uri.EscapeDataString(pageId)}/cancel", null, ct);
@@ -84,7 +94,8 @@ public class RazorpayPages : IPaymentPages
 
     public bool IsGenuine(byte[] body, string? signature)
     {
-        if (!IsConfigured || string.IsNullOrEmpty(signature)) return false;
+        // Without our secret anyone could sign a message, so none is believed.
+        if (!IsConfigured || string.IsNullOrWhiteSpace(_options.WebhookSecret) || string.IsNullOrEmpty(signature)) return false;
         var expected = Convert.ToHexStringLower(HMACSHA256.HashData(Encoding.UTF8.GetBytes(_options.WebhookSecret), body));
         return CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expected), Encoding.ASCII.GetBytes(signature));
     }

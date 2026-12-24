@@ -15,8 +15,14 @@ public enum PrintOrderStatus
     Delivered = 5,
 }
 
+public enum PrintOrderKind
+{
+    Cards = 0,
+    Book = 1,
+}
+
 /// <summary>
-/// An order for paper cards. Everything about it (texts, prices, address, PDFs) is a copy made when the
+/// An order for paper cards or a printed Shagun book. Everything about it (texts, prices, address, PDFs) is a copy made when the
 /// owner confirmed, so later changes to the wedding, the design or the prices never reach it.
 /// </summary>
 public class PrintOrder
@@ -29,6 +35,7 @@ public class PrintOrder
     /// <summary>What the customer and the printer see, e.g. "SH10001".</summary>
     public string Number => $"SH{10000 + Sequence}";
 
+    public PrintOrderKind Kind { get; set; }
     public Guid TenantId { get; set; }
 
     /// <summary>Made by the app for each confirmation, so a double tap can't create two orders.</summary>
@@ -41,6 +48,17 @@ public class PrintOrder
     /// <summary>The published version of the design that was bought. The PDFs themselves are locked too.</summary>
     public int DesignVersion { get; set; }
     public PrintFinish Finish { get; set; }
+
+    // Books only: the edition as it was when ordered.
+    public string? EditionName { get; set; }
+    public string? EditionNameHi { get; set; }
+
+    /// <summary>Inside pages, without the covers.</summary>
+    public int Pages { get; set; }
+
+    public int IncludedPages { get; set; }
+    public decimal BookPriceInr { get; set; }
+    public decimal ExtraPageInr { get; set; }
     public PrintOrderStatus Status { get; set; }
 
     public decimal SubtotalInr { get; set; }
@@ -76,7 +94,7 @@ public class PrintOrder
     public List<PrintPayment> Payments { get; set; } = new();
 }
 
-/// <summary>The cards of one language in an order.</summary>
+/// <summary>The cards, or the copies of the book, of one language in an order.</summary>
 public class PrintOrderItem
 {
     public Guid Id { get; set; }
@@ -105,6 +123,9 @@ public enum PrintFileKind
 
     /// <summary>Gold foil orders: the foil areas in black.</summary>
     Foil = 2,
+
+    /// <summary>The whole Shagun book.</summary>
+    Book = 3,
 }
 
 /// <summary>A locked PDF. Written once with the order and never changed.</summary>

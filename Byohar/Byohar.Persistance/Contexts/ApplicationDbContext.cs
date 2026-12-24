@@ -107,6 +107,8 @@ namespace Byohar.Persistance.Contexts
 
         public DbSet<Byohar.Domain.Entities.PrintOrders.PrintSettings> PrintSettings { get; set; }
         public DbSet<Byohar.Domain.Entities.PrintOrders.PrintPrice> PrintPrices { get; set; }
+        public DbSet<Byohar.Domain.Entities.PrintOrders.BookShop> BookShop { get; set; }
+        public DbSet<Byohar.Domain.Entities.PrintOrders.BookEdition> BookEditions { get; set; }
         public DbSet<Byohar.Domain.Entities.PrintOrders.PrintOrder> PrintOrders { get; set; }
         public DbSet<Byohar.Domain.Entities.PrintOrders.PrintOrderFile> PrintOrderFiles { get; set; }
         public DbSet<Byohar.Domain.Entities.PrintOrders.PrintPayment> PrintPayments { get; set; }

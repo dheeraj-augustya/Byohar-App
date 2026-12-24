@@ -16,11 +16,25 @@ namespace Byohar.Api.Services.PrintOrders;
 
 /// <summary>
 /// Marks an order as paid. This is the only code that does, and it runs only for a payment message whose
-/// signature was verified. The same message can arrive many times; only the first one changes anything.
+/// signature was verified, or after asking the payment company itself. The same payment can be reported many
+/// times; only the first one changes anything.
 /// </summary>
 public class PrintPaymentService(ApplicationDbContext db, IEmailSender email, IOptions<EmailSettings> emailSettings,
-    ILogger<PrintPaymentService> log)
+    IPaymentPages pages, ILogger<PrintPaymentService> log)
 {
+    /// <summary>
+    /// Asks the payment company whether an unpaid order was paid after all: its message may be late, or may not
+    /// reach this server.
+    /// </summary>
+    public async Task CheckAsync(Guid orderId, CancellationToken ct)
+    {
+        if (!pages.IsConfigured) return;
+        var links = await db.PrintPayments.Where(p => p.OrderId == orderId && p.PaidOn == null
+            && p.Order!.Status == PrintOrderStatus.AwaitingPayment).Select(p => p.LinkId).ToListAsync(ct);
+        foreach (var link in links)
+            if (await pages.PaidAsync(link, ct) is { } paid) await ConfirmAsync(paid, ct);
+    }
+
     public async Task ConfirmAsync(ReceivedPayment received, CancellationToken ct)
     {
         var payment = await db.PrintPayments.AsNoTracking().Include(p => p.Order!.Items).FirstOrDefaultAsync(p => p.LinkId == received.PageId, ct);
@@ -87,6 +101,7 @@ public class PrintPaymentService(ApplicationDbContext db, IEmailSender email, IO
         static string E(string text) => WebUtility.HtmlEncode(text);
         var date = expected.ToDateTime(TimeOnly.MinValue);
         var cards = new StringBuilder();
+        if (order.Kind == PrintOrderKind.Book) return BookConfirmation(order, date);
         foreach (var i in order.Items)
             cards.Append($"<li>{i.Quantity} cards in {i.Language} at {ShagunBookBuilder.Rupees(i.PricePerCardInr)} each</li>");
         return $"""
@@ -94,6 +109,20 @@ public class PrintPaymentService(ApplicationDbContext db, IEmailSender email, IO
             <p><b>Order / ऑर्डर: {order.Number}</b></p>
             <ul>{cards}</ul>
             <p>{E(order.DesignName)}, {(order.Finish == PrintFinish.GoldFoil ? "gold foil" : "standard print")}<br>
+            Paid / भुगतान: <b>{ShagunBookBuilder.Rupees(order.TotalInr)}</b><br>
+            Expected by / कब तक: <b>{CardDates.Full(date, CardLanguage.English)}</b> ({CardDates.Full(date, CardLanguage.Hindi)})</p>
+            <p>Delivery to / पता: {E(order.DeliveryName)}, {E(order.DeliveryAddress)}, {E(order.DeliveryPin)}</p>
+            """;
+    }
+
+    private static string BookConfirmation(PrintOrder order, DateTime date)
+    {
+        static string E(string? text) => WebUtility.HtmlEncode(text ?? "");
+        var copies = order.Items.Sum(i => i.Quantity);
+        return $"""
+            <p>Your payment is received and your Shagun book is ordered.<br>आपका भुगतान मिल गया है और शगुन बुक का ऑर्डर पक्का है।</p>
+            <p><b>Order / ऑर्डर: {order.Number}</b></p>
+            <p>{E(order.EditionName)} / {E(order.EditionNameHi)}: {copies} × {order.Pages} pages<br>
             Paid / भुगतान: <b>{ShagunBookBuilder.Rupees(order.TotalInr)}</b><br>
             Expected by / कब तक: <b>{CardDates.Full(date, CardLanguage.English)}</b> ({CardDates.Full(date, CardLanguage.Hindi)})</p>
             <p>Delivery to / पता: {E(order.DeliveryName)}, {E(order.DeliveryAddress)}, {E(order.DeliveryPin)}</p>

@@ -63,6 +63,10 @@ builder.Services.AddHttpClient<Byohar.Application.Interfaces.Payments.IPaymentPa
 builder.Services.AddScoped<Byohar.Api.Services.PrintOrders.PrintOrderService>();
 builder.Services.AddScoped<Byohar.Api.Services.PrintOrders.PrintPaymentService>();
 builder.Services.AddScoped<Byohar.Api.Services.PrintOrders.PrintAdminService>();
+builder.Services.AddHostedService<Byohar.Api.Services.PrintOrders.PaymentCheckJob>();
+builder.Services.AddSingleton<Byohar.Api.Services.PrintOrders.BookPreviews>();
+builder.Services.AddScoped<Byohar.Api.Services.PrintOrders.BookOrderService>();
+builder.Services.AddScoped<Byohar.Api.Services.PrintOrders.BookAdminService>();
 builder.Services.AddScoped<Byohar.Api.Services.Symbols.SymbolService>();
 
 // Admin feature switches (per wedding, or for everyone).

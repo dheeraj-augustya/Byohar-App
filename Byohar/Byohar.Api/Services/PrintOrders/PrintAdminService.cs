@@ -76,7 +76,7 @@ public class PrintAdminService(ApplicationDbContext db, IPaymentPages pages)
     private static AdminPrintOrder Row(PrintOrder o)
     {
         // Gold foil goes to the printer as two files; the whole card is there too, to check against.
-        PrintFileKind[] kinds = o.Finish == PrintFinish.GoldFoil
+        PrintFileKind[] kinds = o.Kind == PrintOrderKind.Book ? [PrintFileKind.Book] : o.Finish == PrintFinish.GoldFoil
             ? [PrintFileKind.Card, PrintFileKind.Colour, PrintFileKind.Foil] : [PrintFileKind.Card];
         return new AdminPrintOrder(PrintOrderDto.From(o), o.TenantId, o.WeddingName,
             o.Items.SelectMany(i => kinds.Select(k => new AdminPrintFile(i.Id, k, PrintOrderService.FileName(o, i, k)))).ToList(),

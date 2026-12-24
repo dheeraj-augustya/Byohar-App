@@ -44,21 +44,26 @@ public record PlacePrintOrder(Guid RequestId, Guid DesignId, PrintFinish Finish,
 // ───────────── Orders ─────────────
 
 public record PrintItemDto(Guid Id, CardLanguage Language, int Quantity, decimal PricePerCardInr, decimal AmountInr,
-    PrintCardDetails Details)
+    PrintCardDetails? Details)
 {
     public static PrintItemDto From(PrintOrderItem i) => new(i.Id, i.Language, i.Quantity, i.PricePerCardInr, i.AmountInr,
-        JsonSerializer.Deserialize<PrintCardDetails>(i.DetailsJson, JsonSerializerOptions.Web)!);
+        i.DetailsJson.Length == 0 ? null : JsonSerializer.Deserialize<PrintCardDetails>(i.DetailsJson, JsonSerializerOptions.Web));
 }
 
+/// <summary>The book of an order, as it was when ordered.</summary>
+public record OrderedBook(string Name, string NameHi, int Pages, int IncludedPages, decimal PriceInr, decimal ExtraPageInr);
+
+/// <param name="Book">Null for cards.</param>
 public record PrintOrderDto(Guid Id, string Number, string DesignName, PrintFinish Finish, PrintOrderStatus Status,
     decimal SubtotalInr, decimal DeliveryInr, decimal GstPercent, bool PricesIncludeGst, decimal GstInr, decimal TotalInr,
     PrintDelivery Delivery, DateOnly WeddingDate, DateTime CreatedOn, DateTime? PaidOn, DateOnly? ExpectedOn,
-    string? TrackingNumber, List<PrintItemDto> Items)
+    string? TrackingNumber, List<PrintItemDto> Items, PrintOrderKind Kind, OrderedBook? Book)
 {
     public static PrintOrderDto From(PrintOrder o) => new(o.Id, o.Number, o.DesignName, o.Finish, o.Status, o.SubtotalInr,
         o.DeliveryInr, o.GstPercent, o.PricesIncludeGst, o.GstInr, o.TotalInr,
         new PrintDelivery(o.DeliveryName, o.DeliveryMobile, o.DeliveryAddress, o.DeliveryPin), o.WeddingDate, o.CreatedOn,
-        o.PaidOn, o.ExpectedOn, o.TrackingNumber, o.Items.OrderByDescending(i => i.Language).Select(PrintItemDto.From).ToList());
+        o.PaidOn, o.ExpectedOn, o.TrackingNumber, o.Items.OrderByDescending(i => i.Language).Select(PrintItemDto.From).ToList(), o.Kind,
+        o.Kind == PrintOrderKind.Book ? new OrderedBook(o.EditionName ?? "", o.EditionNameHi ?? "", o.Pages, o.IncludedPages, o.BookPriceInr, o.ExtraPageInr) : null);
 }
 
 /// <param name="PaymentUrl">The payment page; null when it couldn't be made, and the customer can try again.</param>

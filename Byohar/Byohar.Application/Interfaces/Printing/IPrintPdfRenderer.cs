@@ -6,6 +6,10 @@ namespace Byohar.Application.Interfaces.Printing;
 /// <summary>What a page is, for the "Test" button.</summary>
 public enum FitPage { Card, Print, Book }
 
+/// <param name="Pages">Every page as a JPEG picture, covers included.</param>
+/// <param name="InsidePages">Pages without the covers.</param>
+public sealed record BookDrawing(byte[] Pdf, List<byte[]> Pages, int InsidePages);
+
 /// <summary>Turns printed cards and Shagun books into PDFs.</summary>
 public interface IPrintPdfRenderer
 {
@@ -29,6 +33,9 @@ public interface IPrintPdfRenderer
     /// Fails rather than give a file with a wrong font, a wrong size or an empty page.
     /// </summary>
     Task<Result<byte[]>> RenderBookAsync(string html, CancellationToken ct = default);
+
+    /// <summary>The PDF of <see cref="RenderBookAsync"/> together with a picture of each page, for the customer to check before buying.</summary>
+    Task<Result<BookDrawing>> DrawBookAsync(string html, CancellationToken ct = default);
 
     /// <summary>Every place on the page where text is cut or runs over an edge. A web card is drawn on a small phone.</summary>
     Task<Result<List<FitProblem>>> FitProblemsAsync(string html, FitPage kind, CancellationToken ct = default);

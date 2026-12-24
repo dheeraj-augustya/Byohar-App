@@ -78,7 +78,7 @@ public class AccountDeletionService
         var tenantId = user.TenantId;
         // Cards they paid for couldn't be delivered without the name and address on the order.
         if (await _db.PrintOrders.AnyAsync(o => o.TenantId == tenantId && o.Status >= PrintOrderStatus.Paid && o.Status < PrintOrderStatus.Delivered, ct))
-            return await Result.FailAsync("Your printed cards are on their way. You can delete your account once they are delivered.");
+            return await Result.FailAsync("Your printed order is on its way. You can delete your account once it is delivered.");
         var photoFiles = await _db.GalleryPhotos.Where(p => p.TenantId == tenantId)
             .Select(p => new { p.FileName, p.ThumbFileName }).ToListAsync(ct);
 

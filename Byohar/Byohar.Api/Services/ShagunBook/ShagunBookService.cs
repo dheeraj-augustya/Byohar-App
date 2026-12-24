@@ -29,6 +29,9 @@ public record BookOverview(List<BookDesignOption> Designs, Guid? SelectedId, boo
 /// <summary>Language 0 = English, 1 = Hindi; null (older apps) = the last choice.</summary>
 public record BookLinkRequest(Guid? TemplateId, CardLanguage? Language = null);
 
+/// <param name="Html">The page the PDF is made from. The same entries and design always give the same page.</param>
+public record BookToPrint(Tenant Wedding, InvitationTemplate Design, string Html, bool HasEntries);
+
 /// <summary>
 /// The owner's Shagun book: every blessing received, drawn with a design made in the admin panel.
 /// The book opens in the browser from a private link that expires, so it can be printed or saved
@@ -78,22 +81,41 @@ public class ShagunBookService
             await entries.CountAsync(ct), ShagunBookBuilder.Rupees(cash), wedding?.Language);
     }
 
-    /// <summary>Remembers the design and language, and returns a private link that opens the book.</summary>
-    public async Task<Result<string>> LinkAsync(Guid tenantId, Guid? templateId, CardLanguage? language, string apiBase, CancellationToken ct)
+    /// <summary>The book to print for an order, with the owner's choice of design and language remembered.</summary>
+    public async Task<Result<BookToPrint>> ToPrintAsync(Guid tenantId, Guid? templateId, CardLanguage language, CancellationToken ct)
     {
-        if (await _features.BlockedAsync(tenantId, WeddingFeatures.ShagunBook, ct) is { } off) return Result<string>.Fail(off);
+        var chosen = await ChooseAsync(tenantId, templateId, language, ct);
+        if (!chosen.Succeeded) return Result<BookToPrint>.Fail(chosen.Messages);
+        var (wedding, design) = chosen.Data;
+        var model = (await ModelAsync(tenantId, language, ct))!;
+        return Result<BookToPrint>.Success(new BookToPrint(wedding, design,
+            ShagunBookDocument.PdfPage(design.ToDesign(files: DesignFiles.Embedded(_files)), model), model.HasEntries));
+    }
+
+    private async Task<Result<(Tenant Wedding, InvitationTemplate Design)>> ChooseAsync(Guid tenantId, Guid? templateId, CardLanguage? language, CancellationToken ct)
+    {
+        if (await _features.BlockedAsync(tenantId, WeddingFeatures.ShagunBook, ct) is { } off) return Result<(Tenant, InvitationTemplate)>.Fail(off);
 
         var wedding = await _db.Tenants.FirstOrDefaultAsync(t => t.Id == tenantId, ct);
-        if (wedding == null) return Result<string>.Fail("Wedding not found.");
+        if (wedding == null) return Result<(Tenant, InvitationTemplate)>.Fail("Wedding not found.");
         var design = templateId is { } id
             ? await BookDesigns.FirstOrDefaultAsync(t => t.Id == id && (t.IsActive || t.Id == wedding.ShagunBookTemplateId), ct)
             : await DesignForAsync(wedding.ShagunBookTemplateId, ct);
-        if (design == null) return Result<string>.Fail("No Shagun book design is set up yet. Please contact Shagun support.");
+        if (design == null) return Result<(Tenant, InvitationTemplate)>.Fail("No Shagun book design is set up yet. Please contact Shagun support.");
 
         if (language is { } asked && !Enum.IsDefined(asked)) language = null;
         if (templateId != null) wedding.ShagunBookTemplateId = design.Id;
         if (language != null) wedding.ShagunBookLanguage = language;
         if (_db.ChangeTracker.HasChanges()) await _db.SaveChangesAsync(ct);
+        return Result<(Tenant, InvitationTemplate)>.Success((wedding, design));
+    }
+
+    /// <summary>Remembers the design and language, and returns a private link that opens the book.</summary>
+    public async Task<Result<string>> LinkAsync(Guid tenantId, Guid? templateId, CardLanguage? language, string apiBase, CancellationToken ct)
+    {
+        var chosen = await ChooseAsync(tenantId, templateId, language, ct);
+        if (!chosen.Succeeded) return Result<string>.Fail(chosen.Messages);
+        var (wedding, design) = chosen.Data;
         var opened = wedding.ShagunBookLanguage ?? wedding.CardLanguage;
         var token = _links.Protect($"{tenantId:N}|{design.Id:N}|{(int)opened}", LinkLife);
         return new Result<string> { Succeeded = true, Data = $"{apiBase}/book/{Uri.EscapeDataString(token)}" };
